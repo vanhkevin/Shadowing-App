@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import type { AnswerFeedback } from "@/lib/speaking-coach";
+import type { StressedSentence } from "@/lib/stress";
 
 export interface AnswerCheck {
   transcript: string | null;
-  feedback: AnswerFeedback | null;
+  // With the stress of the corrected answer.
+  feedback: (AnswerFeedback & { stress: StressedSentence }) | null;
   error: string | null;
 }
 

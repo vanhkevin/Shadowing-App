@@ -2,6 +2,7 @@ import { QUICK_TOPICS } from "@/data/quick-answers";
 import { SPEAK_FEEDBACK_PER_DAY, SPEAK_FEEDBACK_PER_MINUTE, checkRateLimits, getRateLimitSubject } from "@/lib/rate-limit";
 import { isSpeakingCoachConfigured, reviewAnswer, transcribeAnswer } from "@/lib/speaking-coach";
 import { getUserContext } from "@/lib/user-data";
+import { getSentenceStress } from "@/lib/word-stress";
 
 // A 15-second answer is well under this in any format a browser records.
 const MAX_AUDIO_BYTES = 2_000_000;
@@ -24,9 +25,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "Too many answers checked. Please wait a minute." }, { status: 429, headers: { "Retry-After": "60" } });
   }
 
-  const transcript = await transcribeAnswer(await audio.arrayBuffer()).catch(() => null);
+  const transcript = await transcribeAnswer(await audio.arrayBuffer(), question).catch(() => null);
   if (transcript === null) return Response.json({ error: "Couldn't hear your answer this time." }, { status: 502 });
   if (!transcript) return Response.json({ transcript, feedback: null });
   const feedback = await reviewAnswer(question, transcript).catch(() => null);
-  return Response.json(feedback ? { transcript, feedback } : { transcript, feedback, error: "Couldn't check your answer this time." });
+  if (!feedback) return Response.json({ transcript, feedback, error: "Couldn't check your answer this time." });
+  return Response.json({ transcript, feedback: { ...feedback, stress: getSentenceStress(feedback.corrected) } });
 }

@@ -4,11 +4,13 @@ import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusScreen, FocusSummary } from "@/components/lesson/FocusScreen";
 import { RecordingPlayer } from "@/components/RecordingPlayer";
-import { StressedText } from "@/components/speak/StressedText";
+import { StressedText, WordStressList } from "@/components/speak/StressedText";
 import { QUICK_SESSION_SIZE, SPEAKING_TIPS, type QuickTopic } from "@/data/quick-answers";
+import ANSWER_STRESS from "@/data/quick-answers-stress.json";
 import { useAnswerFeedback } from "@/hooks/useAnswerFeedback";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
 import { useRecorder } from "@/hooks/useRecorder";
+import type { StressedSentence } from "@/lib/stress";
 import type { LineNarration } from "@/lib/story-audio";
 
 interface QuickAnswersProps {
@@ -21,6 +23,16 @@ interface QuickAnswersProps {
 const ANSWER_SECONDS = 15;
 
 type Phase = "ready" | "asking" | "answering" | "review";
+
+// Model answers' stress, from scripts/stress/annotate-quick-answers.ts.
+const MODEL_STRESS: Record<string, StressedSentence | undefined> = ANSWER_STRESS;
+
+interface Progress {
+  queue: number[];
+  position: number;
+  answered: number;
+  stuck: number[];
+}
 
 const stuckKey = (topic: QuickTopic) => `quick-stuck:${topic.slug}`;
 
@@ -59,6 +71,8 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
   const [isQuestionShown, setIsQuestionShown] = useState(false);
   const [answered, setAnswered] = useState(0);
   const [stuck, setStuck] = useState<number[]>([]);
+  // Where things stood before the last "I answered" / "I got stuck", to go back to while that answer is still here.
+  const [previous, setPrevious] = useState<Progress | null>(null);
   const { playLine, playText, stop: stopPlaying, isPlaying, audioProps } = useLinePlayer(narration);
   const { isRecording, audioBlob, error, seconds, transcript, start, stop } = useRecorder({ transcribe: true });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -68,6 +82,7 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
   const { isChecking, check } = useAnswerFeedback(audioBlob, item?.question ?? "");
   // The written-down answer from the server, else what the browser heard while recording.
   const said = check?.transcript || transcript;
+  const modelStress = item ? MODEL_STRESS[item.answer] : undefined;
 
   const finishAnswer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -83,12 +98,14 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
   };
 
   const ask = () => {
+    setPrevious(null);
     setPhase("asking");
     playLine(index * 2, item.question, () => void beginAnswer());
   };
 
   const next = (wasAnswered: boolean) => {
     stopPlaying();
+    setPrevious({ queue, position, answered, stuck });
     const nextStuck = wasAnswered ? stuck : [...new Set([...stuck, index])];
     if (wasAnswered) setAnswered(answered + 1);
     else setStuck(nextStuck);
@@ -104,7 +121,18 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
     }
   };
 
+  const back = () => {
+    if (!previous) return;
+    setQueue(previous.queue);
+    setPosition(previous.position);
+    setAnswered(previous.answered);
+    setStuck(previous.stuck);
+    setPrevious(null);
+    setPhase("review");
+  };
+
   const restart = () => {
+    setPrevious(null);
     setQueue(pickSession(topic));
     setPosition(0);
     setAnswered(0);
@@ -138,10 +166,17 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
       Answer now
     </button>
   ) : (
-    <button type="button" onClick={ask} className="btn-3d btn-brand w-full py-3">
-      <Icon name="volume" className="size-5" />
-      {position === 0 ? "Ask me" : "Next question"}
-    </button>
+    <div className="flex gap-3">
+      {previous && (
+        <button type="button" onClick={back} className="btn-3d px-5 py-3">
+          Back
+        </button>
+      )}
+      <button type="button" onClick={ask} className="btn-3d btn-brand flex-1 py-3">
+        <Icon name="volume" className="size-5" />
+        {position === 0 ? "Ask me" : "Next question"}
+      </button>
+    </div>
   );
 
   return (
@@ -232,6 +267,7 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
               {check?.feedback && (
                 <div className="rounded-2xl border border-line bg-surface p-4">
                   <p className="text-xs font-bold uppercase tracking-wide text-muted">Feedback</p>
+                  <p className="mt-1 text-sm text-muted">{check.feedback.meaning}</p>
                   {!check.feedback.answersQuestion && (
                     <p className="mt-1 font-semibold text-ink">That doesn&apos;t seem to answer the question. Listen again, then try the answer below.</p>
                   )}
@@ -253,8 +289,9 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold uppercase tracking-wide text-muted">Say it like this</p>
                       <p lang="en" className="mt-1 text-lg text-ink">
-                        <StressedText text={check.feedback.corrected} marked={check.feedback.stressed} />
+                        <StressedText sentence={check.feedback.stress} />
                       </p>
+                      <WordStressList sentence={check.feedback.stress} />
                     </div>
                     <button
                       type="button"
@@ -272,8 +309,9 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold uppercase tracking-wide text-brand">A model answer</p>
                     <p lang="en" className="mt-1 text-lg text-ink">
-                      <StressedText text={item.answer} marked={item.stress} />
+                      {modelStress ? <StressedText sentence={modelStress} /> : item.answer}
                     </p>
+                    {modelStress && <WordStressList sentence={modelStress} />}
                   </div>
                   <button
                     type="button"
@@ -285,8 +323,9 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
                   </button>
                 </div>
                 <p className="mt-2 text-sm text-muted">
-                  Bold syllables are stressed: make them louder and longer. Hear it, then say it once out loud. Then say your own answer
-                  again, a little faster.
+                  <b className="text-ink">Bold</b> words carry the sentence&apos;s stress: say them louder and longer, and the small words
+                  quickly. In a longer word, say the <span className="underline decoration-accent decoration-2 underline-offset-4">underlined</span>{" "}
+                  syllable strongest. Hear it, then say it once out loud. Then say your own answer again, a little faster.
                 </p>
                 <p className="mt-2 text-sm text-ink">
                   <b>Tip:</b> {SPEAKING_TIPS[index % SPEAKING_TIPS.length]}
