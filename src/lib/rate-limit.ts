@@ -10,6 +10,9 @@ export interface RateLimit {
 // Word lookups can call Claude, so they are capped per minute and per day.
 export const LOOKUP_PER_MINUTE: RateLimit = { name: "lookup-min", limit: 40, windowSeconds: 60 };
 export const LOOKUP_PER_DAY: RateLimit = { name: "lookup-day", limit: 600, windowSeconds: 86400 };
+// Feedback on a spoken answer runs two models on the free Workers AI allowance.
+export const SPEAK_FEEDBACK_PER_MINUTE: RateLimit = { name: "speak-min", limit: 10, windowSeconds: 60 };
+export const SPEAK_FEEDBACK_PER_DAY: RateLimit = { name: "speak-day", limit: 200, windowSeconds: 86400 };
 // Saving words, notes, favorites and grades: generous for a real learner, a wall for scripts.
 export const WRITES_PER_MINUTE: RateLimit = { name: "write-min", limit: 120, windowSeconds: 60 };
 

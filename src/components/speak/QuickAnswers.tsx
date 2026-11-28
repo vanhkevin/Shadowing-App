@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusScreen, FocusSummary } from "@/components/lesson/FocusScreen";
 import { RecordingPlayer } from "@/components/RecordingPlayer";
-import { QUICK_SESSION_SIZE, type QuickTopic } from "@/data/quick-answers";
+import { StressedText } from "@/components/speak/StressedText";
+import { QUICK_SESSION_SIZE, SPEAKING_TIPS, type QuickTopic } from "@/data/quick-answers";
+import { useAnswerFeedback } from "@/hooks/useAnswerFeedback";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
 import { useRecorder } from "@/hooks/useRecorder";
 import type { LineNarration } from "@/lib/story-audio";
@@ -57,12 +59,15 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
   const [isQuestionShown, setIsQuestionShown] = useState(false);
   const [answered, setAnswered] = useState(0);
   const [stuck, setStuck] = useState<number[]>([]);
-  const { playLine, stop: stopPlaying, isPlaying, audioProps } = useLinePlayer(narration);
+  const { playLine, playText, stop: stopPlaying, isPlaying, audioProps } = useLinePlayer(narration);
   const { isRecording, audioBlob, error, seconds, transcript, start, stop } = useRecorder({ transcribe: true });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFinished = position >= queue.length;
   const index = queue[position];
   const item = topic.questions[index];
+  const { isChecking, check } = useAnswerFeedback(audioBlob, item?.question ?? "");
+  // The written-down answer from the server, else what the browser heard while recording.
+  const said = check?.transcript || transcript;
 
   const finishAnswer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -210,7 +215,11 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
               <div className="rounded-2xl border border-line bg-surface p-4">
                 <p className="text-xs font-bold uppercase tracking-wide text-muted">You said</p>
                 <p lang="en" className="mt-1 text-ink">
-                  {transcript || <span className="text-muted">{audioBlob ? "(Play your answer below.)" : "(Nothing was recorded.)"}</span>}
+                  {said || (
+                    <span className="text-muted">
+                      {isChecking ? "Listening to your answer…" : audioBlob ? "(No words were heard. Play your answer below.)" : "(Nothing was recorded.)"}
+                    </span>
+                  )}
                 </p>
                 {audioBlob && (
                   <div className="mt-3">
@@ -218,12 +227,52 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
                   </div>
                 )}
               </div>
+              {isChecking && <p className="animate-pulse text-sm text-muted">Checking your answer…</p>}
+              {check?.error && <p className="text-sm text-muted">{check.error}</p>}
+              {check?.feedback && (
+                <div className="rounded-2xl border border-line bg-surface p-4">
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted">Feedback</p>
+                  {!check.feedback.answersQuestion && (
+                    <p className="mt-1 font-semibold text-ink">That doesn&apos;t seem to answer the question. Listen again, then try the answer below.</p>
+                  )}
+                  {check.feedback.mistakes.length === 0 ? (
+                    check.feedback.answersQuestion && <p className="mt-1 font-semibold text-ink">No mistakes. Well done!</p>
+                  ) : (
+                    <ul className="mt-2 space-y-2">
+                      {check.feedback.mistakes.map((mistake, i) => (
+                        <li key={i}>
+                          <p lang="en" className="text-ink">
+                            <s className="text-red-600">{mistake.said}</s> → <b className="text-green-700 dark:text-green-400">{mistake.better}</b>
+                          </p>
+                          <p className="text-sm text-muted">{mistake.why}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="mt-4 flex items-start gap-3 border-t border-line pt-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold uppercase tracking-wide text-muted">Say it like this</p>
+                      <p lang="en" className="mt-1 text-lg text-ink">
+                        <StressedText text={check.feedback.corrected} marked={check.feedback.stressed} />
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => playText(check.feedback?.corrected ?? "")}
+                      aria-label="Hear it said"
+                      className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand"
+                    >
+                      <Icon name="volume" className="size-5" />
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="rounded-2xl border border-brand/30 bg-brand-soft p-4">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold uppercase tracking-wide text-brand">A model answer</p>
-                    <p lang="en" className="mt-1 text-lg font-semibold text-ink">
-                      {item.answer}
+                    <p lang="en" className="mt-1 text-lg text-ink">
+                      <StressedText text={item.answer} marked={item.stress} />
                     </p>
                   </div>
                   <button
@@ -235,7 +284,13 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
                     <Icon name="volume" className="size-5" />
                   </button>
                 </div>
-                <p className="mt-2 text-sm text-muted">Hear it, then say it once out loud. Then say your own answer again, a little faster.</p>
+                <p className="mt-2 text-sm text-muted">
+                  Bold syllables are stressed: make them louder and longer. Hear it, then say it once out loud. Then say your own answer
+                  again, a little faster.
+                </p>
+                <p className="mt-2 text-sm text-ink">
+                  <b>Tip:</b> {SPEAKING_TIPS[index % SPEAKING_TIPS.length]}
+                </p>
               </div>
             </div>
           )}

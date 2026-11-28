@@ -35,6 +35,7 @@ export function useRecorder({ transcribe = false }: RecorderOptions = {}) {
   const start = async () => {
     setError(null);
     setTranscript("");
+    setAudioBlob(null);
     let mic: Awaited<ReturnType<typeof acquireMic>>;
     try {
       mic = await acquireMic();
