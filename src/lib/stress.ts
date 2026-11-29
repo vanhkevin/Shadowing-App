@@ -51,8 +51,32 @@ function getVowelGroups(word: string): [number, number][] {
   return groups;
 }
 
+// Words the rules below would split in the wrong place; null leaves the word whole.
+const SPLITS: Record<string, string | null> = {
+  anyone: "an-y-one",
+  anywhere: "an-y-where",
+  bedroom: "bed-room",
+  bedrooms: "bed-rooms",
+  every: "ev-er-y",
+  exam: "ex-am",
+  mosquito: "mos-qui-to",
+  vegetables: null,
+  everyone: "ev-ery-one",
+  someone: "some-one",
+  weekend: "week-end",
+  weekends: "week-ends",
+  without: "with-out",
+  northern: "north-ern",
+  shower: "show-er",
+  tired: null,
+};
+
 // Splits a lower-case word into `count` spelled syllables, or null when the spelling doesn't show them clearly.
 export function splitSyllables(word: string, count: number): string[] | null {
+  if (Object.hasOwn(SPLITS, word)) {
+    const parts = SPLITS[word]?.split("-") ?? [];
+    return parts.length === count ? parts : null;
+  }
   let groups = getVowelGroups(word);
   const isSilentE = (g: [number, number]) => g[1] - g[0] === 1 && word[g[0]] === "e" && /^[ds]?$/.test(word.slice(g[1]));
   // A final silent e (make, liked, shoes) isn't a syllable, unless it's consonant + le (peo-ple).
@@ -79,6 +103,8 @@ export function splitSyllables(word: string, count: number): string[] | null {
     const cluster = word.slice(from, groups[i + 1][0]);
     let cut = from;
     if (/[^aeiou]le$/.test(word) && i === groups.length - 2) cut = word.length - 3;
+    // start-ed, want-ed.
+    else if (/[^td][td]ed$/.test(word) && i === groups.length - 2) cut = word.length - 2;
     else if (/ings?$/.test(word) && i === groups.length - 2) {
       // shop-ping, but cook-ing.
       cut = word.lastIndexOf("ing");

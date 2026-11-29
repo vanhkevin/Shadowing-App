@@ -1,16 +1,14 @@
 // Quick answers: everyday questions to answer out loud, fast, about yourself. One set per video topic (TOPICS in
 // curated.ts), so a course day asks about what its video talked about. Each question has a short model answer at
 // A2-B1. The questions and answers are narrated with Kokoro like the daily stories (scripts/story-audio).
-import { TOPICS } from "./curated";
-
 export interface QuickQuestion {
   question: string;
   answer: string;
 }
 
 export interface QuickTopic {
-  // The video topic it belongs to, as in TOPICS.
-  topic: (typeof TOPICS)[number];
+  // The video topic it belongs to, as in TOPICS, or a song's title (src/data/songs).
+  topic: string;
   slug: string;
   questions: QuickQuestion[];
 }

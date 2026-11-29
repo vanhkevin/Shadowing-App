@@ -201,6 +201,34 @@ test("quick answers ask a question out loud and time the answer", async ({ page 
   await expect(screen.getByText("Travel · 2 of 9")).toBeVisible();
 });
 
+test("songs: a lesson tells the story, teaches phrases and checks them", async ({ page }) => {
+  await openPage(page, "/songs");
+  await expect(page.getByRole("region", { name: "One More Lawn" }).getByRole("listitem")).toHaveCount(29);
+  await expect(page.getByRole("region", { name: "Songs with a story" }).getByRole("listitem")).toHaveCount(12);
+  await openPage(page, "/songs/wrong-pill");
+  await expect(page.getByRole("heading", { name: "The story behind it" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hear this part" })).toHaveCount(4);
+  const parts = page.getByRole("region", { name: "Lesson parts" });
+  await parts.getByRole("button", { name: /^Phrases/ }).click();
+  const deck = page.getByRole("dialog", { name: "Phrases" });
+  for (let i = 0; i < 4; i++) await deck.getByRole("button", { name: "Next" }).click();
+  await deck.getByRole("button", { name: "Finish" }).click();
+  await deck.getByRole("button", { name: "Back to the song" }).click();
+  await expect(parts.getByText("1/3")).toBeVisible();
+  await parts.getByRole("button", { name: /^Did you understand/ }).click();
+  const quiz = page.getByRole("dialog", { name: "Did you understand?" });
+  for (const answer of ["He had a headache", "He didn't read the label", "The headache is gone"]) {
+    await quiz.getByRole("button", { name: answer }).click();
+    await quiz.getByRole("button", { name: "Check" }).click();
+    await expect(quiz.getByText("Correct!")).toBeVisible();
+    await quiz.getByRole("button", { name: "Continue" }).click();
+  }
+  await quiz.getByRole("button", { name: "Back to the lesson" }).click();
+  await expect(parts.getByText("2/3")).toBeVisible();
+  await parts.getByRole("button", { name: /^Talk about it/ }).click();
+  await expect(page.getByRole("dialog", { name: "Quick answers" }).getByText("Wrong Pill · 1 of 2")).toBeVisible();
+});
+
 test("a course day offers quick answers on its video's topic", async ({ page }) => {
   await openPage(page, "/course/2");
   await page.getByRole("region", { name: "Lesson parts" }).getByRole("button", { name: /^Quick answers/ }).click();

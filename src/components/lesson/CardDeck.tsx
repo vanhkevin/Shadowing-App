@@ -11,6 +11,8 @@ interface CardDeckProps {
   onDone: () => void;
   summaryTitle: string;
   summaryDetail?: string;
+  // Where the last button goes.
+  backLabel?: string;
   // Extra buttons on the summary.
   finish?: ReactNode;
   // Sheets that must show above the deck (a word's meaning, a sentence playing).
@@ -18,7 +20,7 @@ interface CardDeckProps {
 }
 
 // Cards one at a time on a focus screen, with Back and Next, then a short summary.
-export function CardDeck({ title, cards, onClose, onDone, summaryTitle, summaryDetail, finish, children }: CardDeckProps) {
+export function CardDeck({ title, cards, onClose, onDone, summaryTitle, summaryDetail, backLabel = "Back to the day", finish, children }: CardDeckProps) {
   const [index, setIndex] = useState(0);
   const isFinished = index >= cards.length;
 
@@ -48,7 +50,7 @@ export function CardDeck({ title, cards, onClose, onDone, summaryTitle, summaryD
             Go through them again
           </button>
           <button type="button" onClick={onClose} className="btn-3d py-3">
-            Back to the day
+            {backLabel}
           </button>
         </FocusSummary>
       ) : (

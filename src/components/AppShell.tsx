@@ -24,6 +24,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Daily stories", shortLabel: "Stories", icon: "chat", href: "/stories" },
   { label: "News", shortLabel: "News", icon: "news", href: "/news" },
   { label: "Course", shortLabel: "Course", icon: "course", href: "/course" },
+  { label: "Songs", shortLabel: "Songs", icon: "music", href: "/songs", isInMoreMenu: true },
   { label: "Grammar", shortLabel: "Grammar", icon: "book", href: "/grammar", isInMoreMenu: true },
   { label: "Vocabulary", shortLabel: "Vocab", icon: "cards", href: "/words", isInMoreMenu: true },
   { label: "Quick answers", shortLabel: "Speak", icon: "mic", href: "/speak", isInMoreMenu: true },
@@ -39,7 +40,7 @@ const toSidebarItems = (hrefs: string[]) =>
   hrefs.flatMap((href) => NAV_ITEMS.filter((item) => item.href === href).map(({ label, icon }) => ({ label, icon, href })));
 
 const SIDEBAR_GROUPS: SidebarGroup[] = [
-  { label: "Learn", items: toSidebarItems(["/", "/stories", "/news", "/course"]) },
+  { label: "Learn", items: toSidebarItems(["/", "/stories", "/news", "/course", "/songs"]) },
   { label: "Build", items: toSidebarItems(["/grammar", "/words"]) },
   { label: "Practice", items: toSidebarItems(["/speak", "/review", "/vocabulary", "/notes", "/search"]) },
   { label: "My library", items: toSidebarItems(["/favorites", "/offline"]) },

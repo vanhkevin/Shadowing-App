@@ -47,7 +47,7 @@ export default function PrivacyPage() {
         </ul>
         <p>
           <b>Voice recordings</b> made in Shadowing mode stay in your browser. They are never uploaded to our servers
-          and disappear when you leave the page. In Quick answers, each recorded answer is sent once to Cloudflare to be
+          and disappear when you leave the page. In Quick answers and Songs, each recorded answer is sent once to Cloudflare to be
           written down and checked, then thrown away; we don’t store it.
         </p>
       </Section>
@@ -76,7 +76,7 @@ export default function PrivacyPage() {
             for Claude, the sentence it appears in, to produce the dictionary entry. No account information is sent.
           </li>
           <li>
-            <b>Cloudflare Workers AI</b> receives your recorded answer in Quick answers and the question it answers, to
+            <b>Cloudflare Workers AI</b> receives your recorded answer in Quick answers and Songs, and the question it answers, to
             write down what you said and give feedback. No account information is sent.
           </li>
           <li>

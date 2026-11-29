@@ -1,0 +1,115 @@
+import type { SongSource } from "./types";
+
+export const MEANINGFUL_2: SongSource[] = [
+  {
+    id: 34,
+    slug: "imagine",
+    title: "Imagine",
+    artist: "John Lennon",
+    year: 1971,
+    level: "B1",
+    videoId: "YkgkThdzX-8",
+    about: "A quiet song that asks you to picture a world with nothing to fight about.",
+    story: [
+      "John Lennon wrote it in 1971. The idea came from Yoko Ono's book \"Grapefruit\", with short instructions that often begin with the word \"imagine\". In 2017 she was named as a co-writer.",
+      "It's one of the most loved peace songs, and one of the most argued about, because it also asks us to think of a world without religion and possessions.",
+    ],
+    parts: [
+      "First he asks us to picture only the sky above us, with no heaven or hell, and people who enjoy today.",
+      "Then a world without borders, where nobody has a reason to fight.",
+      "He knows some people will laugh at his dream. He answers that he isn't alone, and invites you to join.",
+      "Last, a world where nobody owns anything, so nobody is greedy or hungry.",
+    ],
+    phrases: [
+      ["imagine", "to make a picture in your mind", "Imagine you're on a beach."],
+      ["it isn't hard to do", "it's easy", "Try it. It isn't hard to do."],
+      ["live for today", "to enjoy now and not worry about later", "Some people save, and others live for today."],
+      ["a dreamer", "a person with big hopes", "My brother is a dreamer. He wants to fly."],
+      ["I'm not the only one", "other people think so too", "I love rain, and I'm not the only one."],
+      ["no need for", "it isn't necessary", "There's no need for a coat today."],
+    ],
+    quiz: [
+      ["Where did the idea come from?", "Yoko Ono's book", "A war film", "A school lesson"],
+      ["What would happen without borders, in the song?", "People wouldn't fight", "Nobody would eat", "Music would stop"],
+      ["Why do some people argue about it?", "It imagines no religion or possessions", "It is too long", "It is too sad"],
+    ],
+    talk: [
+      ["Imagine a better world. What is different?", "I imagine that nobody is hungry and every child goes to school."],
+      ["Are you a dreamer or a practical person?", "I'm a bit of a dreamer, and I'm not the only one in my family."],
+    ],
+  },
+  {
+    id: 35,
+    slug: "fast-car",
+    title: "Fast Car",
+    artist: "Tracy Chapman",
+    year: 1988,
+    level: "B1",
+    videoId: "AIOAlaACuv4",
+    about: "A young woman plans to drive away from poverty. It's not that simple.",
+    story: [
+      "In June 1988 Tracy Chapman, still little known, sang at a huge concert in London for Nelson Mandela's 70th birthday. Another star's set was delayed, so she came back on alone with a guitar, and the world heard this song.",
+      "In 2023 the country singer Luke Combs recorded it and it was a hit again. She became the first Black songwriter to win Song of the Year at the Country Music Association Awards.",
+    ],
+    parts: [
+      "She wants to leave. A friend has a fast car, and she has a plan. Any place would be better.",
+      "Her father drinks and can't work. Her mother left, so she stopped school to look after him.",
+      "They move to the city. She gets a job in a shop, and hopes he will find one too.",
+      "Years later, he drinks and stays out with friends, just like her father. Now he must choose: leave, or live like this for ever.",
+    ],
+    phrases: [
+      ["make a deal", "to agree on something", "Let's make a deal: you cook and I clean."],
+      ["start from zero", "to begin with nothing", "They lost everything and started from zero."],
+      ["take care of", "to look after", "She takes care of her father."],
+      ["quit school", "to leave school before finishing", "He quit school to work."],
+      ["make a decision", "to decide", "We have to make a decision tonight."],
+      ["belong", "to feel you are in the right place", "In this town I feel I belong."],
+    ],
+    quiz: [
+      ["Why did she leave school?", "To look after her father", "She was lazy", "To become a singer"],
+      ["What does the car mean for her?", "A way out", "A race", "A present"],
+      ["What has happened by the end?", "He is like her father", "They are rich", "She forgot him"],
+    ],
+    talk: [
+      ["If you could start again in a new place, where would you go?", "I'd go to a small town by the sea and start from zero."],
+      ["Is it easy to leave a difficult life?", "No. You need money, and sometimes people depend on you."],
+    ],
+  },
+  {
+    id: 36,
+    slug: "viva-la-vida",
+    title: "Viva la Vida",
+    artist: "Coldplay",
+    year: 2008,
+    level: "B1",
+    videoId: "dvgZkm1xWPE",
+    about: "A king who lost everything remembers his power.",
+    story: [
+      "The title is Spanish and means \"long live life\". It comes from a painting of watermelons by the Mexican artist Frida Kahlo. Chris Martin admired her because she kept loving life through great pain.",
+      "The song tells of a fallen king. Many people think of a French revolution, and the album cover is a French painting, \"Liberty Leading the People\".",
+    ],
+    parts: [
+      "He had all the power in the world. Now he is alone and cleans the streets that once were his.",
+      "He remembers how his enemies feared him. Then a new king came, and he saw that his castle had nothing solid under it.",
+      "In the chorus he hears bells and choirs. It sounds holy, but he feels he won't be welcome in heaven.",
+      "The people want him gone. He felt like a puppet, and he wonders why anybody would want to be king.",
+    ],
+    phrases: [
+      ["used to", "did in the past, but not now", "I used to live in Hanoi."],
+      ["rule the world", "to have power over everything", "He thinks he can rule the world."],
+      ["sweep the street", "to clean it with a brush", "A man sweeps our street each morning."],
+      ["roll the dice", "to take a chance", "Sometimes you have to roll the dice."],
+      ["for some reason", "I don't know why", "For some reason, I woke up at four."],
+      ["an honest word", "something true that someone says", "I didn't hear one honest word from him."],
+    ],
+    quiz: [
+      ["What does the title mean?", "Long live life", "The sad king", "Good night"],
+      ["What is the king's life like now?", "He cleans the streets", "He rules two countries", "He is a soldier"],
+      ["Which artist gave the title?", "Frida Kahlo", "Picasso", "Van Gogh"],
+    ],
+    talk: [
+      ["What did you use to do that you don't do now?", "I used to play football every day. Now I only watch it."],
+      ["Why can power be dangerous?", "Powerful people don't hear honest words, so they make mistakes."],
+    ],
+  },
+];

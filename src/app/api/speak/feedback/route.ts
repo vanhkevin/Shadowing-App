@@ -1,4 +1,5 @@
 import { QUICK_TOPICS } from "@/data/quick-answers";
+import { SONGS } from "@/data/songs";
 import { SPEAK_FEEDBACK_PER_DAY, SPEAK_FEEDBACK_PER_MINUTE, checkRateLimits, getRateLimitSubject } from "@/lib/rate-limit";
 import { isSpeakingCoachConfigured, reviewAnswer, transcribeAnswer } from "@/lib/speaking-coach";
 import { getUserContext } from "@/lib/user-data";
@@ -6,9 +7,12 @@ import { getSentenceStress } from "@/lib/word-stress";
 
 // A 15-second answer is well under this in any format a browser records.
 const MAX_AUDIO_BYTES = 2_000_000;
-const QUESTIONS = new Set(QUICK_TOPICS.flatMap((topic) => topic.questions.map((item) => item.question)));
+const QUESTIONS = new Set([
+  ...QUICK_TOPICS.flatMap((topic) => topic.questions.map((item) => item.question)),
+  ...SONGS.flatMap((song) => song.talk.map((item) => item.question)),
+]);
 
-// Writes down a recorded answer to a quick-answers question and reviews it. The audio is passed on and not kept.
+// Writes down a recorded answer to a quick-answers or song question and reviews it. The audio is passed on and not kept.
 export async function POST(request: Request) {
   if (!isSpeakingCoachConfigured()) return Response.json({ error: "Feedback isn't set up." }, { status: 503 });
 

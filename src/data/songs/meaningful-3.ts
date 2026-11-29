@@ -1,0 +1,115 @@
+import type { SongSource } from "./types";
+
+export const MEANINGFUL_3: SongSource[] = [
+  {
+    id: 37,
+    slug: "someone-like-you",
+    title: "Someone Like You",
+    artist: "Adele",
+    year: 2011,
+    level: "B1",
+    videoId: "hLQl3WQQoQ0",
+    about: "She visits an old love who is married now, and wishes him the best.",
+    story: [
+      "Adele wrote it with Dan Wilson after a long relationship ended. Her former boyfriend was going to marry somebody else.",
+      "In February 2011 she sang it at the BRIT Awards in London with only a piano and was close to tears. Soon the song was number one in Britain.",
+    ],
+    parts: [
+      "She has heard that he is married and that his dreams have become real. She asks why he is so shy with her now.",
+      "She comes without an invitation, because she couldn't stay away. For her, it isn't over.",
+      "The chorus sounds strong: she will find another person like him. But it also shows that she still loves him.",
+      "Time goes fast. Memories are sweet and painful. Sometimes love lasts, and sometimes it hurts.",
+    ],
+    phrases: [
+      ["settle down", "to start a quiet life, often with a family", "She wants to settle down and have children."],
+      ["come true", "to really happen", "My dream came true."],
+      ["out of the blue", "suddenly and unexpectedly", "He called me out of the blue."],
+      ["never mind", "it doesn't matter", "You're late? Never mind."],
+      ["I wish you all the best", "I hope good things happen to you", "Goodbye, and I wish you all the best."],
+      ["hold back", "to stop yourself from doing or saying", "Tell me everything. Don't hold back."],
+    ],
+    quiz: [
+      ["Why does she visit him?", "She still has feelings for him", "He invited her", "She lost her keys"],
+      ["What has changed in his life?", "He is married", "He lost his job", "He moved abroad"],
+      ["What does \"out of the blue\" mean?", "Unexpectedly", "From the sea", "Sadly"],
+    ],
+    talk: [
+      ["Has an old friend ever contacted you out of the blue?", "Yes, a school friend wrote to me out of the blue last year."],
+      ["Can people stay friends after a break-up?", "Sometimes, but they need time first."],
+    ],
+  },
+  {
+    id: 38,
+    slug: "hall-of-fame",
+    title: "Hall of Fame",
+    artist: "The Script ft. will.i.am",
+    year: 2012,
+    level: "A2",
+    videoId: "mk48xRzuNvA",
+    about: "You can be a champion in anything, if you give it everything.",
+    story: [
+      "A hall of fame is a place that honours the best people in something, like sport or music. The Script are a band from Dublin, in Ireland, and an American rapper and producer joins them here.",
+      "The song says that fame isn't only for sports stars. Ordinary people can be great too.",
+    ],
+    parts: [
+      "You can be great. You can do things people call impossible.",
+      "Don't wait for luck. Work for your dream, and you may find yourself.",
+      "The chorus imagines that the whole world knows your name, and that it stands in a hall of fame.",
+      "It names many kinds of champions: students, teachers, believers and leaders.",
+    ],
+    phrases: [
+      ["be the best", "to be better than everybody", "You don't have to be the best. Just start."],
+      ["beat the clock", "to finish before the time ends", "We ran and beat the clock."],
+      ["talk to a wall", "to speak when nobody listens", "Talking to him is like talking to a wall."],
+      ["dedicate yourself", "to give all your time and energy", "She dedicated herself to music."],
+      ["go the distance", "to continue until the end", "It's a long course, but I'll go the distance."],
+      ["move a mountain", "to do something almost impossible", "She would move a mountain for her children."],
+    ],
+    quiz: [
+      ["What is a hall of fame?", "A place that honours great people", "A school", "A big shop"],
+      ["Who can be a champion, in the song?", "Anyone who works for it", "Only athletes", "Only singers"],
+      ["Where are The Script from?", "Ireland", "Canada", "Australia"],
+    ],
+    talk: [
+      ["What would you like to be the best at?", "I'd like to be the best cook in my family."],
+      ["Tell me about a goal you want to go the distance for.", "Speaking English. I study every day and I'll go the distance."],
+    ],
+  },
+  {
+    id: 39,
+    slug: "count-on-me",
+    title: "Count on Me",
+    artist: "Bruno Mars",
+    year: 2010,
+    level: "A2",
+    videoId: "6k8cpUkKK4c",
+    about: "If you're lost or can't sleep, a real friend comes.",
+    story: [
+      "It comes from Bruno Mars's first album, \"Doo-Wops & Hooligans\". He was born in Hawaii, and the light, simple music fits the islands.",
+      "It's easy English with a clear pattern: if something bad happens to you, I'll do something to help.",
+    ],
+    parts: [
+      "If you are lost, at sea or in the dark, he will come and guide you.",
+      "We learn who we really are when a friend needs help.",
+      "The chorus says that each friend can trust the other, because friends do that.",
+      "If you can't sleep, he'll sing beside you. And if you forget how important you are, he'll tell you again.",
+    ],
+    phrases: [
+      ["count on", "to trust that someone will help", "You can count on me."],
+      ["find out", "to learn something new", "I found out that she's moving."],
+      ["what we're made of", "how strong or good we really are", "Hard times show what we're made of."],
+      ["toss and turn", "to move in bed because you can't sleep", "I tossed and turned all night."],
+      ["fall asleep", "to start sleeping", "I fell asleep on the bus."],
+      ["be supposed to", "to be expected to", "Friends are supposed to help."],
+    ],
+    quiz: [
+      ["What is \"count on\" closest to?", "Trust", "Number", "Forget"],
+      ["What will he do if you can't sleep?", "Sing to you", "Turn on the TV", "Go home"],
+      ["When do we find out what we're made of?", "When friends need help", "At parties", "At school"],
+    ],
+    talk: [
+      ["Who can you always count on?", "I can count on my cousin. If I call at night, she answers."],
+      ["What are friends supposed to do?", "Friends are supposed to listen and tell you the truth."],
+    ],
+  },
+];
