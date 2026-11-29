@@ -9,6 +9,7 @@ export const MEANINGFUL_2: SongSource[] = [
     year: 1971,
     level: "B1",
     videoId: "YkgkThdzX-8",
+    hasSubtitles: true,
     about: "A quiet song that asks you to picture a world with nothing to fight about.",
     story: [
       "John Lennon wrote it in 1971. The idea came from Yoko Ono's book \"Grapefruit\", with short instructions that often begin with the word \"imagine\". In 2017 she was named as a co-writer.",
@@ -83,6 +84,7 @@ export const MEANINGFUL_2: SongSource[] = [
     year: 2008,
     level: "B1",
     videoId: "dvgZkm1xWPE",
+    hasSubtitles: true,
     about: "A king who lost everything remembers his power.",
     story: [
       "The title is Spanish and means \"long live life\". It comes from a painting of watermelons by the Mexican artist Frida Kahlo. Chris Martin admired her because she kept loving life through great pain.",

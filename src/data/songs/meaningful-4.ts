@@ -45,6 +45,7 @@ export const MEANINGFUL_4: SongSource[] = [
     year: 2015,
     level: "A2",
     videoId: "LHCob76kigA",
+    hasSubtitles: true,
     about: "A whole life in four minutes, from age seven to sixty.",
     story: [
       "Lukas Forchhammer, the singer, grew up in Christiania, an unusual free community in Copenhagen, Denmark. His father was very important to him and died in 2012.",
@@ -82,6 +83,7 @@ export const MEANINGFUL_4: SongSource[] = [
     year: 1963,
     level: "B1",
     videoId: "MMFj8uDubsE",
+    hasSubtitles: true,
     about: "Simple questions about freedom and war, and one mysterious answer.",
     story: [
       "Bob Dylan wrote it in 1962, when he was young and new in New York. The tune comes from an old spiritual, \"No More Auction Block\", a song of people who had been enslaved.",

@@ -1,4 +1,4 @@
-// Feedback on a spoken answer, on Cloudflare Workers AI's free daily allowance: Whisper writes down what was said,
+// Feedback on a spoken or typed answer, on Cloudflare Workers AI's free daily allowance: Whisper writes down what was said,
 // then gpt-oss works out what the learner meant, points out grammar and word-choice mistakes and says it naturally.
 // Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (a token with Workers AI access).
 import { z } from "zod";
@@ -17,6 +17,14 @@ Work in this order:
 3. corrected: what a native speaker would say to mean the same, with A2-B1 words. Answer the question directly first (e.g. "I'm good at ..." for "What are you good at?"), then the learner's own ideas. Add no new ideas or sentences of your own. Leave out a misheard word you can't guess; never put a new idea in its place. Keep every word that was already correct (don't swap "go" for "get" or "friend" for "friends"). If they didn't answer the question, give a short, simple example answer to it instead.
 4. mistakes: the grammar and word-choice mistakes you fixed in corrected, the most useful first, at most 4: missing or wrong articles, plurals, verb forms, prepositions, word order, wrong words. said = their exact words, better = the fixed words, why = a short, simple rule in English the learner can use again (e.g. "After 'good at', use the -ing form."). Never list a misheard word, capitals, fillers or a missing answer to the question. Empty if there are none, or if they didn't answer the question.`;
 
+// What changes when the answer was typed: spelling counts, and nothing was misheard.
+const TYPED_NOTE = `
+
+This answer was TYPED, not spoken, so ignore what is said above about transcripts and misheard words:
+- fixed: the learner's own text with every spelling, grammar, capital letter and punctuation mistake fixed and nothing else changed. Fix every one, such as a wrong tense or a missing article, but keep their words and word order.
+- mistakes: each misspelled word (kind "spelling") and each grammar mistake you fixed in fixed, at most 8, even if the question wasn't answered. said and better are the few words that change. Leave out capital letters and punctuation.
+- corrected must be spelled and punctuated correctly.`;
+
 const FEEDBACK_SCHEMA = {
   type: "object",
   properties: {
@@ -27,19 +35,32 @@ const FEEDBACK_SCHEMA = {
       type: "array",
       items: {
         type: "object",
-        properties: { said: { type: "string" }, better: { type: "string" }, why: { type: "string" } },
-        required: ["said", "better", "why"],
+        properties: {
+          kind: { type: "string", enum: ["spelling", "grammar", "word choice"] },
+          said: { type: "string" },
+          better: { type: "string" },
+          why: { type: "string" },
+        },
+        required: ["kind", "said", "better", "why"],
       },
     },
   },
   required: ["meaning", "answersQuestion", "corrected", "mistakes"],
 };
 
+const TYPED_SCHEMA = {
+  ...FEEDBACK_SCHEMA,
+  properties: { ...FEEDBACK_SCHEMA.properties, fixed: { type: "string" } },
+  required: [...FEEDBACK_SCHEMA.required, "fixed"],
+};
+
 const FeedbackSchema = z.object({
   meaning: z.string(),
   answersQuestion: z.boolean(),
-  mistakes: z.array(z.object({ said: z.string(), better: z.string(), why: z.string() })).max(6),
+  mistakes: z.array(z.object({ kind: z.string(), said: z.string(), better: z.string(), why: z.string() })).max(12),
   corrected: z.string(),
+  // A typed answer with only its mistakes fixed.
+  fixed: z.string().optional(),
 });
 
 export type AnswerFeedback = z.infer<typeof FeedbackSchema>;
@@ -53,7 +74,7 @@ async function runModel(model: string, body: object): Promise<unknown> {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(40_000),
   });
   if (!res.ok) throw new Error(`Workers AI ${model} answered ${res.status}`);
   const { result } = (await res.json()) as { result: unknown };
@@ -72,21 +93,23 @@ export async function transcribeAnswer(audio: ArrayBuffer, question: string): Pr
   return (result.text ?? "").trim();
 }
 
-export async function reviewAnswer(question: string, transcript: string): Promise<AnswerFeedback> {
+export async function reviewAnswer(question: string, answer: string, isTyped = false): Promise<AnswerFeedback> {
   // gpt-oss takes the Responses API format.
   const result = (await runModel(COACH_MODEL, {
     input: [
-      { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: `Question: ${question}\nTranscript: ${transcript}` },
+      { role: "system", content: isTyped ? SYSTEM_PROMPT + TYPED_NOTE : SYSTEM_PROMPT },
+      { role: "user", content: `Question: ${question}\n${isTyped ? "Typed answer" : "Transcript"}: ${answer}` },
     ],
-    text: { format: { type: "json_schema", name: "feedback", schema: FEEDBACK_SCHEMA } },
+    text: { format: { type: "json_schema", name: "feedback", schema: isTyped ? TYPED_SCHEMA : FEEDBACK_SCHEMA } },
     reasoning: { effort: "low" },
-    max_output_tokens: 1500,
+    max_output_tokens: 2500,
   })) as { output?: { type: string; content?: { text?: string }[] }[] };
   const text = result.output?.find((item) => item.type === "message")?.content?.[0]?.text;
   if (!text) throw new Error("No answer from the model");
   // gpt-oss writes narrow and non-breaking spaces, which some fonts show as nothing.
   const feedback = FeedbackSchema.parse(JSON.parse(text.replace(/\p{Zs}/gu, " ")));
-  // A list of mistakes only makes sense for an answer to the question.
-  return feedback.answersQuestion ? feedback : { ...feedback, mistakes: [] };
+  // Off-topic speech may just be misheard; its mistakes would be guesses. Typed mistakes are there to see.
+  if (!feedback.answersQuestion && !isTyped) return { ...feedback, mistakes: [] };
+  // Capital letters alone aren't worth an entry; a typed answer's corrected text shows them.
+  return { ...feedback, mistakes: feedback.mistakes.filter((mistake) => mistake.said.toLowerCase() !== mistake.better.toLowerCase()) };
 }

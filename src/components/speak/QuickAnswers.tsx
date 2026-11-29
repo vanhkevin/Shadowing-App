@@ -1,16 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusScreen, FocusSummary } from "@/components/lesson/FocusScreen";
 import { RecordingPlayer } from "@/components/RecordingPlayer";
+import { NaturalVoice } from "@/components/speak/NaturalVoice";
 import { StressedText, WordStressList } from "@/components/speak/StressedText";
 import { QUICK_SESSION_SIZE, SPEAKING_TIPS, type QuickTopic } from "@/data/quick-answers";
 import ANSWER_STRESS from "@/data/quick-answers-stress.json";
-import { useAnswerFeedback } from "@/hooks/useAnswerFeedback";
+import { useAnswerFeedback, type Answer } from "@/hooks/useAnswerFeedback";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
 import { useRecorder } from "@/hooks/useRecorder";
 import type { StressedSentence } from "@/lib/stress";
+import { diffWords } from "@/lib/word-diff";
 import type { LineNarration } from "@/lib/story-audio";
 
 interface QuickAnswersProps {
@@ -20,9 +22,19 @@ interface QuickAnswersProps {
   onDone?: () => void;
 }
 
-const ANSWER_SECONDS = 15;
+const ANSWER_SECONDS = 60;
+const MAX_TYPED_LENGTH = 600;
+const TYPING_KEY = "quick-typing";
 
-type Phase = "ready" | "asking" | "answering" | "review";
+type Phase = "ready" | "asking" | "answering" | "typing" | "review";
+
+function readIsTyping(): boolean {
+  try {
+    return localStorage.getItem(TYPING_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 // Model answers' stress, from scripts/stress/annotate-quick-answers.ts.
 const MODEL_STRESS: Record<string, StressedSentence | undefined> = ANSWER_STRESS;
@@ -72,6 +84,10 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
   const [answered, setAnswered] = useState(0);
   const [stuck, setStuck] = useState<number[]>([]);
   // Where things stood before the last "I answered" / "I got stuck", to go back to while that answer is still here.
+  // Whether answers are typed instead of said, remembered on this device.
+  const [isTyping, setIsTyping] = useState(readIsTyping);
+  const [draft, setDraft] = useState("");
+  const [typed, setTyped] = useState<{ text: string } | null>(null);
   const [previous, setPrevious] = useState<Progress | null>(null);
   const { playLine, playText, stop: stopPlaying, isPlaying, audioProps } = useLinePlayer(narration);
   const { isRecording, audioBlob, error, seconds, transcript, start, stop } = useRecorder({ transcribe: true });
@@ -79,9 +95,11 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
   const isFinished = position >= queue.length;
   const index = queue[position];
   const item = topic.questions[index];
-  const { isChecking, check } = useAnswerFeedback(audioBlob, item?.question ?? "");
-  // The written-down answer from the server, else what the browser heard while recording.
-  const said = check?.transcript || transcript;
+  // While the learner types, a recording they gave up on is not their answer.
+  const answer: Answer | null = phase === "typing" ? null : (typed ?? audioBlob);
+  const { isChecking, check } = useAnswerFeedback(answer, item?.question ?? "");
+  // What was typed, the written-down answer from the server, else what the browser heard while recording.
+  const said = typed ? typed.text : check?.transcript || transcript;
   const modelStress = item ? MODEL_STRESS[item.answer] : undefined;
 
   const finishAnswer = () => {
@@ -91,7 +109,31 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
     setPhase("review");
   };
 
+  const chooseTyping = (value: boolean) => {
+    setIsTyping(value);
+    try {
+      localStorage.setItem(TYPING_KEY, value ? "1" : "0");
+    } catch {
+      // Only a convenience.
+    }
+  };
+
+  const beginTyping = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+    stop();
+    setDraft("");
+    setPhase("typing");
+  };
+
+  const submitTyped = () => {
+    stopPlaying();
+    setTyped({ text: draft.trim() });
+    setPhase("review");
+  };
+
   const beginAnswer = async () => {
+    setTyped(null);
     setPhase("answering");
     await start();
     timerRef.current = setTimeout(finishAnswer, ANSWER_SECONDS * 1000);
@@ -100,7 +142,7 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
   const ask = () => {
     setPrevious(null);
     setPhase("asking");
-    playLine(index * 2, item.question, () => void beginAnswer());
+    playLine(index * 2, item.question, () => (isTyping ? beginTyping() : void beginAnswer()));
   };
 
   const next = (wasAnswered: boolean) => {
@@ -149,21 +191,31 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
         I answered
       </button>
     </div>
-  ) : phase === "answering" ? (
-    <button type="button" onClick={finishAnswer} className="btn-3d btn-brand w-full py-3">
-      I&apos;ve finished
+  ) : phase === "typing" ? (
+    <button type="button" onClick={submitTyped} disabled={draft.trim() === ""} className="btn-3d btn-brand w-full py-3">
+      Check my answer
     </button>
+  ) : phase === "answering" ? (
+    <div className="flex gap-3">
+      <button type="button" onClick={beginTyping} className="btn-3d px-5 py-3">
+        Type instead
+      </button>
+      <button type="button" onClick={finishAnswer} className="btn-3d btn-brand flex-1 py-3">
+        I&apos;ve finished
+      </button>
+    </div>
   ) : phase === "asking" ? (
     // For when the learner has the question before it ends, or the browser's voice never says it has finished.
     <button
       type="button"
       onClick={() => {
         stopPlaying();
-        void beginAnswer();
+        if (isTyping) beginTyping();
+        else void beginAnswer();
       }}
       className="btn-3d w-full py-3"
     >
-      Answer now
+      {isTyping ? "Type my answer now" : "Answer now"}
     </button>
   ) : (
     <div className="flex gap-3">
@@ -204,10 +256,75 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
             {topic.topic} · {position + 1} of {queue.length}
           </p>
           {phase === "ready" && (
-            <p className="mt-6 text-lg text-ink">
-              You&apos;ll hear a question. Answer straight away, out loud, in a full sentence. Don&apos;t worry about mistakes: speed matters more
-              here.
-            </p>
+            <>
+              <div role="group" aria-label="How you answer" className="mt-4 grid grid-cols-2 gap-2">
+                {[false, true].map((value) => (
+                  <button
+                    key={String(value)}
+                    type="button"
+                    onClick={() => chooseTyping(value)}
+                    aria-pressed={isTyping === value}
+                    className={`flex items-center justify-center gap-2 rounded-2xl border-2 px-4 py-2.5 font-semibold text-ink ${
+                      isTyping === value ? "border-brand bg-brand-soft" : "border-line bg-surface"
+                    }`}
+                  >
+                    <Icon name={value ? "note" : "mic"} className="size-5" />
+                    {value ? "Type" : "Speak"}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-6 text-lg text-ink">
+                {isTyping
+                  ? "You'll hear a question. Type your answer in full sentences. Your spelling and grammar are checked, then you hear the right answer."
+                  : "You'll hear a question. Answer straight away, out loud, in full sentences. You have a minute. Don't worry about mistakes: speed matters more here."}
+              </p>
+            </>
+          )}
+          {phase === "typing" && (
+            <div className="mt-4">
+              <div className="flex flex-wrap items-center gap-4">
+                <button type="button" onClick={() => playLine(index * 2, item.question)} className="flex items-center gap-2 text-sm font-semibold text-brand">
+                  <Icon name="volume" className="size-5" />
+                  Hear it again
+                </button>
+                {!isQuestionShown && (
+                  <button type="button" onClick={() => setIsQuestionShown(true)} className="text-sm font-semibold text-brand">
+                    Show the question
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopPlaying();
+                    void beginAnswer();
+                  }}
+                  className="text-sm font-semibold text-brand"
+                >
+                  Speak instead
+                </button>
+              </div>
+              {isQuestionShown && (
+                <p lang="en" className="mt-3 text-xl font-semibold text-ink">
+                  {item.question}
+                </p>
+              )}
+              {/* The browser's own corrections would hide the learner's mistakes. */}
+              <textarea
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                aria-label="Your answer"
+                placeholder="Type your answer in English"
+                lang="en"
+                rows={5}
+                maxLength={MAX_TYPED_LENGTH}
+                autoFocus
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="off"
+                autoComplete="off"
+                className="mt-4 w-full rounded-2xl border border-line bg-surface p-4 text-lg text-ink"
+              />
+            </div>
           )}
           {(phase === "asking" || phase === "answering") && (
             <div className="mt-6 text-center">
@@ -248,15 +365,15 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
                 </p>
               </div>
               <div className="rounded-2xl border border-line bg-surface p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-muted">You said</p>
-                <p lang="en" className="mt-1 text-ink">
+                <p className="text-xs font-bold uppercase tracking-wide text-muted">{typed ? "You wrote" : "You said"}</p>
+                <p lang="en" className="mt-1 whitespace-pre-wrap text-ink">
                   {said || (
                     <span className="text-muted">
                       {isChecking ? "Listening to your answer…" : audioBlob ? "(No words were heard. Play your answer below.)" : "(Nothing was recorded.)"}
                     </span>
                   )}
                 </p>
-                {audioBlob && (
+                {audioBlob && !typed && (
                   <div className="mt-3">
                     <RecordingPlayer blob={audioBlob} label="Play your answer" />
                   </div>
@@ -271,16 +388,32 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
                   {!check.feedback.answersQuestion && (
                     <p className="mt-1 font-semibold text-ink">That doesn&apos;t seem to answer the question. Listen again, then try the answer below.</p>
                   )}
-                  {check.feedback.mistakes.length === 0 ? (
+                  {typed && check.feedback.fixed && (
+                    <p lang="en" aria-label="Your answer, corrected" className="mt-3 text-lg text-ink">
+                      {diffWords(typed.text, check.feedback.fixed).map((part, i) => (
+                        <Fragment key={i}>
+                          {part.kind === "removed" ? (
+                            <s className="text-red-600">{part.text}</s>
+                          ) : part.kind === "added" ? (
+                            <b className="text-green-700 dark:text-green-400">{part.text}</b>
+                          ) : (
+                            part.text
+                          )}{" "}
+                        </Fragment>
+                      ))}
+                    </p>
+                  )}
+                  {check.feedback.mistakes.length === 0 && (!typed || typed.text === check.feedback.fixed) ? (
                     check.feedback.answersQuestion && <p className="mt-1 font-semibold text-ink">No mistakes. Well done!</p>
                   ) : (
                     <ul className="mt-2 space-y-2">
                       {check.feedback.mistakes.map((mistake, i) => (
                         <li key={i}>
+                          <p className="text-xs font-bold uppercase tracking-wide text-muted">{mistake.kind}</p>
                           <p lang="en" className="text-ink">
-                            <s className="text-red-600">{mistake.said}</s> → <b className="text-green-700 dark:text-green-400">{mistake.better}</b>
+                            <s className="text-red-600">{mistake.said}</s> {"→"} <b className="text-green-700 dark:text-green-400">{mistake.better}</b>
                           </p>
-                          <p className="text-sm text-muted">{mistake.why}</p>
+                          {mistake.kind !== "spelling" && <p className="text-sm text-muted">{mistake.why}</p>}
                         </li>
                       ))}
                     </ul>
@@ -292,15 +425,14 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
                         <StressedText sentence={check.feedback.stress} />
                       </p>
                       <WordStressList sentence={check.feedback.stress} />
+                      <NaturalVoice
+                        key={check.feedback.corrected}
+                        url={check.feedback.sayUrl}
+                        onPlay={stopPlaying}
+                        onFallback={(rate) => playText(check.feedback?.corrected ?? "", undefined, rate)}
+                      />
+                      <p className="mt-2 text-sm text-muted">Listen to how it flows, then say it with the same rhythm.</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => playText(check.feedback?.corrected ?? "")}
-                      aria-label="Hear it said"
-                      className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand"
-                    >
-                      <Icon name="volume" className="size-5" />
-                    </button>
                   </div>
                 </div>
               )}

@@ -38,6 +38,9 @@ export interface Song {
   // Where the song starts and ends when the video holds several.
   start?: number;
   end?: number;
+  // The uploader's own English subtitles are on the video; otherwise YouTube's automatic ones are kept off, as they
+  // get songs wrong.
+  hasSubtitles?: boolean;
   // One line for lists.
   about: string;
   // Who wrote it, when and why, or what kind of joke it is.

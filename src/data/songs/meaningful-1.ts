@@ -46,6 +46,7 @@ export const MEANINGFUL_1: SongSource[] = [
     year: 1967,
     level: "A2",
     videoId: "rBrd_3VMC3c",
+    hasSubtitles: true,
     about: "An old musician looks around him and finds the world beautiful.",
     story: [
       "Bob Thiele and George David Weiss wrote it for Louis Armstrong in 1967. The United States was troubled then, by war in Vietnam and anger in its cities.",

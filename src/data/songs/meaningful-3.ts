@@ -9,6 +9,7 @@ export const MEANINGFUL_3: SongSource[] = [
     year: 2011,
     level: "B1",
     videoId: "hLQl3WQQoQ0",
+    hasSubtitles: true,
     about: "She visits an old love who is married now, and wishes him the best.",
     story: [
       "Adele wrote it with Dan Wilson after a long relationship ended. Her former boyfriend was going to marry somebody else.",
@@ -46,6 +47,7 @@ export const MEANINGFUL_3: SongSource[] = [
     year: 2012,
     level: "A2",
     videoId: "mk48xRzuNvA",
+    hasSubtitles: true,
     about: "You can be a champion in anything, if you give it everything.",
     story: [
       "A hall of fame is a place that honours the best people in something, like sport or music. The Script are a band from Dublin, in Ireland, and an American rapper and producer joins them here.",

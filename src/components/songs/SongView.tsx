@@ -10,6 +10,7 @@ import { ChoiceQuiz, type ChoiceQuestion } from "@/components/lesson/ChoiceQuiz"
 import { LessonPath, type LessonStage } from "@/components/lesson/LessonPath";
 import { LessonNotes } from "@/components/LessonNotes";
 import { QuickAnswers } from "@/components/speak/QuickAnswers";
+import { SongLyrics } from "@/components/songs/SongLyrics";
 import type { Song, SongStage } from "@/data/songs";
 import { useAuth } from "@/hooks/useAuth";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
@@ -30,7 +31,10 @@ interface SongViewProps {
 // A song: listen, read the story behind it and what it says, then learn its phrases, check and talk about it.
 export function SongView({ song, courseId, narration, isSignedIn, passed, nextHref }: SongViewProps) {
   const start = song.start ?? 0;
-  const { containerRef, isPlaying, currentTime, play, pause, playSegment } = useYouTubePlayer(song.videoId, start);
+  const { containerRef, isPlaying, currentTime, play, pause, playSegment } = useYouTubePlayer(song.videoId, start, {
+    hideCaptions: !song.hasSubtitles,
+    showCaptions: song.hasSubtitles,
+  });
   const { voice, audioProps } = useLinePlayer(narration);
   const { signInWithGoogle } = useAuth();
   const [done, setDone] = useState(passed);
@@ -38,6 +42,7 @@ export function SongView({ song, courseId, narration, isSignedIn, passed, nextHr
   const [isSaving, startSaving] = useTransition();
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
+  const words = useMemo(() => song.lyrics?.flat() ?? [], [song]);
   const questions = useMemo<ChoiceQuestion[]>(
     () =>
       song.quiz.map((item, i) => ({
@@ -49,9 +54,9 @@ export function SongView({ song, courseId, narration, isSignedIn, passed, nextHr
     [song],
   );
 
-  const playFrom = (seconds: number) => {
+  const playFrom = (seconds: number, to?: number) => {
     voice.stop();
-    void playSegment(seconds, song.end ?? Number.MAX_SAFE_INTEGER);
+    void playSegment(seconds, to ?? song.end ?? Number.MAX_SAFE_INTEGER);
   };
 
   const toggleSong = () => {
@@ -136,7 +141,20 @@ export function SongView({ song, courseId, narration, isSignedIn, passed, nextHr
             YouTube
           </a>
         </div>
+        {song.hasSubtitles && <p className="mt-2 text-sm text-muted">The subtitles in this video come from the artist&apos;s channel.</p>}
       </section>
+
+      <SongLyrics
+        slug={song.slug}
+        videoId={song.videoId}
+        start={start}
+        words={words}
+        currentTime={currentTime}
+        isPlaying={isPlaying}
+        onPlay={playFrom}
+        onPause={pause}
+        onSay={say}
+      />
 
       <section>
         <h2 className="text-xl font-extrabold text-ink">The story behind it</h2>
@@ -164,22 +182,6 @@ export function SongView({ song, courseId, narration, isSignedIn, passed, nextHr
           ))}
         </ol>
       </section>
-
-      {song.lyrics && (
-        <section>
-          <h2 className="text-xl font-extrabold text-ink">The words</h2>
-          <p className="mt-1 text-sm text-muted">Tap a line to hear it spoken. The recording may differ a little.</p>
-          {song.lyrics.map((verse, i) => (
-            <div key={i} lang="en" className="mt-4">
-              {verse.map((line, l) => (
-                <button key={l} type="button" onClick={() => say(line)} className="block text-left text-lg text-ink hover:text-brand">
-                  {line}
-                </button>
-              ))}
-            </div>
-          ))}
-        </section>
-      )}
 
       <section>
         <h2 className="mb-4 text-xl font-extrabold text-ink">Make it yours</h2>

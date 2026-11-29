@@ -201,6 +201,50 @@ test("quick answers ask a question out loud and time the answer", async ({ page 
   await expect(screen.getByText("Travel · 2 of 9")).toBeVisible();
 });
 
+test("quick answers can be typed instead of said", async ({ page }) => {
+  await page.route("**/api/speak/feedback", (route) =>
+    route.fulfill({
+      json: {
+        transcript: "I has a brother",
+        feedback: {
+          meaning: "You wanted to say that you have a brother.",
+          answersQuestion: true,
+          fixed: "I have a brother",
+          corrected: "I have a brother.",
+          mistakes: [{ kind: "grammar", said: "has", better: "have", why: "Use have with I." }],
+          stress: ["I have a brother."],
+          sayUrl: null,
+        },
+      },
+    }),
+  );
+  await openPage(page, "/speak");
+  await page.getByRole("button", { name: /^Family/ }).click();
+  const screen = page.getByRole("dialog", { name: "Quick answers" });
+  await screen.getByRole("button", { name: "Type", exact: true }).click();
+  await screen.getByRole("button", { name: "Ask me" }).click();
+  const typeNow = screen.getByRole("button", { name: "Type my answer now" });
+  const box = screen.getByLabel("Your answer");
+  await expect(typeNow.or(box)).toBeVisible();
+  if (await typeNow.isVisible()) await typeNow.click();
+  await box.fill("I has a brother");
+  await screen.getByRole("button", { name: "Check my answer" }).click();
+  await expect(screen.getByText("You wrote")).toBeVisible();
+  await expect(screen.getByLabel("Your answer, corrected")).toHaveText(/I has have a brother/);
+  await expect(screen.getByText("Use have with I.")).toBeVisible();
+});
+
+test("songs: a learner's own lyrics are kept on the device", async ({ page }) => {
+  await openPage(page, "/songs/wrong-pill");
+  const lyrics = page.getByRole("region", { name: "Lyrics" });
+  await lyrics.getByRole("button", { name: "Add lyrics" }).click();
+  await lyrics.getByRole("textbox").fill("[Verse]\n[00:05.00]First line\n[00:09.50]Second line");
+  await lyrics.getByRole("button", { name: "Save lyrics" }).click();
+  await expect(lyrics.getByRole("listitem")).toHaveCount(2);
+  await page.reload();
+  await expect(lyrics.getByRole("button", { name: "Play: Second line" })).toBeVisible();
+});
+
 test("songs: a lesson tells the story, teaches phrases and checks them", async ({ page }) => {
   await openPage(page, "/songs");
   await expect(page.getByRole("region", { name: "One More Lawn" }).getByRole("listitem")).toHaveCount(29);

@@ -37,8 +37,9 @@ function loadYouTubeApi(): Promise<void> {
 // A null videoId mounts nothing (hosted-audio lessons use useAudioPlayer instead).
 // The YouTube player (about 1 MB of scripts) only loads on the first play, seek or segment; until then
 // the page shows the thumbnail. Calls made before it is ready run once it is.
+// showCaptions turns the video's own English subtitles on.
 // hideCaptions turns YouTube's own captions off where it can (a listening test would show the answer).
-export function useYouTubePlayer(videoId: string | null, startSeconds = 0, { hideCaptions = false } = {}) {
+export function useYouTubePlayer(videoId: string | null, startSeconds = 0, { hideCaptions = false, showCaptions = false } = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YT.Player | null>(null);
   const [isActivated, setIsActivated] = useState(false);
@@ -67,7 +68,7 @@ export function useYouTubePlayer(videoId: string | null, startSeconds = 0, { hid
         videoId,
         width: "100%",
         height: "100%",
-        playerVars: { playsinline: 1, rel: 0, cc_load_policy: 0, iv_load_policy: 3, start: Math.floor(startRef.current) },
+        playerVars: { playsinline: 1, rel: 0, cc_load_policy: showCaptions ? 1 : 0, ...(showCaptions ? { cc_lang_pref: "en", hl: "en" } : {}), iv_load_policy: 3, start: Math.floor(startRef.current) },
         events: {
           onReady: (event) => {
             if (hideCaptions) unloadCaptions(event.target);
@@ -96,7 +97,7 @@ export function useYouTubePlayer(videoId: string | null, startSeconds = 0, { hid
       isPlayerReadyRef.current = false;
       container.innerHTML = "";
     };
-  }, [videoId, isActivated, hideCaptions]);
+  }, [videoId, isActivated, hideCaptions, showCaptions]);
 
   useEffect(() => {
     if (!isPlaying) return;
