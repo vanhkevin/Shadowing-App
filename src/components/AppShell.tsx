@@ -27,7 +27,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Songs", shortLabel: "Songs", icon: "music", href: "/songs", isInMoreMenu: true },
   { label: "Grammar", shortLabel: "Grammar", icon: "book", href: "/grammar", isInMoreMenu: true },
   { label: "Vocabulary", shortLabel: "Vocab", icon: "cards", href: "/words", isInMoreMenu: true },
-  { label: "Quick answers", shortLabel: "Speak", icon: "mic", href: "/speak", isInMoreMenu: true },
+  { label: "Speaking", shortLabel: "Speak", icon: "mic", href: "/speak", isInMoreMenu: true },
   { label: "Review", shortLabel: "Review", icon: "repeat", href: "/review", isInMoreMenu: true },
   { label: "My words", shortLabel: "Words", icon: "book", href: "/vocabulary", isInMoreMenu: true },
   { label: "My notes", shortLabel: "Notes", icon: "note", href: "/notes", isInMoreMenu: true },

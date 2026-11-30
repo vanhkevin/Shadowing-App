@@ -1,10 +1,10 @@
 "use client";
 
-import { Fragment, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusScreen, FocusSummary } from "@/components/lesson/FocusScreen";
 import { RecordingPlayer } from "@/components/RecordingPlayer";
-import { NaturalVoice } from "@/components/speak/NaturalVoice";
+import { FeedbackCard } from "@/components/speak/FeedbackCard";
 import { StressedText, WordStressList } from "@/components/speak/StressedText";
 import { QUICK_SESSION_SIZE, SPEAKING_TIPS, type QuickTopic } from "@/data/quick-answers";
 import ANSWER_STRESS from "@/data/quick-answers-stress.json";
@@ -12,7 +12,6 @@ import { useAnswerFeedback, type Answer } from "@/hooks/useAnswerFeedback";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
 import { useRecorder } from "@/hooks/useRecorder";
 import type { StressedSentence } from "@/lib/stress";
-import { diffWords } from "@/lib/word-diff";
 import type { LineNarration } from "@/lib/story-audio";
 
 interface QuickAnswersProps {
@@ -382,59 +381,7 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
               {isChecking && <p className="animate-pulse text-sm text-muted">Checking your answer…</p>}
               {check?.error && <p className="text-sm text-muted">{check.error}</p>}
               {check?.feedback && (
-                <div className="rounded-2xl border border-line bg-surface p-4">
-                  <p className="text-xs font-bold uppercase tracking-wide text-muted">Feedback</p>
-                  <p className="mt-1 text-sm text-muted">{check.feedback.meaning}</p>
-                  {!check.feedback.answersQuestion && (
-                    <p className="mt-1 font-semibold text-ink">That doesn&apos;t seem to answer the question. Listen again, then try the answer below.</p>
-                  )}
-                  {typed && check.feedback.fixed && (
-                    <p lang="en" aria-label="Your answer, corrected" className="mt-3 text-lg text-ink">
-                      {diffWords(typed.text, check.feedback.fixed).map((part, i) => (
-                        <Fragment key={i}>
-                          {part.kind === "removed" ? (
-                            <s className="text-red-600">{part.text}</s>
-                          ) : part.kind === "added" ? (
-                            <b className="text-green-700 dark:text-green-400">{part.text}</b>
-                          ) : (
-                            part.text
-                          )}{" "}
-                        </Fragment>
-                      ))}
-                    </p>
-                  )}
-                  {check.feedback.mistakes.length === 0 && (!typed || typed.text === check.feedback.fixed) ? (
-                    check.feedback.answersQuestion && <p className="mt-1 font-semibold text-ink">No mistakes. Well done!</p>
-                  ) : (
-                    <ul className="mt-2 space-y-2">
-                      {check.feedback.mistakes.map((mistake, i) => (
-                        <li key={i}>
-                          <p className="text-xs font-bold uppercase tracking-wide text-muted">{mistake.kind}</p>
-                          <p lang="en" className="text-ink">
-                            <s className="text-red-600">{mistake.said}</s> {"→"} <b className="text-green-700 dark:text-green-400">{mistake.better}</b>
-                          </p>
-                          {mistake.kind !== "spelling" && <p className="text-sm text-muted">{mistake.why}</p>}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <div className="mt-4 flex items-start gap-3 border-t border-line pt-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold uppercase tracking-wide text-muted">Say it like this</p>
-                      <p lang="en" className="mt-1 text-lg text-ink">
-                        <StressedText sentence={check.feedback.stress} />
-                      </p>
-                      <WordStressList sentence={check.feedback.stress} />
-                      <NaturalVoice
-                        key={check.feedback.corrected}
-                        url={check.feedback.sayUrl}
-                        onPlay={stopPlaying}
-                        onFallback={(rate) => playText(check.feedback?.corrected ?? "", undefined, rate)}
-                      />
-                      <p className="mt-2 text-sm text-muted">Listen to how it flows, then say it with the same rhythm.</p>
-                    </div>
-                  </div>
-                </div>
+                <FeedbackCard feedback={check.feedback} typedText={typed?.text ?? null} onPlay={stopPlaying} onFallback={(text, rate) => playText(text, undefined, rate)} />
               )}
               <div className="rounded-2xl border border-brand/30 bg-brand-soft p-4">
                 <div className="flex items-start gap-3">

@@ -234,6 +234,58 @@ test("quick answers can be typed instead of said", async ({ page }) => {
   await expect(screen.getByText("Use have with I.")).toBeVisible();
 });
 
+test("a conversation with the AI goes on, shows mistakes, steps back and ends with a recap", async ({ page }) => {
+  const line = (text: string) => ({ text, sig: "x", sayUrl: null });
+  await page.route("**/api/speak/talk", async (route) => {
+    const body = route.request().postData() ?? "";
+    if (body.includes('"action":"start"')) return route.fulfill({ json: { line: line("What can I get for you today?") } });
+    if (body.includes('"action":"help"')) return route.fulfill({ json: { help: { simpler: "What do you want?", ideas: ["I'd like a tea, please."] } } });
+    if (body.includes('"action":"recap"')) return route.fulfill({ json: { habits: [{ rule: "Articles", tip: "Say a or an.", example: "I want a coffee.", count: 2 }] } });
+    return route.fulfill({ json: { said: "I want coffee", line: line("Sure! What size would you like?"), isOver: false } });
+  });
+  await page.route("**/api/speak/feedback", (route) =>
+    route.fulfill({
+      json: {
+        transcript: "I want coffee",
+        feedback: {
+          meaning: "You wanted to say that you want a coffee.",
+          answersQuestion: true,
+          fixed: "I want a coffee",
+          corrected: "I'd like a coffee, please.",
+          mistakes: [
+            { kind: "grammar", said: "coffee", better: "a coffee", why: "Use a with one cup." },
+            { kind: "word choice", said: "I want", better: "I'd like", why: "It's more polite." },
+          ],
+          stress: ["I'd like a coffee, please."],
+          sayUrl: null,
+        },
+      },
+    }),
+  );
+  await openPage(page, "/speak");
+  await page.getByRole("button", { name: "Talk with AI" }).click();
+  await page.getByRole("button", { name: "Ordering coffee" }).click();
+  const screen = page.getByRole("dialog", { name: "Talk with Emma" });
+  await screen.getByRole("button", { name: "Type", exact: true }).click();
+  await screen.getByRole("button", { name: "Start talking" }).click();
+  await screen.getByRole("button", { name: /how the words$/ }).click();
+  await expect(screen.getByText("What can I get for you today?")).toBeVisible();
+  await screen.getByRole("button", { name: "Help me" }).click();
+  await expect(screen.getByText("I'd like a tea, please.")).toBeVisible();
+  await screen.getByLabel("Your answer").fill("I want coffee");
+  await screen.getByRole("button", { name: "Send" }).click();
+  await screen.getByRole("button", { name: "2 mistakes · see the correction" }).click();
+  await expect(screen.getByText("Use a with one cup.")).toBeVisible();
+  await screen.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(screen.getByText("I want coffee")).toHaveCount(0);
+  await screen.getByLabel("Your answer").fill("I want coffee");
+  await screen.getByRole("button", { name: "Send" }).click();
+  await screen.getByRole("button", { name: "Finish" }).click();
+  await expect(screen.getByText("1 answer", { exact: true })).toBeVisible();
+  await expect(screen.getByText("Keeps coming back")).toBeVisible();
+  await expect(screen.getByText("Say these again")).toBeVisible();
+});
+
 test("songs: a learner's own lyrics are kept on the device", async ({ page }) => {
   await openPage(page, "/songs/wrong-pill");
   const lyrics = page.getByRole("region", { name: "Lyrics" });

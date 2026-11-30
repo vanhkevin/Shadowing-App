@@ -32,7 +32,8 @@ export function useRecorder({ transcribe = false }: RecorderOptions = {}) {
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
   };
 
-  const start = async () => {
+  // onRecorded gets the recording when it stops, whoever stopped it.
+  const start = async (onRecorded?: (blob: Blob) => void) => {
     setError(null);
     setTranscript("");
     setAudioBlob(null);
@@ -90,8 +91,10 @@ export function useRecorder({ transcribe = false }: RecorderOptions = {}) {
       cleanupRef.current?.();
       cleanupRef.current = null;
       setLevel(0);
-      setAudioBlob(new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" }));
+      const blob = new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" });
+      setAudioBlob(blob);
       setIsRecording(false);
+      onRecorded?.(blob);
     };
     recorder.start();
     recorderRef.current = recorder;

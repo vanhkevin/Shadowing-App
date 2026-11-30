@@ -13,8 +13,12 @@ export const LOOKUP_PER_DAY: RateLimit = { name: "lookup-day", limit: 600, windo
 // Feedback on a spoken answer runs two models on the free Workers AI allowance.
 export const SPEAK_FEEDBACK_PER_MINUTE: RateLimit = { name: "speak-min", limit: 10, windowSeconds: 60 };
 export const SPEAK_FEEDBACK_PER_DAY: RateLimit = { name: "speak-day", limit: 200, windowSeconds: 86400 };
-// Hearing a corrected answer in a natural voice.
-export const SPEAK_SAY_PER_DAY: RateLimit = { name: "speak-say-day", limit: 100, windowSeconds: 86400 };
+// Natural voice, counted for everyone together: 20 lines use about half of the free allowance, which leaves the other
+// half for listening to answers and checking them. After that the browser's voice reads.
+export const SPEAK_SAY_PER_DAY: RateLimit = { name: "speak-say-day", limit: 20, windowSeconds: 86400 };
+// The AI's lines, help and recaps in a conversation.
+export const SPEAK_TALK_PER_MINUTE: RateLimit = { name: "speak-talk-min", limit: 15, windowSeconds: 60 };
+export const SPEAK_TALK_PER_DAY: RateLimit = { name: "speak-talk-day", limit: 300, windowSeconds: 86400 };
 // Saving words, notes, favorites and grades: generous for a real learner, a wall for scripts.
 export const WRITES_PER_MINUTE: RateLimit = { name: "write-min", limit: 120, windowSeconds: 60 };
 

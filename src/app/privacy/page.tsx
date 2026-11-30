@@ -47,8 +47,10 @@ export default function PrivacyPage() {
         </ul>
         <p>
           <b>Voice recordings</b> made in Shadowing mode stay in your browser. They are never uploaded to our servers
-          and disappear when you leave the page. In Quick answers and Songs, each recorded or typed answer is sent once to Cloudflare to be
-          written down and checked, then thrown away; we don’t store it.
+          and disappear when you leave the page. In Speaking and Songs, each recorded or typed answer is sent to Cloudflare to be
+          written down and checked, then thrown away; we don’t store it. A conversation with the AI is kept by this page only until
+          you close it, and the words of it are sent along with each new answer. Your last mistakes stay on your device, to show
+          the ones that keep coming back.
         </p>
       </Section>
 
@@ -76,8 +78,8 @@ export default function PrivacyPage() {
             for Claude, the sentence it appears in, to produce the dictionary entry. No account information is sent.
           </li>
           <li>
-            <b>Cloudflare Workers AI</b> receives your recorded or typed answer in Quick answers and Songs, and the question it answers, to
-            write down what you said and give feedback. No account information is sent.
+            <b>Cloudflare Workers AI</b> receives your recorded or typed answer in Speaking and Songs, and the question or conversation it belongs to,
+            to write down what you said, reply and give feedback. No account information is sent.
           </li>
           <li>
             <b>The Conversation</b> counts views of the AI &amp; Tech articles republished from it. Opening one loads a

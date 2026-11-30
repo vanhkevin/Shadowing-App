@@ -4,7 +4,7 @@ import { SPEAK_FEEDBACK_PER_MINUTE, SPEAK_SAY_PER_DAY, checkRateLimits, getRateL
 import { isSpeakingCoachConfigured } from "@/lib/speaking-coach";
 import { getUserContext } from "@/lib/user-data";
 
-// The corrected answer as natural speech. The link comes signed from /api/speak/feedback.
+// A corrected answer, or the AI's line in a conversation, as natural speech. The link comes signed from the server.
 export async function GET(request: NextRequest) {
   const text = request.nextUrl.searchParams.get("text") ?? "";
   if (!isSpeakingCoachConfigured()) return new Response(null, { status: 503 });
@@ -12,7 +12,8 @@ export async function GET(request: NextRequest) {
 
   const ctx = await getUserContext().catch(() => null);
   const subject = await getRateLimitSubject(ctx?.user.id ?? null);
-  if (!(await checkRateLimits(`say:${subject}`, [SPEAK_FEEDBACK_PER_MINUTE, SPEAK_SAY_PER_DAY]))) return new Response(null, { status: 429 });
+  if (!(await checkRateLimits(`say:${subject}`, [SPEAK_FEEDBACK_PER_MINUTE]))) return new Response(null, { status: 429 });
+  if (!(await checkRateLimits("everyone", [SPEAK_SAY_PER_DAY]))) return new Response(null, { status: 429 });
 
   const audio = await sayNaturally(text).catch(() => null);
   if (!audio) return new Response(null, { status: 502 });

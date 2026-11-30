@@ -1,19 +1,19 @@
 // Reads a corrected answer out in a natural voice, on Workers AI's free allowance (about 2.7 neurons a character).
-// Only text the app itself produced is read: its link carries a signature.
+// Only text the app itself produced is read: its link carries a signature, the same one a conversation's lines carry.
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const MODEL = "@cf/deepgram/aura-2-en";
 const SPEAKER = "luna";
 const MAX_CHARS = 500;
 
-const sign = (text: string) => createHmac("sha256", `natural-voice:${process.env.CLOUDFLARE_API_TOKEN}`).update(text).digest("hex").slice(0, 32);
+export const signText = (text: string) => createHmac("sha256", `natural-voice:${process.env.CLOUDFLARE_API_TOKEN}`).update(text).digest("hex").slice(0, 32);
 
 export function getSayUrl(text: string): string | null {
-  return text.length <= MAX_CHARS ? `/api/speak/say?${new URLSearchParams({ text, sig: sign(text) })}` : null;
+  return text.length <= MAX_CHARS ? `/api/speak/say?${new URLSearchParams({ text, sig: signText(text) })}` : null;
 }
 
 export function isSignedText(text: string, signature: string): boolean {
-  const expected = Buffer.from(sign(text));
+  const expected = Buffer.from(signText(text));
   const given = Buffer.from(signature);
   return text.length <= MAX_CHARS && expected.length === given.length && timingSafeEqual(expected, given);
 }
