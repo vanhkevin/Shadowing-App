@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 const CONTACT_EMAIL = "viet.anh@nullifymatter.com.sg";
-const LAST_UPDATED = "19 October 2026";
+const LAST_UPDATED = "2 December 2026";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <b>Your learning data</b>: saved words (with the sentence they came from), favorites, lesson progress,
-            review history and the days you studied.
+            review history, conversations with the AI and the days you studied.
           </li>
           <li>
             <b>Your time zone</b>, stored in a cookie, so your daily streak follows your local day.
@@ -48,8 +48,9 @@ export default function PrivacyPage() {
         <p>
           <b>Voice recordings</b> made in Shadowing mode stay in your browser. They are never uploaded to our servers
           and disappear when you leave the page. In Speaking and Songs, each recorded or typed answer is sent to Cloudflare to be
-          written down and checked, then thrown away; we don’t store it. A conversation with the AI is kept by this page only until
-          you close it, and the words of it are sent along with each new answer. Your last mistakes stay on your device, to show
+          written down and checked, then thrown away; we don’t store it. The words of a conversation with the AI are
+          sent along with each new answer. When you are signed in we keep those words and the feedback on them, so you can continue
+          or look back; otherwise they are gone when you close it. Your last mistakes stay on your device, to show
           the ones that keep coming back.
         </p>
       </Section>

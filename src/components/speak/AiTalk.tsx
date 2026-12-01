@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { FocusScreen } from "@/components/lesson/FocusScreen";
 import { RecordingPlayer } from "@/components/RecordingPlayer";
 import { FeedbackCard } from "@/components/speak/FeedbackCard";
+import { TalkHistory } from "@/components/speak/TalkHistory";
 import { TalkRecap } from "@/components/speak/TalkRecap";
 import type { TalkScene } from "@/data/talk-scenes";
 import { checkAnswer, type AnswerCheck } from "@/hooks/useAnswerFeedback";
@@ -13,6 +14,7 @@ import { useRecorder } from "@/hooks/useRecorder";
 import { useTalkVoice } from "@/hooks/useTalkVoice";
 import type { TalkHelp } from "@/lib/talk";
 import { askTalk, keepMistakes, readIsTyping, writeIsTyping, type TalkLine } from "@/lib/talk-client";
+import { loadTalk, loadTalks, saveTalk, toTalkBody, type TalkSummary } from "@/lib/talk-history";
 
 export type SceneCard = Pick<TalkScene, "slug" | "title" | "intro">;
 
@@ -26,11 +28,13 @@ export interface AnsweredTurn {
   ai: TalkLine;
   said: string;
   isTyped: boolean;
+  // null when it was typed, or said on an earlier visit.
   recording: Blob | null;
 }
 
 type Answer = { recording: Blob } | { text: string; isTyped: boolean };
-type Phase = "ready" | "loading" | "turn" | "answering" | "sending" | "over" | "recap";
+// past: an earlier conversation, opened to look back at.
+type Phase = "ready" | "loading" | "turn" | "answering" | "sending" | "over" | "recap" | "past";
 
 // As many answers as a conversation has (TALK_ANSWERS on the server); only for the progress bar.
 const EXPECTED_ANSWERS = 8;
@@ -51,12 +55,21 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
   const [error, setError] = useState<string | null>(null);
   // Words that were heard but got no reply, to send again.
   const [unsent, setUnsent] = useState<{ text: string; isTyped: boolean } | null>(null);
+  // The earlier conversations on this topic; null when they aren't kept.
+  const [past, setPast] = useState<TalkSummary[] | null>(null);
+  const [isSignedOut, setIsSignedOut] = useState(false);
+  const [talkId, setTalkId] = useState<string | null>(null);
+  const [isDone, setIsDone] = useState(false);
+  const [canContinue, setCanContinue] = useState(false);
+  const [hasSaveFailed, setHasSaveFailed] = useState(false);
   const { say, stop: stopVoice, unlock, isSpeaking, audioProps } = useTalkVoice();
   const { isRecording, error: micError, seconds, start, stop: stopRecording } = useRecorder();
   const requestRef = useRef<AbortController | null>(null);
   const checksRef = useRef(new Set<AbortController>());
   const shouldSendRef = useRef(false);
   const nextIdRef = useRef(0);
+  // What was last sent to be kept.
+  const savedRef = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,6 +83,32 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
   }, []);
 
   useEffect(() => {
+    let isGone = false;
+    const load = async () => {
+      const result = await loadTalks(scene.slug);
+      if (isGone) return;
+      setPast(result.talks);
+      setIsSignedOut(result.isSignedOut);
+    };
+    void load();
+    return () => {
+      isGone = true;
+    };
+  }, [scene.slug]);
+
+  // Kept after every answer and every piece of feedback, so it can be closed at any moment.
+  const isKept = past !== null;
+  useEffect(() => {
+    if (!isKept || !talkId || !line || (turns.length === 0 && savedRef.current === null)) return;
+    const body = toTalkBody({ id: talkId, scene: scene.slug, line, turns: turns.map((turn) => ({ ...turn, feedback: checks[turn.id]?.feedback ?? null })), isDone });
+    if (body === savedRef.current) return;
+    savedRef.current = body;
+    const save = async () => setHasSaveFailed(!(await saveTalk(body)));
+    void save();
+  }, [isKept, talkId, scene.slug, line, turns, checks, isDone]);
+
+  useEffect(() => {
+    if (phase === "ready" || phase === "loading" || phase === "past") return;
     endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [turns.length, phase, help]);
 
@@ -104,6 +143,9 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
     setTurns([]);
     setChecks({});
     setOpenTurn(null);
+    savedRef.current = null;
+    setTalkId(crypto.randomUUID());
+    setIsDone(false);
     setPhase("turn");
     showLine(data.line);
   };
@@ -122,6 +164,54 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
     } finally {
       checksRef.current.delete(controller);
     }
+  };
+
+  // An earlier conversation: to go on with it, or only to look back at it.
+  const openPast = async (id: string, isContinuing: boolean) => {
+    unlock();
+    setPhase("loading");
+    setError(null);
+    const signal = beginRequest();
+    const talk = await loadTalk(id);
+    if (signal.aborted) return;
+    if (!talk) {
+      setError("Couldn't open that conversation. Please try again.");
+      setPhase("ready");
+      return;
+    }
+    const loaded = talk.turns.map(({ ai, said, isTyped }): AnsweredTurn => ({ id: nextIdRef.current++, ai, said, isTyped, recording: null }));
+    savedRef.current = toTalkBody({ id, scene: scene.slug, line: talk.line, turns: talk.turns, isDone: talk.isDone });
+    setTalkId(id);
+    setTurns(loaded);
+    setChecks(Object.fromEntries(talk.turns.flatMap(({ said, feedback }, i) => (feedback ? [[loaded[i].id, { transcript: said, feedback, error: null }]] : []))));
+    setOpenTurn(null);
+    setIsDone(talk.isDone);
+    setCanContinue(talk.canContinue);
+    setLine(talk.line);
+    setIsLineShown(true);
+    const isGoingOn = isContinuing && talk.canContinue;
+    setPhase(isGoingOn ? "turn" : "past");
+    if (isGoingOn) void say(talk.line);
+    // It was closed before these had been checked.
+    talk.turns.forEach(({ feedback }, i) => {
+      if (!feedback) void check(loaded[i]);
+    });
+  };
+
+  const continueTalk = () => {
+    if (!line) return;
+    unlock();
+    setPhase("turn");
+    void say(line);
+  };
+
+  const closePast = () => {
+    stopVoice();
+    setTalkId(null);
+    setTurns([]);
+    setLine(null);
+    setError(null);
+    setPhase("ready");
   };
 
   const send = async (answer: Answer) => {
@@ -145,6 +235,7 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
     const turn: AnsweredTurn = { id: nextIdRef.current++, ai: line, said: data.said, isTyped, recording };
     setTurns([...turns, turn]);
     setDraft("");
+    if (data.isOver) setIsDone(true);
     setPhase(data.isOver ? "over" : "turn");
     showLine(data.line);
     void check(turn);
@@ -201,11 +292,15 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
   const finish = () => {
     stopVoice();
     requestRef.current?.abort();
+    setIsDone(true);
     setPhase("recap");
   };
 
+  // Offered when the last conversation here was left in the middle.
+  const unfinished = past?.[0] && !past[0].isDone ? past[0] : null;
+
   const title = "Talk with Emma";
-  const progress = phase === "over" || phase === "recap" ? 1 : turns.length / EXPECTED_ANSWERS;
+  const progress = phase === "over" || phase === "recap" || (phase === "past" && isDone) ? 1 : turns.length / EXPECTED_ANSWERS;
 
   if (phase === "recap") {
     return (
@@ -233,9 +328,27 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
 
   const footer =
     phase === "ready" || phase === "loading" ? (
-      <button type="button" onClick={() => void begin()} disabled={phase === "loading"} className="btn-3d btn-brand w-full py-3">
-        {phase === "loading" ? "Starting…" : "Start talking"}
-      </button>
+      <div className="space-y-3">
+        {unfinished && (
+          <button type="button" onClick={() => void openPast(unfinished.id, true)} disabled={phase === "loading"} className="btn-3d btn-brand w-full py-3">
+            Continue · {unfinished.answers} of {EXPECTED_ANSWERS} answers
+          </button>
+        )}
+        <button type="button" onClick={() => void begin()} disabled={phase === "loading"} className={`btn-3d w-full py-3 ${unfinished ? "" : "btn-brand"}`}>
+          {phase === "loading" ? "Opening…" : unfinished ? "Start a new one" : "Start talking"}
+        </button>
+      </div>
+    ) : phase === "past" ? (
+      <div className="flex gap-3">
+        <button type="button" onClick={closePast} className="btn-3d flex-1 py-3">
+          Back
+        </button>
+        {canContinue && (
+          <button type="button" onClick={continueTalk} className="btn-3d btn-brand flex-1 py-3">
+            Continue
+          </button>
+        )}
+      </div>
     ) : phase === "over" ? (
       <button type="button" onClick={finish} className="btn-3d btn-brand w-full py-3">
         See how I did
@@ -325,7 +438,9 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
           <p className="mt-6 text-muted">
             Emma is an AI. Take your time: nothing starts recording until you tap Answer. Stuck? Tap Help me. Your mistakes appear under
             your own answers; tap them whenever you like.
+            {isSignedOut && " Sign in to keep your conversations."}
           </p>
+          {past && past.length > 0 && <TalkHistory talks={past} isDisabled={phase === "loading"} onOpen={(id) => void openPast(id, false)} />}
         </>
       ) : (
         <ol className="mt-3 space-y-4">
@@ -370,7 +485,7 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
           {line && (
             <li>
               <EmmaLine
-                text={isLineShown || phase === "over" ? line.text : null}
+                text={isLineShown || phase === "over" || phase === "past" ? line.text : null}
                 isSpeaking={isSpeaking}
                 onShow={() => setIsLineShown(true)}
                 onPlay={(rate) => void say(line, rate)}
@@ -397,6 +512,7 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
           <p className="mt-2 text-sm text-muted">Change the words so they are true for you.</p>
         </div>
       )}
+      {hasSaveFailed && <p className="mt-4 text-sm text-muted">This conversation couldn&apos;t be saved. It is tried again after your next answer.</p>}
       {(error || micError) && (
         <p role="alert" className="mt-4 text-sm text-red-600">
           {error ?? micError}

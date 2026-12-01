@@ -9,6 +9,7 @@ const TALK_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 // A conversation ends after this many answers from the learner.
 export const TALK_ANSWERS = 8;
 export const MAX_LINE_LENGTH = 300;
+export const MAX_SAID_LENGTH = 1500;
 
 export interface TalkTurn {
   ai: string;

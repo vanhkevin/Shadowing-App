@@ -3,11 +3,10 @@ import { getTalkScene } from "@/data/talk-scenes";
 import { getSayUrl, isSignedText, signText } from "@/lib/natural-voice";
 import { SPEAK_TALK_PER_DAY, SPEAK_TALK_PER_MINUTE, checkRateLimits, getRateLimitSubject } from "@/lib/rate-limit";
 import { isSpeakingCoachConfigured, transcribeAnswer } from "@/lib/speaking-coach";
-import { MAX_LINE_LENGTH, TALK_ANSWERS, getTalkHabits, getTalkHelp, getTalkReply } from "@/lib/talk";
+import { MAX_LINE_LENGTH, MAX_SAID_LENGTH, TALK_ANSWERS, getTalkHabits, getTalkHelp, getTalkReply } from "@/lib/talk";
 import { getUserContext } from "@/lib/user-data";
 
 const MAX_AUDIO_BYTES = 2_500_000;
-const MAX_SAID_LENGTH = 1500;
 
 const Line = z.object({ text: z.string().min(1).max(MAX_LINE_LENGTH), sig: z.string().max(64) });
 const Conversation = {
@@ -39,7 +38,7 @@ function parseJson(text: FormDataEntryValue | null | undefined): unknown {
 }
 
 // A conversation with the AI: its first line, its reply to a recorded or typed answer, help with answering, and the
-// mistakes that keep coming back. Nothing is kept here: the learner's browser holds the conversation.
+// mistakes that keep coming back. The learner's browser holds the conversation; /api/speak/talks keeps it.
 export async function POST(request: Request) {
   if (!isSpeakingCoachConfigured()) return Response.json({ error: "Conversations aren't set up." }, { status: 503 });
 

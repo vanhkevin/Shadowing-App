@@ -286,6 +286,97 @@ test("a conversation with the AI goes on, shows mistakes, steps back and ends wi
   await expect(screen.getByText("Say these again")).toBeVisible();
 });
 
+test("a conversation is kept, continued where it stopped and looked back at", async ({ page, request }) => {
+  const line = (text: string) => ({ text, sig: "x", sayUrl: null });
+  const feedback = {
+    meaning: "You wanted to order a coffee.",
+    answersQuestion: true,
+    fixed: "I want a coffee",
+    corrected: "I'd like a coffee, please.",
+    mistakes: [{ kind: "grammar", said: "coffee", better: "a coffee", why: "Use a with one cup." }],
+    stress: ["I'd like a coffee, please."],
+    sayUrl: null,
+  };
+  interface Body {
+    id: string;
+    line: { text: string; sig: string };
+    turns: { ai: { text: string; sig: string }; said: string; isTyped: boolean; feedback: object | null }[];
+    isDone: boolean;
+  }
+  // The server's side, kept here.
+  const kept: Body[] = [];
+  let lastBody = "";
+  await page.route("**/api/speak/talks*", async (route) => {
+    if (route.request().method() === "POST") {
+      lastBody = route.request().postData() ?? "";
+      const body = JSON.parse(lastBody) as Body;
+      const at = kept.findIndex((item) => item.id === body.id);
+      if (at < 0) kept.unshift(body);
+      else kept[at] = body;
+      return route.fulfill({ json: { ok: true } });
+    }
+    const id = new URL(route.request().url()).searchParams.get("id");
+    if (!id) {
+      return route.fulfill({
+        json: { talks: kept.map((item) => ({ id: item.id, answers: item.turns.length, mistakes: 1, isDone: item.isDone, createdAt: "2026-12-01T10:00:00Z" })) },
+      });
+    }
+    const talk = kept.find((item) => item.id === id);
+    if (!talk) return route.fulfill({ status: 404, json: {} });
+    const turns = talk.turns.map((turn) => ({ ...turn, ai: { ...turn.ai, sayUrl: null }, feedback: turn.feedback && { ...turn.feedback, stress: feedback.stress } }));
+    return route.fulfill({ json: { talk: { id, line: { ...talk.line, sayUrl: null }, turns, isDone: talk.isDone, canContinue: !talk.isDone } } });
+  });
+  let sentTurns = 0;
+  await page.route("**/api/speak/talk", async (route) => {
+    const body = route.request().postData() ?? "";
+    if (body.includes('"action":"start"')) return route.fulfill({ json: { line: line("What can I get for you today?") } });
+    sentTurns = body.split('"said"').length - 1;
+    const text = /"text":"(I want[^"]*)"/.exec(body)?.[1] ?? "I want coffee";
+    return route.fulfill({ json: { said: text, line: line(sentTurns === 0 ? "Sure! What size would you like?" : "Anything else?"), isOver: false } });
+  });
+  await page.route("**/api/speak/feedback", (route) => route.fulfill({ json: { transcript: "I want coffee", feedback } }));
+
+  await openPage(page, "/speak");
+  await page.getByRole("button", { name: "Talk with AI" }).click();
+  await page.getByRole("button", { name: "Ordering coffee" }).click();
+  const screen = page.getByRole("dialog", { name: "Talk with Emma" });
+  await screen.getByRole("button", { name: "Type", exact: true }).click();
+  await expect(screen.getByText("Past conversations")).toHaveCount(0);
+  await screen.getByRole("button", { name: "Start talking" }).click();
+  await screen.getByLabel("Your answer").fill("I want coffee");
+  await screen.getByRole("button", { name: "Send" }).click();
+  await expect(screen.getByRole("button", { name: "1 mistake · see the correction" })).toBeVisible();
+  await expect.poll(() => kept[0]?.turns[0]?.feedback ?? null).not.toBeNull();
+  await screen.getByRole("button", { name: "Close" }).click();
+
+  // What the browser sends is what the server takes: it only misses a signed-in learner.
+  expect((await request.post("/api/speak/talks", { data: lastBody, headers: { "Content-Type": "application/json" } })).status()).toBe(401);
+
+  await page.getByRole("button", { name: "Ordering coffee" }).click();
+  await expect(screen.getByText("Not finished")).toBeVisible();
+  await screen.getByRole("button", { name: "Continue · 1 of 8 answers" }).click();
+  await expect(screen.getByText("I want coffee", { exact: true })).toBeVisible();
+  await expect(screen.getByText("Sure! What size would you like?")).toBeVisible();
+  await screen.getByLabel("Your answer").fill("I want a large one");
+  await screen.getByRole("button", { name: "Send" }).click();
+  await expect(screen.getByText("I want a large one")).toBeVisible();
+  expect(sentTurns).toBe(1);
+  await expect.poll(() => kept.map((item) => item.turns.length)).toEqual([2]);
+  await screen.getByRole("button", { name: "Finish" }).click();
+  await expect.poll(() => kept[0].isDone).toBe(true);
+  await screen.getByRole("button", { name: "Back", exact: true }).click();
+
+  await page.getByRole("button", { name: "Ordering coffee" }).click();
+  await expect(screen.getByRole("button", { name: "Start talking" })).toBeVisible();
+  await screen.getByRole("button", { name: /2 answers/ }).click();
+  await screen.getByRole("button", { name: "1 mistake · see the correction" }).first().click();
+  await expect(screen.getByText("Use a with one cup.")).toBeVisible();
+  await expect(screen.getByRole("button", { name: "Continue" })).toHaveCount(0);
+  await screen.getByRole("button", { name: "Back", exact: true }).click();
+  await screen.getByRole("button", { name: "Start talking" }).click();
+  await expect(screen.getByText("I want coffee", { exact: true })).toHaveCount(0);
+});
+
 test("the vocabulary path teaches a day's words, then checks them by ear and in writing", async ({ page }) => {
   await openPage(page, "/words");
   await page.getByRole("region", { name: "Today" }).getByRole("link", { name: "Start" }).click();

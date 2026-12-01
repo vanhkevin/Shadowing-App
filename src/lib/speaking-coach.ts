@@ -70,7 +70,7 @@ const TYPED_SCHEMA = {
   required: [...FEEDBACK_SCHEMA.required, "fixed"],
 };
 
-const FeedbackSchema = z.object({
+export const FeedbackSchema = z.object({
   meaning: z.string(),
   answersQuestion: z.boolean(),
   mistakes: z.array(z.object({ kind: z.string(), said: z.string(), better: z.string(), why: z.string() })).max(12),
