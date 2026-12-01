@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, PageMain } from "@/components/Page";
+import { Icon } from "@/components/Icon";
 import { ListSkeleton } from "@/components/Skeleton";
 import { STORIES, STORY_TOPICS, getStoryLabel, getStoryOfTheDay, toStoryListItem } from "@/data/stories";
 import { StoryList } from "@/components/StoryList";
@@ -46,27 +47,19 @@ async function StoriesContent({ topic }: { topic: string | null }) {
 
   return (
     <>
-      <Link
-        href={`/stories/${today.id}`}
-        className="mt-6 block rounded-3xl border border-brand/25 bg-gradient-to-br from-brand-soft to-surface p-5 transition-transform hover:-translate-y-0.5"
-      >
-        <p className="text-xs font-bold uppercase tracking-wide text-accent">Today&apos;s story</p>
-        <p className="mt-1 text-2xl font-extrabold text-ink">{today.title}</p>
-        <p className="mt-1 text-muted">{today.summary}</p>
-        <p className="mt-2 text-sm font-semibold text-brand">
-          {getStoryLabel(today)} · Read or listen →
+      <Link href={`/stories/${today.id}`} className="pressable mt-2 block animate-fade-up rounded-[1.75rem] bg-brand p-5 text-on-brand shadow-[0_16px_32px_-20px_rgba(0,0,0,0.5)]">
+        <p className="text-xs font-bold uppercase tracking-wide opacity-75">Today&apos;s story</p>
+        <p className="mt-1 text-2xl font-extrabold leading-tight">{today.title}</p>
+        <p className="mt-1 opacity-85">{today.summary}</p>
+        <p className="mt-3 flex items-center gap-2 text-sm font-semibold">
+          <Icon name="headphones" className="size-5" />
+          {getStoryLabel(today)} · Read or listen
         </p>
       </Link>
 
-      <nav aria-label="Topics" className="no-scrollbar mt-6 flex gap-2 overflow-x-auto">
+      <nav aria-label="Topics" className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
         {[null, ...STORY_TOPICS].map((t) => (
-          <Link
-            key={t ?? "all"}
-            href={t ? `/stories?topic=${encodeURIComponent(t)}` : "/stories"}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${
-              t === current ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-ink"
-            }`}
-          >
+          <Link key={t ?? "all"} href={t ? `/stories?topic=${encodeURIComponent(t)}` : "/stories"} aria-current={t === current ? "page" : undefined} className="chip">
             {t ?? "All"}
           </Link>
         ))}

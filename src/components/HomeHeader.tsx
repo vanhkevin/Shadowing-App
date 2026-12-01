@@ -41,16 +41,16 @@ export function HomeHeader() {
   const avatarUrl = user?.user_metadata.avatar_url as string | undefined;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line/70 bg-cream/85 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] backdrop-blur-xl md:px-10 md:py-4">
+    <header className="px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-10 md:pt-6">
       <div className="flex max-w-6xl items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-muted">{greeting}</p>
-          <p className="truncate text-xl font-extrabold text-ink">{firstName || "Ready to practice?"}</p>
+          <p className="truncate text-2xl font-extrabold tracking-tight text-ink">{firstName || "Ready to practice?"}</p>
         </div>
         <button
           type="button"
           onClick={() => setSheet("add")}
-          className="btn-3d btn-brand shrink-0 rounded-full px-3.5 py-2.5 text-sm"
+          className="card inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-ink transition-transform active:scale-95 sm:w-auto sm:px-4"
           aria-label="Add a video"
         >
           <Icon name="plus" className="size-5" />
@@ -60,7 +60,7 @@ export function HomeHeader() {
           type="button"
           onClick={() => setSheet("profile")}
           aria-label="Open profile"
-          className="btn-3d size-11 shrink-0 overflow-hidden rounded-full p-0 md:hidden"
+          className="card grid size-11 shrink-0 place-items-center overflow-hidden rounded-full transition-transform active:scale-95 md:hidden"
         >
           {avatarUrl ? (
             <Image src={avatarUrl} alt="" width={44} height={44} className="size-full object-cover" />

@@ -17,7 +17,7 @@ export default function SpeakPage() {
         <PageHeader
           title="Speaking"
           isTab
-          info={<p>Train your reflexes with quick questions, or have a real conversation with Emma, an AI. You can speak or type, and every answer is checked.</p>}
+          info={<p>Train your reflexes with quick questions, or have a real conversation with Emma, an AI. You can speak or type, and every answer is checked. Quick answers take five minutes a day; the questions you get stuck on come back first next time.</p>}
         />
         <Suspense fallback={<ListSkeleton rows={4} />}>
           <Topics />

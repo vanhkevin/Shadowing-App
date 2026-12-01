@@ -62,7 +62,7 @@ export function StreakCard({ streak }: StreakCardProps) {
   const isBest = streak.days > 0 && streak.days >= streak.longest;
 
   return (
-    <section className="animate-fade-up rounded-3xl border border-accent/25 bg-gradient-to-br from-accent-soft to-surface p-4 sm:p-5">
+    <section className="card animate-fade-up p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex shrink-0 items-center gap-1.5">
           <Flame className={`size-9 ${streak.days > 0 ? "text-accent" : "text-muted/50"}`} />

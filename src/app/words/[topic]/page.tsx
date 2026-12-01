@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { ListSkeleton } from "@/components/Skeleton";
+import { LessonPageSkeleton } from "@/components/Skeleton";
 import { VocabTopicView } from "@/components/vocab/VocabTopicView";
 import { getGrammarUnit } from "@/data/grammar";
 import { VOCAB_COURSE_ID, VOCAB_TOPICS, getVocabNarration, getVocabNarrationId, getVocabTopic } from "@/data/vocabulary";
@@ -18,7 +18,7 @@ export default function VocabTopicPage({ params }: PageProps<"/words/[topic]">) 
   return (
     <AppShell active="/words">
       <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-10">
-        <Suspense fallback={<ListSkeleton rows={5} />}>
+        <Suspense fallback={<LessonPageSkeleton rows={5} />}>
           {params.then(({ topic }) => (
             <TopicContent slug={topic} />
           ))}
@@ -49,8 +49,8 @@ async function TopicContent({ slug }: { slug: string }) {
         A2 · {topic.kind === "situation" ? "Phrases for a situation" : "Words in pictures"}
       </p>
       <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink md:text-3xl">{topic.title}</h1>
-      <p className="mt-2 rounded-2xl border border-brand/20 bg-brand-soft px-4 py-3 text-ink">
-        <b>Goal:</b> {topic.canDo}
+      <p className="mt-2 text-muted">
+        <b className="text-ink">Goal:</b> {topic.canDo}
       </p>
       {grammar && (
         <p className="mt-2 text-sm text-muted">

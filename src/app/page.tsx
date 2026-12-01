@@ -1,15 +1,12 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { CollectionPicker } from "@/components/CollectionPicker";
 import { CollectionSwitcher } from "@/components/CollectionSwitcher";
 import { HomeHeader } from "@/components/HomeHeader";
-import { Icon } from "@/components/Icon";
-import { ListSkeleton } from "@/components/Skeleton";
+import { HomeSkeleton } from "@/components/Skeleton";
 import { StreakCard } from "@/components/StreakCard";
 import { TodayPlan } from "@/components/TodayPlan";
 import { VideoLibrary } from "@/components/VideoLibrary";
-import { getCourse } from "@/data/courses";
 import type { CuratedVideo } from "@/data/curated";
 import { getCollectionCounts, getCollectionVideos } from "@/lib/catalog";
 import { getSelectedCollection } from "@/lib/collection";
@@ -21,8 +18,8 @@ export default function HomePage() {
     <AppShell active="/">
       <HomeHeader />
 
-      <main className="w-full max-w-6xl px-4 py-5 md:px-10 md:py-8">
-        <Suspense fallback={<ListSkeleton />}>
+      <main className="w-full max-w-6xl px-4 pb-5 pt-2 md:px-10 md:py-8">
+        <Suspense fallback={<HomeSkeleton />}>
           <HomeContent />
         </Suspense>
       </main>
@@ -47,39 +44,21 @@ async function HomeContent() {
     );
   }
   const videos = await getCollectionVideos(collection);
-  const course = getCourse(collection, mode);
 
   return (
     <>
-      <Suspense fallback={null}>
-        <StreakSection />
-      </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<HomeSkeleton />}>
         <TodayPlan collection={collection} mode={mode} />
       </Suspense>
+      <div className="mt-3">
+        <Suspense fallback={<div className="card h-40 animate-pulse" />}>
+          <StreakSection />
+        </Suspense>
+      </div>
 
-      {/* One row on phones: the collection on the left, the course on the right. */}
-      <div className="mt-4 flex items-stretch gap-2 sm:gap-3">
-        <div className="flex min-w-0 flex-1 sm:flex-none [&>button]:w-full">
-          <CollectionSwitcher current={collection} counts={counts} />
-        </div>
-        <Link
-          href="/course"
-          className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-brand/25 bg-gradient-to-r from-brand-soft to-surface px-3 py-1.5 transition-transform active:translate-y-0.5 sm:gap-4 sm:rounded-3xl sm:p-4"
-        >
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-on-brand shadow-[0_3px_0_0_var(--color-brand-dark)] sm:size-12 sm:rounded-2xl">
-            <Icon name="course" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[11px] font-bold uppercase tracking-wide text-accent sm:text-xs">
-              Course<span className="hidden sm:inline"> · one video a day</span> · {course.level}
-            </span>
-            <span className="block truncate text-sm font-bold text-ink sm:hidden">{course.shortTitle}</span>
-            <span className="hidden truncate font-bold text-ink sm:block">{course.title}</span>
-            <span className="hidden truncate text-sm text-muted sm:block">{course.tagline}</span>
-          </span>
-          <Icon name="chevronRight" className="hidden size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 sm:block" />
-        </Link>
+      <div className="mt-8 flex items-center justify-between gap-3">
+        <h2 className="text-xl font-extrabold text-ink">Videos</h2>
+        <CollectionSwitcher current={collection} counts={counts} />
       </div>
 
       {videos.length === 0 && (
@@ -88,7 +67,7 @@ async function HomeContent() {
         </p>
       )}
 
-      <div className="mt-5">
+      <div className="mt-3">
         <Suspense fallback={<VideoLibrary videos={videos} userState={EMPTY_USER_STATE} />}>
           <LibraryWithUserState videos={videos} />
         </Suspense>

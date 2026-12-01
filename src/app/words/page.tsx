@@ -39,30 +39,28 @@ async function TopicListWithProgress() {
 }
 
 function TopicList({ done }: { done: ReadonlySet<number> }) {
-  return SECTIONS.map((section) => (
-    <section key={section.kind} className="mt-8">
+  return SECTIONS.map((section, i) => (
+    <section key={section.kind} className={i === 0 ? "mt-2" : "mt-8"}>
       <h2 className="text-xl font-extrabold text-ink">{section.title}</h2>
       <p className="mt-1 text-sm text-muted">{section.hint}</p>
-      <ul className="stagger mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <ul className="stagger mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
         {VOCAB_TOPICS.filter((topic) => topic.kind === section.kind).map((topic) => (
           <li key={topic.id}>
-            <Link
-              href={`/words/${topic.slug}`}
-              className="flex h-full items-center gap-4 card p-4 transition-transform hover:-translate-y-0.5 active:translate-y-0"
-            >
-              <span className="relative shrink-0">
-                <Image src={getPhrasePicture(topic, topic.phrases[0])} alt="" width={128} height={128} className="size-16 rounded-2xl border border-line" />
+            <Link href={`/words/${topic.slug}`} className="card pressable block h-full overflow-hidden">
+              <span className="relative block aspect-[4/3] bg-line">
+                <Image src={getPhrasePicture(topic, topic.phrases[0])} alt="" fill sizes="(min-width: 768px) 260px, 50vw" className="object-cover" />
                 {done.has(topic.id) && (
-                  <span className="absolute -left-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-accent text-xs font-extrabold text-white">✓</span>
+                  <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-brand text-on-brand">
+                    <Icon name="check" className="size-4" />
+                  </span>
                 )}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-bold text-ink">{topic.title}</span>
-                <span className="block truncate text-sm text-muted">
-                  {topic.phrases.length} {topic.kind === "situation" ? "phrases" : "words"} · {topic.canDo}
+              <span className="block p-3">
+                <span className="block font-bold leading-snug text-ink">{topic.title}</span>
+                <span className="block text-sm text-muted">
+                  {topic.phrases.length} {topic.kind === "situation" ? "phrases" : "words"}
                 </span>
               </span>
-              <Icon name="chevronRight" className="size-5 shrink-0 text-muted" />
             </Link>
           </li>
         ))}

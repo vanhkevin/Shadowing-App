@@ -183,7 +183,7 @@ test("the warm-up brings back sentences from days further back", async ({ page }
 
 test("quick answers ask a question out loud and time the answer", async ({ page }) => {
   await openPage(page, "/speak");
-  await expect(page.getByRole("button", { name: /questions · about 5 min/ })).toHaveCount(12);
+  await expect(page.getByRole("button", { name: /questions · 5 min/ })).toHaveCount(12);
   await page.getByRole("button", { name: /^Travel/ }).click();
   const screen = page.getByRole("dialog", { name: "Quick answers" });
   await expect(screen.getByText("Travel · 1 of 8")).toBeVisible();

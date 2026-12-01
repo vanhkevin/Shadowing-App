@@ -41,7 +41,7 @@ export function ScrollRow({ label, children }: ScrollRowProps) {
         ref={ref}
         onScroll={updateArrows}
         aria-label={label}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-4 px-4 pb-3 pt-1 md:mx-0 md:scroll-px-0 md:px-0"
+        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-5 pt-1 md:mx-0 md:scroll-px-0 md:px-0"
       >
         {children}
       </div>

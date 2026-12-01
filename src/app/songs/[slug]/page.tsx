@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { ListSkeleton } from "@/components/Skeleton";
+import { LessonPageSkeleton } from "@/components/Skeleton";
 import { SongView } from "@/components/songs/SongView";
 import { SONGS, SONG_COURSE_ID, getSong, getSongNarration, getSongNarrationId } from "@/data/songs";
 import { getLineNarration } from "@/lib/story-audio";
@@ -16,7 +16,7 @@ export default function SongPage({ params }: PageProps<"/songs/[slug]">) {
   return (
     <AppShell active="/songs">
       <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-10">
-        <Suspense fallback={<ListSkeleton rows={5} />}>
+        <Suspense fallback={<LessonPageSkeleton rows={5} />}>
           {params.then(({ slug }) => (
             <SongContent slug={slug} />
           ))}

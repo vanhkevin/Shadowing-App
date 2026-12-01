@@ -134,8 +134,8 @@ export function VideoLibrary({ videos, userState }: VideoLibraryProps) {
       )}
 
       {/* Search and filters stay in reach while scrolling the long library. */}
-      <div className="sticky top-0 z-20 -mx-4 mt-4 bg-cream/95 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] backdrop-blur-xl md:mx-0 md:px-0">
-        <label className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-4 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-soft">
+      <div className="sticky top-0 z-20 -mx-4 mt-2 bg-cream/95 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] backdrop-blur-xl md:mx-0 md:px-0">
+        <label className="flex items-center gap-2 rounded-full border border-line/70 bg-surface px-4 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-soft">
           <Icon name="search" className="size-5 shrink-0 text-muted" />
           <input
             type="search"
@@ -147,7 +147,7 @@ export function VideoLibrary({ videos, userState }: VideoLibraryProps) {
           />
         </label>
         <div className="no-scrollbar -mx-4 mt-2 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
-          <div role="radiogroup" aria-label="Level" className="flex shrink-0 rounded-2xl border border-line bg-surface p-1">
+          <div role="radiogroup" aria-label="Level" className="flex shrink-0 rounded-full border border-line/70 bg-surface p-1">
             {(["all", ...LEVELS.filter((l) => videos.some((v) => v.level === l))] as const).map((l) => (
               <button
                 key={l}
@@ -155,7 +155,7 @@ export function VideoLibrary({ videos, userState }: VideoLibraryProps) {
                 role="radio"
                 aria-checked={level === l}
                 onClick={() => setLevel(l)}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors ${
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
                   level === l ? "bg-ink text-cream" : "text-muted hover:text-ink"
                 }`}
               >
@@ -168,7 +168,8 @@ export function VideoLibrary({ videos, userState }: VideoLibraryProps) {
           <button
             type="button"
             onClick={() => setTopic(null)}
-            className={`btn-3d shrink-0 px-4 py-2 text-sm ${topic === null ? "btn-dark" : ""}`}
+            aria-pressed={topic === null}
+            className="chip"
           >
             All topics
           </button>
@@ -177,10 +178,11 @@ export function VideoLibrary({ videos, userState }: VideoLibraryProps) {
               key={s.topic}
               type="button"
               onClick={() => setTopic(s.topic)}
-              className={`btn-3d shrink-0 whitespace-nowrap px-4 py-2 text-sm ${topic === s.topic ? "btn-dark" : ""}`}
+              aria-pressed={topic === s.topic}
+              className="chip"
             >
               {s.topic}
-              <span className={`text-xs ${topic === s.topic ? "text-cream/70" : "text-muted"}`}>{s.items.length}</span>
+              <span className={`text-xs ${topic === s.topic ? "opacity-70" : "text-muted"}`}>{s.items.length}</span>
             </button>
           ))}
         </div>

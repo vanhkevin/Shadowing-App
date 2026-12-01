@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { CourseDayView } from "@/components/course/CourseDayView";
 import { CourseGuide } from "@/components/course/CourseGuide";
-import { ListSkeleton } from "@/components/Skeleton";
+import { LessonPageSkeleton } from "@/components/Skeleton";
 import { CollectionSwitcher } from "@/components/CollectionSwitcher";
 import { DEFAULT_COLLECTION } from "@/data/collections";
 import type { CourseBlock } from "@/data/course-a2";
@@ -50,7 +50,7 @@ export default function CourseDayPage({ params }: PageProps<"/course/[day]">) {
   return (
     <AppShell active="/course">
       <main className="w-full max-w-4xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-10">
-        <Suspense fallback={<ListSkeleton rows={6} />}>
+        <Suspense fallback={<LessonPageSkeleton rows={6} />}>
           {params.then(({ day }) => (
             <DayContent dayNumber={Number(day)} />
           ))}
@@ -96,19 +96,19 @@ async function DayContent({ dayNumber }: { dayNumber: number }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-2">
         <Breadcrumbs items={[{ label: "Course", href: "/course" }, { label: `Week ${week} · Day ${dayInWeek(day.day)}` }]} className="" />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1">
           <CourseGuide planTitle={course.title} scheduleTitle={`This is the plan for day ${day.day}.`} schedule={buildDaySchedule(blocks)} />
           <CollectionSwitcher current={collection} counts={counts} />
         </div>
       </div>
-      <p className="mt-3 text-xs font-bold uppercase tracking-wide text-accent">
+      <p className="mt-2 text-xs font-bold uppercase tracking-wide text-accent">
         Week {week} · Day {dayInWeek(day.day)} of {DAYS_PER_WEEK}
       </p>
       <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink md:text-3xl">{day.title}</h1>
-      <p className="mt-2 rounded-2xl border border-brand/20 bg-brand-soft px-4 py-3 text-ink">
-        <b>Goal:</b> {day.canDo}
+      <p className="mt-2 text-muted">
+        <b className="text-ink">Goal:</b> {day.canDo}
       </p>
       <div className="mt-6">
         <CourseDayView

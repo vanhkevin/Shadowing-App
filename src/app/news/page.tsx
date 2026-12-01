@@ -54,15 +54,13 @@ function NewsTabs({ tab, level }: { tab: Tab; level: NewsLevel | null }) {
     { label: "VOA archive", href: `/news?topic=${VOA_TAB}`, isCurrent: tab === VOA_TAB },
   ];
   return (
-    <nav aria-label="News topics" className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+    <nav aria-label="News topics" className="no-scrollbar -mx-4 mt-1 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
       {tabs.map((t) => (
         <Link
           key={t.label}
           href={t.href}
           aria-current={t.isCurrent ? "page" : undefined}
-          className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
-            t.isCurrent ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-ink"
-          }`}
+          className="chip"
         >
           {t.label}
         </Link>
@@ -83,16 +81,14 @@ async function Articles({ topic, page, level }: { topic: NewsTopic | null; page:
   ];
   return (
     <>
-      <nav aria-label="Article level" className="no-scrollbar -mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+      <nav aria-label="Article level" className="no-scrollbar -mx-4 mt-2 flex items-center gap-1 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
         <span className="shrink-0 text-sm font-semibold text-muted">Level:</span>
         {levels.map((l) => (
           <Link
             key={l.label}
             href={getTopicHref(topic, 1, l.value)}
             aria-current={l.value === level ? "page" : undefined}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${
-              l.value === level ? "border-ink bg-ink text-cream" : "border-line bg-surface text-ink"
-            }`}
+            className={`flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-semibold ${l.value === level ? "bg-line text-ink" : "text-muted"}`}
           >
             {l.label} <span className="font-normal opacity-70">{l.count}</span>
           </Link>

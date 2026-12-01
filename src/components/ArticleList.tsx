@@ -21,7 +21,7 @@ export function ArticleList({ articles, isTopicShown = false }: ArticleListProps
                 · {formatNewsDate(article.published_at)} · {Math.max(1, Math.round(article.word_count / 200))} min read
               </span>
             </p>
-            <p className="mt-1 font-bold leading-snug text-ink">{article.title}</p>
+            <p className="mt-1 text-lg font-bold leading-snug text-ink">{article.title}</p>
             <p className="mt-1 line-clamp-2 text-sm text-muted">{article.summary}</p>
           </Link>
         </li>

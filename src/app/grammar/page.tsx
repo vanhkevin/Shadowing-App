@@ -34,17 +34,17 @@ async function UnitListWithProgress() {
 
 function UnitList({ passed }: { passed: ReadonlySet<number> }) {
   return (
-    <ol className="stagger mt-6 space-y-3">
+    <ol className="stagger mt-2 space-y-3">
       {GRAMMAR_UNITS.map((unit) => {
         const isDone = passed.has(unit.id);
         return (
           <li key={unit.id}>
             <Link
               href={`/grammar/${unit.slug}`}
-              className="flex items-center gap-4 card p-4 transition-transform hover:-translate-y-0.5 active:translate-y-0"
+              className="card pressable flex items-center gap-4 p-3"
             >
               <span className="relative shrink-0">
-                <Image src={getStoryPicture(unit, 0)} alt="" width={128} height={128} className="size-16 rounded-2xl border border-line" />
+                <Image src={getStoryPicture(unit, 0)} alt="" width={128} height={128} className="size-20 rounded-2xl" />
                 <span
                   className={`absolute -left-1.5 -top-1.5 grid size-6 place-items-center rounded-full text-xs font-extrabold ${isDone ? "bg-accent text-white" : "bg-brand text-on-brand"}`}
                 >
@@ -53,7 +53,7 @@ function UnitList({ passed }: { passed: ReadonlySet<number> }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-ink">{unit.title}</p>
-                <p className="truncate text-sm text-muted">
+                <p className="line-clamp-2 text-sm text-muted">
                   {unit.topic} · {unit.canDo}
                 </p>
               </div>

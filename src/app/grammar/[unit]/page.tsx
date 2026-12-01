@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { GrammarUnitView } from "@/components/grammar/GrammarUnitView";
-import { ListSkeleton } from "@/components/Skeleton";
+import { LessonPageSkeleton } from "@/components/Skeleton";
 import Link from "next/link";
 import { GRAMMAR_COURSE_ID, GRAMMAR_UNITS, getGrammarNarration, getGrammarNarrationId, getGrammarUnit } from "@/data/grammar";
 import { getTopicForGrammar } from "@/data/vocabulary";
@@ -19,7 +19,7 @@ export default function GrammarUnitPage({ params }: PageProps<"/grammar/[unit]">
   return (
     <AppShell active="/grammar">
       <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-10">
-        <Suspense fallback={<ListSkeleton rows={5} />}>
+        <Suspense fallback={<LessonPageSkeleton rows={5} />}>
           {params.then(({ unit }) => (
             <UnitContent slug={unit} />
           ))}
@@ -48,8 +48,8 @@ async function UnitContent({ slug }: { slug: string }) {
         Unit {unit.id} · A2 · {unit.topic}
       </p>
       <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink md:text-3xl">{unit.title}</h1>
-      <p className="mt-2 rounded-2xl border border-brand/20 bg-brand-soft px-4 py-3 text-ink">
-        <b>Goal:</b> {unit.canDo}
+      <p className="mt-2 text-muted">
+        <b className="text-ink">Goal:</b> {unit.canDo}
       </p>
       {wordTopic && (
         <p className="mt-2 text-sm text-muted">

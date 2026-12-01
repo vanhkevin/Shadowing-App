@@ -23,11 +23,10 @@ export function CourseGuide({ planTitle, scheduleTitle, schedule }: CourseGuideP
 
   return (
     <>
-      <button type="button" onClick={() => setIsOpen(true)} className="btn-3d shrink-0 gap-2 py-1.5 pl-1.5 pr-3 text-sm" aria-haspopup="dialog">
-        <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-brand-soft font-extrabold text-brand">
+      <button type="button" onClick={() => setIsOpen(true)} className="grid size-11 shrink-0 place-items-center rounded-full" aria-haspopup="dialog" aria-label="How to study">
+        <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-brand-soft font-extrabold text-brand">
           ?
         </span>
-        How to study
       </button>
       {isOpen && (
         <BottomSheet title="How to study this course" onClose={() => setIsOpen(false)}>

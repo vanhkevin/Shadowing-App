@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import type { QuickTopic } from "@/data/quick-answers";
 import type { LineNarration } from "@/lib/story-audio";
+import { getSpeakIcon } from "./topic-icons";
 import { QuickAnswers } from "./LazyQuickAnswers";
 
 interface QuickAnswersPickerProps {
@@ -15,22 +16,15 @@ export function QuickAnswersPicker({ topics }: QuickAnswersPickerProps) {
   const current = topics.find((t) => t.topic.slug === open);
   return (
     <>
-      <ul className="stagger mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <ul className="stagger mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
         {topics.map(({ topic }) => (
           <li key={topic.slug}>
-            <button
-              type="button"
-              onClick={() => setOpen(topic.slug)}
-              className="pressable flex w-full items-center gap-4 card p-4 text-left hover:border-brand"
-            >
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
-                <Icon name="mic" className="size-5" />
+            <button type="button" onClick={() => setOpen(topic.slug)} className="card pressable flex h-full w-full flex-col items-start p-4 text-left">
+              <span className="tile size-11">
+                <Icon name={getSpeakIcon(topic.slug)} className="size-6" />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-extrabold text-ink">{topic.topic}</span>
-                <span className="block text-sm text-muted">{topic.questions.length} questions · about 5 min</span>
-              </span>
-              <Icon name="chevronRight" className="size-5 shrink-0 text-muted" />
+              <span className="mt-3 block font-extrabold leading-snug text-ink">{topic.topic}</span>
+              <span className="block text-sm text-muted">{topic.questions.length} questions · 5 min</span>
             </button>
           </li>
         ))}

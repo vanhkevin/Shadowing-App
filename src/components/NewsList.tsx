@@ -45,9 +45,8 @@ export function NewsList({ stories, categories, category, page, totalPages }: Ne
           <Link
             key={c ?? "all"}
             href={newsHref(c)}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-              category === c ? "border-ink bg-ink text-cream" : "border-line bg-surface text-ink"
-            }`}
+            aria-current={category === c ? "page" : undefined}
+            className="chip"
           >
             {c ?? "All VOA"}
           </Link>
@@ -69,7 +68,7 @@ export function NewsList({ stories, categories, category, page, totalPages }: Ne
       <ul className="stagger mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
         {(page === 1 ? rest : stories).map((story) => (
           <li key={story.videoId}>
-            <Link href={`/news/${story.videoId}`} className="group flex gap-3 rounded-2xl border border-line bg-surface p-2.5">
+            <Link href={`/news/${story.videoId}`} className="card pressable group flex gap-3 p-2.5">
               <div className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-xl bg-cream">
                 <Image src={getThumbnailUrl(story.videoId)} alt="" fill sizes="112px" className="object-cover" />
               </div>

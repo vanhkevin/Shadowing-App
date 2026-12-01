@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import type { SceneCard } from "@/components/speak/AiTalk";
 import { QuickAnswersPicker } from "@/components/speak/QuickAnswersPicker";
+import { getSpeakIcon } from "@/components/speak/topic-icons";
 import type { QuickTopic } from "@/data/quick-answers";
 import type { LineNarration } from "@/lib/story-audio";
 
@@ -22,15 +23,15 @@ export function SpeakModes({ topics, groups }: SpeakModesProps) {
   const [scene, setScene] = useState<SceneCard | null>(null);
   return (
     <>
-      <div role="group" aria-label="Ways to practise" className="mt-6 grid max-w-md grid-cols-2 gap-2">
+      <div role="group" aria-label="Ways to practise" className="sticky top-14 z-20 mt-1 grid max-w-md grid-cols-2 rounded-full bg-line/70 p-1 backdrop-blur-xl md:static md:mt-5">
         {[false, true].map((value) => (
           <button
             key={String(value)}
             type="button"
             onClick={() => setIsTalk(value)}
             aria-pressed={isTalk === value}
-            className={`flex items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2.5 font-semibold text-ink ${
-              isTalk === value ? "border-brand bg-brand-soft" : "border-line bg-surface"
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-full px-3 font-semibold transition-colors ${
+              isTalk === value ? "bg-surface text-ink shadow-sm dark:bg-ink/15" : "text-muted"
             }`}
           >
             <Icon name={value ? "chat" : "mic"} className="size-5 shrink-0" />
@@ -42,19 +43,14 @@ export function SpeakModes({ topics, groups }: SpeakModesProps) {
         groups.map((group) => (
           <section key={group.title} aria-label={group.title} className="mt-6">
             <h2 className="text-lg font-extrabold text-ink">{group.title}</h2>
-            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ul className="stagger mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
               {group.scenes.map((item) => (
                 <li key={item.slug}>
-                  <button
-                    type="button"
-                    onClick={() => setScene(item)}
-                    className="pressable flex w-full items-center gap-4 card p-4 text-left hover:border-brand"
-                  >
-                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
-                      <Icon name="chat" className="size-5" />
+                  <button type="button" onClick={() => setScene(item)} className="card pressable flex h-full w-full flex-col items-start p-4 text-left">
+                    <span className="tile size-11">
+                      <Icon name={getSpeakIcon(item.slug)} className="size-6" />
                     </span>
-                    <span className="min-w-0 flex-1 font-extrabold text-ink">{item.title}</span>
-                    <Icon name="chevronRight" className="size-5 shrink-0 text-muted" />
+                    <span className="mt-3 block font-extrabold leading-snug text-ink">{item.title}</span>
                   </button>
                 </li>
               ))}
@@ -63,10 +59,7 @@ export function SpeakModes({ topics, groups }: SpeakModesProps) {
         ))
       ) : (
         <>
-          <p className="mt-4 max-w-2xl text-muted">
-            Hear a question, answer at once, then compare with a model answer. Five minutes a day, on any topic. The questions you get
-            stuck on come back first next time.
-          </p>
+          <p className="mt-3 text-sm text-muted">Hear a question, answer at once. The ones you get stuck on come back.</p>
           <QuickAnswersPicker topics={topics} />
         </>
       )}
