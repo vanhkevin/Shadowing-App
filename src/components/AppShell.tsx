@@ -21,28 +21,28 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Home", shortLabel: "Home", icon: "home", href: "/" },
-  { label: "Daily stories", shortLabel: "Stories", icon: "chat", href: "/stories" },
-  { label: "News", shortLabel: "News", icon: "news", href: "/news" },
   { label: "Course", shortLabel: "Course", icon: "course", href: "/course" },
+  { label: "Speaking", shortLabel: "Speak", icon: "mic", href: "/speak" },
+  { label: "Vocabulary", shortLabel: "Words", icon: "cards", href: "/words" },
   { label: "Songs", shortLabel: "Songs", icon: "music", href: "/songs", isInMoreMenu: true },
+  { label: "Daily stories", shortLabel: "Stories", icon: "chat", href: "/stories", isInMoreMenu: true },
+  { label: "News", shortLabel: "News", icon: "news", href: "/news", isInMoreMenu: true },
   { label: "Grammar", shortLabel: "Grammar", icon: "book", href: "/grammar", isInMoreMenu: true },
-  { label: "Vocabulary", shortLabel: "Vocab", icon: "cards", href: "/words", isInMoreMenu: true },
-  { label: "Speaking", shortLabel: "Speak", icon: "mic", href: "/speak", isInMoreMenu: true },
   { label: "Review", shortLabel: "Review", icon: "repeat", href: "/review", isInMoreMenu: true },
-  { label: "My words", shortLabel: "Words", icon: "book", href: "/vocabulary", isInMoreMenu: true },
+  { label: "My words", shortLabel: "Words", icon: "bookmark", href: "/vocabulary", isInMoreMenu: true },
   { label: "My notes", shortLabel: "Notes", icon: "note", href: "/notes", isInMoreMenu: true },
   { label: "Search phrases", shortLabel: "Search", icon: "search", href: "/search", isInMoreMenu: true },
   { label: "Favorites", shortLabel: "Favorites", icon: "heart", href: "/favorites", isInMoreMenu: true },
-  { label: "Offline lessons", shortLabel: "Offline", icon: "news", href: "/offline", isInMoreMenu: true },
+  { label: "Offline lessons", shortLabel: "Offline", icon: "download", href: "/offline", isInMoreMenu: true },
 ];
 
 const toSidebarItems = (hrefs: string[]) =>
   hrefs.flatMap((href) => NAV_ITEMS.filter((item) => item.href === href).map(({ label, icon }) => ({ label, icon, href })));
 
 const SIDEBAR_GROUPS: SidebarGroup[] = [
-  { label: "Learn", items: toSidebarItems(["/", "/stories", "/news", "/course", "/songs"]) },
-  { label: "Build", items: toSidebarItems(["/grammar", "/words"]) },
-  { label: "Practice", items: toSidebarItems(["/speak", "/review", "/vocabulary", "/notes", "/search"]) },
+  { label: "Learn", items: toSidebarItems(["/", "/course", "/speak", "/words"]) },
+  { label: "Explore", items: toSidebarItems(["/stories", "/news", "/songs", "/grammar"]) },
+  { label: "Practice", items: toSidebarItems(["/review", "/vocabulary", "/notes", "/search"]) },
   { label: "My library", items: toSidebarItems(["/favorites", "/offline"]) },
 ];
 
@@ -103,7 +103,7 @@ export function AppShell({ active, children }: AppShellProps) {
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-40 flex justify-around rounded-[1.75rem] border border-line bg-surface/90 p-1.5 shadow-[0_8px_30px_-8px_rgba(0,0,0,0.25)] backdrop-blur-xl md:hidden"
+        className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-40 flex justify-around rounded-[1.75rem] border border-line/60 bg-surface/90 p-1.5 shadow-[0_8px_30px_-8px_rgba(0,0,0,0.3)] backdrop-blur-xl md:hidden"
       >
         {NAV_ITEMS.filter((item) => !item.isInMoreMenu).map((item) => {
           const isActive = item.href === active;
@@ -112,8 +112,8 @@ export function AppShell({ active, children }: AppShellProps) {
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[1.4rem] py-2 text-[11px] font-semibold transition-colors ${
-                isActive ? "bg-brand-soft text-brand" : "text-muted active:bg-cream"
+              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[1.4rem] py-2 text-[11px] font-semibold transition-[color,background-color,transform] active:scale-95 ${
+                isActive ? "bg-brand-soft text-brand" : "text-muted"
               }`}
             >
               <Icon name={item.icon} className="size-6" />

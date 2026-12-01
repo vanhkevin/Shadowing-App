@@ -523,7 +523,7 @@ export function CourseDayView({
 // A hand-written phrase, for days whose video transcript isn't stored.
 function PhraseCard({ phrase }: { phrase: CoursePhrase }) {
   return (
-    <div lang="en" className="rounded-3xl border border-line bg-surface p-5">
+    <div lang="en" className="card p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="text-2xl font-extrabold text-ink">{phrase.text}</p>
         <button
@@ -583,7 +583,7 @@ function WatchScreen({ block, from, isListenFirst, isDone, isPending, onToggle, 
       <ol className="mt-5 space-y-3">
         {passes.map((pass, i) => (
           <li key={pass.label}>
-            <Link href={pass.href} className="pressable flex items-center gap-4 rounded-3xl border border-line bg-surface p-4 hover:border-brand">
+            <Link href={pass.href} className="pressable flex items-center gap-4 card p-4 hover:border-brand">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft font-extrabold text-brand">{i + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-extrabold text-ink">{pass.label}</span>
@@ -651,7 +651,7 @@ function MoreScreen({ block, study, guide, day, playbackRate, isDone, onOpen, on
               <Icon name="chevronRight" className="size-5 shrink-0 text-muted" />
             </>
           );
-          const className = "pressable flex w-full items-center gap-4 rounded-3xl border border-line bg-surface p-4 text-left hover:border-brand";
+          const className = "pressable flex w-full items-center gap-4 card p-4 text-left hover:border-brand";
           return (
             <li key={item.title}>
               {item.href ? (

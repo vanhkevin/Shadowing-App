@@ -124,12 +124,12 @@ export function StoryReader({ story, initialSavedWords, initialIsFavorite, allSt
   const isDialogue = story.kind === "small-talk";
 
   return (
-    <article className="mx-auto w-full max-w-2xl px-4 pb-44 pt-[calc(env(safe-area-inset-top)+1rem)] md:px-8 md:pb-32">
+    <article className="mx-auto w-full max-w-2xl px-4 pb-44 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-8 md:pb-32">
       <div className="flex items-center justify-between gap-3">
         <Breadcrumbs items={[{ label: "Daily stories", href: "/stories" }, { label: story.title }]} className="min-w-0" />
         <FavoriteButton videoId={story.id} title={story.title} initialIsFavorite={initialIsFavorite} />
       </div>
-      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-accent">
+      <p className="mt-2 text-xs font-bold uppercase tracking-wide text-accent">
         {getStoryLabel(story)}
       </p>
       <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink md:text-3xl">{story.title}</h1>
@@ -194,7 +194,7 @@ export function StoryReader({ story, initialSavedWords, initialIsFavorite, allSt
         <h2 className="text-xl font-extrabold text-ink">Grammar in this {isDialogue ? "conversation" : "story"}</h2>
         <ul className="mt-3 space-y-3">
           {story.grammar.map((g) => (
-            <li key={g.point} className="rounded-2xl border border-line bg-surface p-4">
+            <li key={g.point} className="card p-4">
               <p className="font-bold text-ink">{g.point}</p>
               <p className="mt-1 text-sm text-muted">{g.explanation}</p>
               <ul className="mt-2 space-y-1">
@@ -228,7 +228,7 @@ export function StoryReader({ story, initialSavedWords, initialIsFavorite, allSt
       <LessonNotes lessonKey={`story:${story.id}`} title={story.title} href={`/stories/${story.id}`} className="mt-10" />
 
       <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-30 px-4 md:bottom-6">
-        <div className="mx-auto flex max-w-md items-center gap-2 rounded-3xl border border-line bg-surface p-2 shadow-lg">
+        <div className="mx-auto flex max-w-md items-center gap-2 card p-2 shadow-lg">
           <button
             type="button"
             onClick={() => playFrom(Math.max(active - 1, 0))}

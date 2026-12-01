@@ -88,7 +88,7 @@ export function VideoLibrary({ videos, userState }: VideoLibraryProps) {
       {!needle && featured && (
         <Link
           href={`/watch/${featured.videoId}`}
-          className="group flex animate-fade-up items-center gap-4 rounded-3xl border border-line bg-surface p-3 shadow-[0_4px_0_0_var(--color-line)] transition-transform active:translate-y-0.5"
+          className="group flex animate-fade-up items-center gap-4 card p-3 transition-transform active:translate-y-0.5"
         >
           <div className="relative aspect-video w-36 shrink-0 overflow-hidden rounded-2xl sm:w-48">
             <Image

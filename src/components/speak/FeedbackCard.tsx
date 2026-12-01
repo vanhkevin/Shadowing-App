@@ -15,7 +15,7 @@ interface FeedbackCardProps {
 // The coach's feedback on one answer: what was meant, the mistakes, and the answer said naturally with its stress.
 export function FeedbackCard({ feedback, typedText, onPlay, onFallback }: FeedbackCardProps) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4 text-left">
+    <div className="card p-4 text-left">
       <p className="text-xs font-bold uppercase tracking-wide text-muted">Feedback</p>
       <p className="mt-1 text-sm text-muted">{feedback.meaning}</p>
       {!feedback.answersQuestion && (

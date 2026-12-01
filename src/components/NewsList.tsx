@@ -55,7 +55,7 @@ export function NewsList({ stories, categories, category, page, totalPages }: Ne
       </div>
 
       {lead && page === 1 ? (
-        <Link href={`/news/${lead.videoId}`} className="group mt-5 block overflow-hidden rounded-3xl border border-line bg-surface md:flex">
+        <Link href={`/news/${lead.videoId}`} className="group mt-5 block overflow-hidden card md:flex">
           <div className="relative aspect-video bg-cream md:w-3/5 md:shrink-0">
             <Image src={getThumbnailUrl(lead.videoId)} alt="" fill priority sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />
           </div>

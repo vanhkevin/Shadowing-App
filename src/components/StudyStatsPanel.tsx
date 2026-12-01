@@ -53,7 +53,7 @@ export function StudyStatsPanel({ stats, goalMinutes, longestStreak }: StudyStat
   const weeks = Array.from({ length: stats.calendar.length / 7 }, (_, w) => stats.calendar.slice(w * 7, w * 7 + 7));
 
   return (
-    <section className="rounded-3xl border border-line bg-surface p-5">
+    <section className="card p-5">
       <h2 className="text-lg font-bold text-ink">Your progress</h2>
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map((t) => (

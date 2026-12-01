@@ -143,7 +143,7 @@ export function WordListView({ words, masteredInterval, lessonTitles }: WordList
       ) : isGrouped ? (
         <div className="mt-3 space-y-3">
           {groupByLesson(visible, lessonTitles).map((group, i) => (
-            <details key={group.videoId ?? "other"} open={i === 0} className="group rounded-3xl border border-line bg-surface">
+            <details key={group.videoId ?? "other"} open={i === 0} className="group card">
               <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-bold text-ink">{group.title}</span>

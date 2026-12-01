@@ -23,9 +23,9 @@ export function VideoCard({ video, subtitle, isFavorite, progress }: VideoCardPr
     <div className="relative h-full">
       <Link
         href={`/watch/${video.videoId}`}
-        className="group block h-full animate-fade-up rounded-3xl border border-line bg-surface p-3 shadow-[0_4px_0_0_var(--color-line)] transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_8px_0_0_var(--color-line)] active:translate-y-0 active:shadow-[0_2px_0_0_var(--color-line)]"
+        className="group block h-full animate-fade-up card pressable overflow-hidden"
       >
-        <div className="relative aspect-video overflow-hidden rounded-2xl bg-cream">
+        <div className="relative aspect-video overflow-hidden bg-cream">
           <Image
             src={getThumbnailUrl(video.videoId)}
             alt={video.title}
@@ -55,12 +55,12 @@ export function VideoCard({ video, subtitle, isFavorite, progress }: VideoCardPr
             </div>
           )}
         </div>
-        <div className="px-1 pb-1 pt-3">
+        <div className="px-3.5 pb-3.5 pt-3">
           <p className="line-clamp-2 text-base font-semibold leading-snug text-ink">{video.title}</p>
           <p className="mt-1 text-sm text-muted">{subtitle ?? video.channel ?? CHANNEL_NAME}</p>
         </div>
       </Link>
-      <div className="absolute right-5 top-5">
+      <div className="absolute right-2.5 top-2.5">
         <FavoriteButton videoId={video.videoId} title={video.title} initialIsFavorite={isFavorite} size="sm" />
       </div>
     </div>

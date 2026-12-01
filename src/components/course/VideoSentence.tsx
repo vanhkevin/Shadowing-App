@@ -23,7 +23,7 @@ export function VideoSentence({ sentence, onHear, highlight, isHiddenFirst = fal
   const at = highlight ? sentence.text.indexOf(highlight) : -1;
 
   return (
-    <li className="rounded-2xl border border-line bg-surface p-4">
+    <li className="card p-4">
       <div className="flex items-start gap-3">
         <div lang="en" className="min-w-0 flex-1 text-lg leading-relaxed text-ink">
           {!isShown ? (

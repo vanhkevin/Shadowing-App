@@ -48,7 +48,7 @@ export function SpeakModes({ topics, groups }: SpeakModesProps) {
                   <button
                     type="button"
                     onClick={() => setScene(item)}
-                    className="pressable flex w-full items-center gap-4 rounded-3xl border border-line bg-surface p-4 text-left hover:border-brand"
+                    className="pressable flex w-full items-center gap-4 card p-4 text-left hover:border-brand"
                   >
                     <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
                       <Icon name="chat" className="size-5" />

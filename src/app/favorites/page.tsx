@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHeader, PageMain } from "@/components/Page";
 import { ShowMore } from "@/components/ShowMore";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { ListSkeleton } from "@/components/Skeleton";
@@ -12,19 +13,16 @@ import { getCatalog, getCollectionCounts, getVideoCollection } from "@/lib/catal
 import { getSelectedCollection } from "@/lib/collection";
 import { getFavoriteHref } from "@/lib/media";
 import { getFavorites, type FavoriteVideo } from "@/lib/user-data";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 export default function FavoritesPage() {
   return (
     <AppShell active="/favorites">
-      <main className="w-full max-w-6xl px-4 py-8 md:px-10">
-        <Breadcrumbs items={[{ label: "Favorites" }]} />
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink md:text-[36px]">Favorites</h1>
-        <p className="mt-2 text-muted">Videos, news and stories you saved with the heart button.</p>
+      <PageMain width="xl">
+        <PageHeader title="Favorites" tagline="Videos, news and stories you saved with the heart button." />
         <Suspense fallback={<ListSkeleton />}>
           <FavoritesList />
         </Suspense>
-      </main>
+      </PageMain>
     </AppShell>
   );
 }
@@ -118,7 +116,7 @@ function ReadingSection({ title, items }: ReadingSectionProps) {
       <ul className="stagger mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
         {items.map(({ favorite, label }) => (
           <li key={favorite.videoId} className="relative">
-            <Link href={getFavoriteHref(favorite.videoId)} className="pressable block h-full rounded-3xl border border-line bg-surface p-4 pr-16 hover:border-brand">
+            <Link href={getFavoriteHref(favorite.videoId)} className="pressable block h-full card p-4 pr-16 hover:border-brand">
               <p className="text-xs font-bold uppercase tracking-wide text-accent">{label}</p>
               <p className="mt-1 font-bold text-ink">{favorite.title}</p>
             </Link>

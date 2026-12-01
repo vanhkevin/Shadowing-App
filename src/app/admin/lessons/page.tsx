@@ -79,7 +79,7 @@ async function LessonTable({ page, query }: { page: number; query: string }) {
       <AdminSearchBox action="/admin/lessons" query={query} placeholder="Search by title, channel or video ID" />
       {pagination}
 
-      <div className="overflow-x-auto rounded-3xl border border-line bg-surface">
+      <div className="overflow-x-auto card">
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-line bg-cream text-xs uppercase tracking-wide text-muted">
             <tr>

@@ -13,7 +13,7 @@ export function ArticleList({ articles, isTopicShown = false }: ArticleListProps
     <ul className="stagger mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
       {articles.map((article) => (
         <li key={article.id}>
-          <Link href={getArticleHref(article.id)} className="pressable block h-full rounded-3xl border border-line bg-surface p-4 hover:border-brand">
+          <Link href={getArticleHref(article.id)} className="pressable block h-full card p-4 hover:border-brand">
             <p className="text-xs font-bold uppercase tracking-wide text-accent">
               {isTopicShown ? `${article.topic} · ` : ""}≈{article.level}
               <span className="font-semibold normal-case text-muted">

@@ -93,7 +93,7 @@ const ROUTINE = [
 
 function ModeCard({ icon, name, tag, what, use, tryThis }: ModeCardProps) {
   return (
-    <article className="flex flex-col rounded-3xl border border-line bg-surface p-5 shadow-[0_4px_0_0_var(--color-line)]">
+    <article className="flex flex-col card p-5">
       <div className="flex items-center gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
           <Icon name={icon} className="size-6" />
@@ -124,7 +124,7 @@ function ModeCard({ icon, name, tag, what, use, tryThis }: ModeCardProps) {
 export default function AboutPage() {
   return (
     <AppShell active="/about">
-      <main className="mx-auto w-full max-w-3xl px-4 pb-12 pt-[calc(env(safe-area-inset-top)+1.5rem)] md:px-10 md:py-10">
+      <main className="mx-auto w-full max-w-3xl px-4 pb-12 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:px-10 md:py-10">
         <Breadcrumbs items={[{ label: "About" }]} />
 
         <section className="animate-fade-up rounded-[2rem] border border-brand/20 bg-gradient-to-br from-brand-soft via-surface to-surface p-5 md:p-7">
@@ -148,7 +148,7 @@ export default function AboutPage() {
             You do not need every word. The pictures, the speaker’s face, and the story help you. That is why videos
             are useful: you can see what the person means.
           </p>
-          <div className="rounded-3xl border border-line bg-surface p-4">
+          <div className="card p-4">
             <p className="font-bold text-ink">Good input feels like this</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-ink/90">
               <li>You can follow the story without stopping many times.</li>
@@ -192,7 +192,7 @@ export default function AboutPage() {
             yourself saying it. Your goal is to keep the same rhythm, not to read the words like a list.
           </p>
 
-          <div className="rounded-3xl border border-line bg-surface p-4">
+          <div className="card p-4">
             <p className="font-bold text-ink">How to shadow in this app</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink/90">
               <li>Tap Listen and read the sentence once.</li>

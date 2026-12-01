@@ -144,7 +144,7 @@ export function SongLyrics({ slug, videoId, start, words, currentTime, isPlaying
           </div>
         </div>
       ) : lines.length === 0 ? (
-        <div className="mt-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="mt-3 card p-4">
           <p className="text-muted">
             YouTube&apos;s automatic subtitles get songs wrong. Paste the right words here, then tap along once, and they run with the music.
             They stay in this browser.

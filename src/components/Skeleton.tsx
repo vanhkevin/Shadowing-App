@@ -4,7 +4,7 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="mt-8 space-y-3" aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex animate-pulse items-center gap-4 rounded-3xl border border-line bg-surface p-4">
+        <div key={i} className="flex animate-pulse items-center gap-4 card p-4">
           <div className="size-12 shrink-0 rounded-2xl bg-line" />
           <div className="flex-1 space-y-2">
             <div className="h-4 w-2/3 rounded-full bg-line" />

@@ -29,7 +29,7 @@ async function UserTable({ page, query }: { page: number; query: string }) {
     <div className="mt-8 space-y-4">
       <AdminSearchBox action="/admin/users" query={query} placeholder="Search by email or name" />
       {pagination}
-      <div className="overflow-x-auto rounded-3xl border border-line bg-surface">
+      <div className="overflow-x-auto card">
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="border-b border-line bg-cream text-xs uppercase tracking-wide text-muted">
             <tr>

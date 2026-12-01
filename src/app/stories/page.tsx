@@ -3,23 +3,21 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHeader, PageMain } from "@/components/Page";
 import { ListSkeleton } from "@/components/Skeleton";
 import { STORIES, STORY_TOPICS, getStoryLabel, getStoryOfTheDay, toStoryListItem } from "@/data/stories";
 import { StoryList } from "@/components/StoryList";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 export const metadata: Metadata = { title: "Daily stories · Shadowing English" };
 
 export default function StoriesPage({ searchParams }: PageProps<"/stories">) {
   return (
     <AppShell active="/stories">
-      <main className="w-full max-w-6xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1.5rem)] md:px-10">
-        <Breadcrumbs items={[{ label: "Daily stories" }]} />
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink md:text-[36px]">Daily stories</h1>
-        <p className="mt-2 max-w-2xl text-muted">
-          Short stories and everyday conversations. Read them, or press play and listen like a podcast. Each one ends with
-          the words and grammar to notice.
-        </p>
+      <PageMain width="xl">
+        <PageHeader
+          title="Daily stories"
+          info={<p>Short stories and everyday conversations. Read them, or press play and listen like a podcast. Each one ends with the words and grammar to notice.</p>}
+        />
         <Suspense fallback={<ListSkeleton />}>
           {searchParams.then((sp) => (
             <StoriesContent topic={typeof sp.topic === "string" ? sp.topic : null} />
@@ -35,7 +33,7 @@ export default function StoriesPage({ searchParams }: PageProps<"/stories">) {
             VOA news archive
           </Link>
         </p>
-      </main>
+      </PageMain>
     </AppShell>
   );
 }

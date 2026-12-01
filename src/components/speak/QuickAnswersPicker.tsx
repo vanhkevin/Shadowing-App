@@ -21,7 +21,7 @@ export function QuickAnswersPicker({ topics }: QuickAnswersPickerProps) {
             <button
               type="button"
               onClick={() => setOpen(topic.slug)}
-              className="pressable flex w-full items-center gap-4 rounded-3xl border border-line bg-surface p-4 text-left hover:border-brand"
+              className="pressable flex w-full items-center gap-4 card p-4 text-left hover:border-brand"
             >
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
                 <Icon name="mic" className="size-5" />

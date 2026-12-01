@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { PageHeader, PageMain } from "@/components/Page";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { ListSkeleton } from "@/components/Skeleton";
 import { getLessonNotes, type LessonNote } from "@/lib/user-data";
@@ -22,14 +22,12 @@ const KIND_LABELS: Record<string, string> = {
 export default function NotesPage() {
   return (
     <AppShell active="/notes">
-      <main className="w-full max-w-3xl px-4 py-8 md:px-10">
-        <Breadcrumbs items={[{ label: "My notes" }]} />
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink md:text-[36px]">My notes</h1>
-        <p className="mt-2 text-muted">What you wrote down in each lesson, newest first.</p>
+      <PageMain width="md">
+        <PageHeader title="My notes" tagline="What you wrote down in each lesson, newest first." />
         <Suspense fallback={<ListSkeleton />}>
           <NoteList />
         </Suspense>
-      </main>
+      </PageMain>
     </AppShell>
   );
 }
@@ -48,7 +46,7 @@ async function NoteList() {
   return (
     <ul className="mt-6 space-y-4">
       {notes.map((note) => (
-        <li key={note.lessonKey} className="rounded-3xl border border-line bg-surface p-4 shadow-[0_4px_0_0_var(--color-line)] sm:p-5">
+        <li key={note.lessonKey} className="card p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <Link href={note.href} className="min-w-0 text-lg font-extrabold text-ink hover:text-brand">
               {note.title}

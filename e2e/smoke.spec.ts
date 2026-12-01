@@ -53,10 +53,10 @@ test("the phone's More tab reaches every sidebar page", async ({ page, isMobile 
   test.skip(!isMobile, "the tab bar is only on phones");
   await openPage(page, "/stories");
   const tabs = page.getByRole("navigation", { name: "Main" });
-  for (const name of ["Home", "Stories", "News", "Course"]) await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
+  for (const name of ["Home", "Course", "Speak", "Words"]) await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
   await tabs.getByRole("button", { name: "More" }).click();
   const sheet = page.getByRole("dialog", { name: "More" });
-  for (const name of ["Grammar", "Vocabulary", "Review", "My words", "Search phrases", "Favorites", "Offline lessons", "Account", "About", "Privacy"]) {
+  for (const name of ["Daily stories", "News", "Songs", "Grammar", "Review", "My words", "Search phrases", "Favorites", "Offline lessons", "Account", "About", "Privacy"]) {
     await expect(sheet.getByRole("link", { name })).toBeVisible();
   }
   await sheet.getByRole("link", { name: "Favorites" }).click();

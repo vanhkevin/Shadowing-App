@@ -60,7 +60,7 @@ export function LevelCheck({ narration }: { narration: LineNarration | null }) {
         router.push("/course");
       });
     return (
-      <section className="animate-fade-up rounded-3xl border border-line bg-surface p-5 text-center">
+      <section className="animate-fade-up card p-5 text-center">
         <p className="text-sm font-semibold text-muted">
           {score}/{LEVEL_CHECK_QUESTIONS.length} right
         </p>
@@ -85,7 +85,7 @@ export function LevelCheck({ narration }: { narration: LineNarration | null }) {
   };
 
   return (
-    <section className="rounded-3xl border border-line bg-surface p-5">
+    <section className="card p-5">
       <audio {...audioProps} />
       <p className="text-xs font-bold uppercase tracking-wide text-accent">
         Question {index + 1} of {LEVEL_CHECK_QUESTIONS.length}

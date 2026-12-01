@@ -53,7 +53,7 @@ export async function TodayPlan({ collection, mode }: { collection: CollectionId
   if (tasks.length === 0) return null;
 
   return (
-    <section className="mt-4 animate-fade-up rounded-3xl border border-line bg-surface p-4 sm:p-5">
+    <section className="mt-4 animate-fade-up card p-4 sm:p-5">
       <h2 className="text-lg font-extrabold text-ink">Today</h2>
       <ul className="stagger mt-3 grid grid-cols-1 gap-2 md:grid-cols-3">
         {tasks.map((task) => (

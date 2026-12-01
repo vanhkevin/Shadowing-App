@@ -60,7 +60,7 @@ export function StudySettings({ initial }: StudySettingsProps) {
   };
 
   return (
-    <section id="goal" className="scroll-mt-24 rounded-3xl border border-line bg-surface p-5">
+    <section id="goal" className="scroll-mt-24 card p-5">
       <h2 className="text-lg font-bold text-ink">Daily goal</h2>
       <p className="mt-1 text-sm text-muted">Minutes of active study per day: watching, shadowing, the course and review.</p>
       <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Daily goal in minutes">

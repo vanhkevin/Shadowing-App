@@ -20,7 +20,7 @@ const EVENT_STYLE: Record<string, { label: string; className: string }> = {
 
 export function SignInList({ rows, showEmail = true }: { rows: SignInEventRow[]; showEmail?: boolean }) {
   return (
-    <ul className="divide-y divide-line rounded-3xl border border-line bg-surface">
+    <ul className="divide-y divide-line card">
       {rows.map((r) => {
         const style = EVENT_STYLE[r.event] ?? { label: r.event, className: "bg-cream text-muted" };
         return (

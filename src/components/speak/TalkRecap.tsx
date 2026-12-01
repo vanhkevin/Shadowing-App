@@ -57,7 +57,7 @@ export function TalkRecap({ turns, checks, onAgain, onClose }: TalkRecapProps) {
           <p className="text-sm text-muted">Listen, then record yourself. The words you miss are marked.</p>
           <ul className="mt-3 space-y-3">
             {toSay.map((feedback) => (
-              <li key={feedback.corrected} className="rounded-2xl border border-line bg-surface p-4">
+              <li key={feedback.corrected} className="card p-4">
                 <p lang="en" className="text-lg text-ink">
                   <StressedText sentence={feedback.stress} />
                 </p>
@@ -99,7 +99,7 @@ function Habits() {
       <p className="text-sm text-muted">From your latest conversations on this device.</p>
       <ul className="mt-3 space-y-3">
         {habits.map((habit) => (
-          <li key={habit.rule} className="rounded-2xl border border-line bg-surface p-4">
+          <li key={habit.rule} className="card p-4">
             <p className="font-extrabold text-ink">
               {habit.rule} <span className="text-sm font-semibold text-muted">· {habit.count} times</span>
             </p>

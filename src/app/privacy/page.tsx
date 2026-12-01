@@ -21,9 +21,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10">
+    <main className="mx-auto w-full max-w-3xl px-4 pb-10 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-10">
       <Breadcrumbs items={[{ label: "Privacy policy" }]} />
-      <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-ink md:text-[36px]">Privacy Policy</h1>
+      <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink md:text-[36px]">Privacy Policy</h1>
       <p className="mt-2 text-sm text-muted">Last updated: {LAST_UPDATED}</p>
 
       <p className="mt-6 leading-relaxed text-ink/90">

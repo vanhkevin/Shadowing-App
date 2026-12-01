@@ -1,25 +1,23 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHeader, PageMain } from "@/components/Page";
 import { ReviewSession } from "@/components/ReviewSession";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { ListSkeleton } from "@/components/Skeleton";
 import { StreakBadge } from "@/components/StreakBadge";
 import { getDueWords, getStreak } from "@/lib/user-data";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 const SESSION_SIZE = 20;
 
 export default function ReviewPage() {
   return (
     <AppShell active="/review">
-      <main className="w-full max-w-6xl px-4 py-8 md:px-10">
-        <Breadcrumbs items={[{ label: "Review" }]} />
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink md:text-[36px]">Review</h1>
-        <p className="mt-2 text-muted">Flashcards for your saved words, shown again right before you would forget them.</p>
+      <PageMain width="xl">
+        <PageHeader title="Review" tagline="Your saved words, shown again right before you would forget them." />
         <Suspense fallback={<ListSkeleton rows={2} />}>
           <ReviewContent />
         </Suspense>
-      </main>
+      </PageMain>
     </AppShell>
   );
 }

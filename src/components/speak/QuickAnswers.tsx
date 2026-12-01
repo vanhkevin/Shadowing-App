@@ -363,7 +363,7 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
                   {item.question}
                 </p>
               </div>
-              <div className="rounded-2xl border border-line bg-surface p-4">
+              <div className="card p-4">
                 <p className="text-xs font-bold uppercase tracking-wide text-muted">{typed ? "You wrote" : "You said"}</p>
                 <p lang="en" className="mt-1 whitespace-pre-wrap text-ink">
                   {said || (

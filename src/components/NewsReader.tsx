@@ -107,7 +107,7 @@ export function NewsReader({ lesson, category, dateLabel, initialSavedWords, ini
   });
 
   return (
-    <article className="mx-auto w-full max-w-2xl px-4 pb-44 pt-[calc(env(safe-area-inset-top)+1rem)] md:px-8 md:pb-32">
+    <article className="mx-auto w-full max-w-2xl px-4 pb-44 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-8 md:pb-32">
       <div className="flex items-center justify-between gap-3">
         <Breadcrumbs items={[{ label: "News", href: "/news" }, { label: lesson.title }]} className="min-w-0" />
         <div className="flex shrink-0 items-center gap-2">
@@ -121,7 +121,7 @@ export function NewsReader({ lesson, category, dateLabel, initialSavedWords, ini
       <div className="relative mt-3 aspect-video overflow-hidden rounded-3xl bg-cream">
         <Image src={lesson.media.imageUrl} alt="" fill priority sizes="(min-width: 768px) 640px, 100vw" className="object-cover" />
       </div>
-      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-accent">
+      <p className="mt-2 text-xs font-bold uppercase tracking-wide text-accent">
         {category}
         {dateLabel && <span className="text-muted"> · {dateLabel}</span>}
       </p>

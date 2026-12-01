@@ -15,7 +15,7 @@ export function generateStaticParams() {
 export default function SongPage({ params }: PageProps<"/songs/[slug]">) {
   return (
     <AppShell active="/songs">
-      <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1.25rem)] md:px-10">
+      <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-10">
         <Suspense fallback={<ListSkeleton rows={5} />}>
           {params.then(({ slug }) => (
             <SongContent slug={slug} />
@@ -38,10 +38,10 @@ async function SongContent({ slug }: { slug: string }) {
   return (
     <>
       <Breadcrumbs items={[{ label: "Songs", href: "/songs" }, { label: song.title }]} />
-      <p className="mt-1 text-xs font-bold uppercase tracking-wide text-accent">
+      <p className="text-xs font-bold uppercase tracking-wide text-accent">
         {song.level} · {song.artist} · {song.year}
       </p>
-      <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink">{song.title}</h1>
+      <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink md:text-3xl">{song.title}</h1>
       <p className="mt-2 text-muted">{song.about}</p>
       <div className="mt-6">
         <SongView

@@ -75,7 +75,7 @@ export function LessonNotes({ lessonKey, title, href, className = "" }: LessonNo
   const statusText = hasError ? "Couldn't save. Tap to retry" : isSaving ? "Saving…" : isDirty ? "Unsaved" : "Saved";
 
   return (
-    <section aria-label="My notes" className={`rounded-3xl border border-line bg-surface p-4 sm:p-5 ${className}`}>
+    <section aria-label="My notes" className={`card p-4 sm:p-5 ${className}`}>
       <h2 className="text-lg font-extrabold text-ink">My notes</h2>
       <p className="text-sm text-muted">Write down what you learned in this lesson.</p>
 

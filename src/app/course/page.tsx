@@ -114,7 +114,7 @@ function WeekList({ plan, progress }: WeekListProps) {
           const week = i + 1;
           const doneInWeek = days.filter((d) => isComplete(d.day)).length;
           return (
-            <details key={week} open={week === currentWeek} className="group rounded-3xl border border-line bg-surface">
+            <details key={week} open={week === currentWeek} className="group card">
               <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 flex-1">
                   <span className="block font-extrabold text-ink">Week {week}</span>

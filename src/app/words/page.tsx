@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { PageHeader, PageMain } from "@/components/Page";
 import { Icon } from "@/components/Icon";
 import { VOCAB_COURSE_ID, VOCAB_TOPICS, getPhrasePicture, getTopicChecks, type VocabTopic } from "@/data/vocabulary";
 import { getCourseProgress } from "@/lib/user-data";
@@ -18,17 +18,16 @@ const SECTIONS: { kind: VocabTopic["kind"]; title: string; hint: string }[] = [
 export default function VocabularyPage() {
   return (
     <AppShell active="/words">
-      <main className="w-full max-w-4xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1.5rem)] md:px-10">
-        <Breadcrumbs items={[{ label: "Vocabulary" }]} />
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink md:text-[36px]">Vocabulary</h1>
-        <p className="mt-2 max-w-2xl text-muted">
-          Level A2 phrases, learned as whole chunks: see them in pictures, choose what to say in a situation, hear them in a conversation and say
-          them yourself. About 15 minutes a topic.
-        </p>
+      <PageMain width="lg">
+        <PageHeader
+          title="Vocabulary"
+          isTab
+          info={<p>Level A2 phrases, learned as whole chunks: see them in pictures, choose what to say in a situation, hear them in a conversation and say them yourself. About 15 minutes a topic.</p>}
+        />
         <Suspense fallback={<TopicList done={new Set()} />}>
           <TopicListWithProgress />
         </Suspense>
-      </main>
+      </PageMain>
     </AppShell>
   );
 }
@@ -49,7 +48,7 @@ function TopicList({ done }: { done: ReadonlySet<number> }) {
           <li key={topic.id}>
             <Link
               href={`/words/${topic.slug}`}
-              className="flex h-full items-center gap-4 rounded-3xl border border-line bg-surface p-4 shadow-[0_4px_0_0_var(--color-line)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
+              className="flex h-full items-center gap-4 card p-4 transition-transform hover:-translate-y-0.5 active:translate-y-0"
             >
               <span className="relative shrink-0">
                 <Image src={getPhrasePicture(topic, topic.phrases[0])} alt="" width={128} height={128} className="size-16 rounded-2xl border border-line" />

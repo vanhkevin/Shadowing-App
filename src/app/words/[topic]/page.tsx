@@ -17,7 +17,7 @@ export function generateStaticParams() {
 export default function VocabTopicPage({ params }: PageProps<"/words/[topic]">) {
   return (
     <AppShell active="/words">
-      <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1.25rem)] md:px-10">
+      <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-10">
         <Suspense fallback={<ListSkeleton rows={5} />}>
           {params.then(({ topic }) => (
             <TopicContent slug={topic} />
@@ -45,10 +45,10 @@ async function TopicContent({ slug }: { slug: string }) {
   return (
     <>
       <Breadcrumbs items={[{ label: "Vocabulary", href: "/words" }, { label: topic.title }]} />
-      <p className="mt-1 text-xs font-bold uppercase tracking-wide text-accent">
+      <p className="text-xs font-bold uppercase tracking-wide text-accent">
         A2 · {topic.kind === "situation" ? "Phrases for a situation" : "Words in pictures"}
       </p>
-      <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink">{topic.title}</h1>
+      <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink md:text-3xl">{topic.title}</h1>
       <p className="mt-2 rounded-2xl border border-brand/20 bg-brand-soft px-4 py-3 text-ink">
         <b>Goal:</b> {topic.canDo}
       </p>

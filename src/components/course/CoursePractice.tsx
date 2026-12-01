@@ -142,7 +142,7 @@ export function CoursePractice({ videoId, sentences, playbackRate = 1, onClose, 
             className="mt-3 w-full resize-none rounded-2xl border border-line bg-surface px-4 py-3 text-lg text-ink outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand-soft"
           />
           {result && (
-            <div className="mt-2 animate-fade-in rounded-2xl border border-line bg-surface p-4">
+            <div className="mt-2 animate-fade-in card p-4">
               <p className={`text-sm font-bold ${result.score === 100 ? "text-brand" : "text-accent"}`}>
                 {result.score === 100 ? "Perfect!" : typed.trim() ? `${result.score}% heard right. The red words are the ones you missed.` : "Here it is. Play it again and listen for each word."}
               </p>

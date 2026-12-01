@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { PageHeader, PageMain } from "@/components/Page";
 import { Icon } from "@/components/Icon";
 import { ListSkeleton } from "@/components/Skeleton";
 import { getCollection, isCollectionId } from "@/data/collections";
@@ -15,10 +15,8 @@ const EXAMPLES = ["get on well", "how about", "I'm afraid", "by the way", "used 
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
   return (
     <AppShell active="/search">
-      <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1.5rem)] md:px-10">
-        <Breadcrumbs items={[{ label: "Search phrases" }]} />
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink md:text-[36px]">Search phrases</h1>
-        <p className="mt-2 text-muted">Find a word or phrase in every lesson, then hear real people say it and shadow the sentence.</p>
+      <PageMain width="md">
+        <PageHeader title="Search phrases" tagline="Find a phrase in every lesson and hear real people say it." />
         <Suspense fallback={<SearchForm query="" />}>
           {searchParams.then((sp) => {
             const query = typeof sp.q === "string" ? sp.q.slice(0, 100) : "";
@@ -32,7 +30,7 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
             );
           })}
         </Suspense>
-      </main>
+      </PageMain>
     </AppShell>
   );
 }

@@ -49,7 +49,7 @@ export function generateStaticParams() {
 export default function CourseDayPage({ params }: PageProps<"/course/[day]">) {
   return (
     <AppShell active="/course">
-      <main className="w-full max-w-4xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1.25rem)] md:px-10">
+      <main className="w-full max-w-4xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-10">
         <Suspense fallback={<ListSkeleton rows={6} />}>
           {params.then(({ day }) => (
             <DayContent dayNumber={Number(day)} />
@@ -106,7 +106,7 @@ async function DayContent({ dayNumber }: { dayNumber: number }) {
       <p className="mt-3 text-xs font-bold uppercase tracking-wide text-accent">
         Week {week} · Day {dayInWeek(day.day)} of {DAYS_PER_WEEK}
       </p>
-      <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink">{day.title}</h1>
+      <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink md:text-3xl">{day.title}</h1>
       <p className="mt-2 rounded-2xl border border-brand/20 bg-brand-soft px-4 py-3 text-ink">
         <b>Goal:</b> {day.canDo}
       </p>

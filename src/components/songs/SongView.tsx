@@ -167,7 +167,7 @@ export function SongView({ song, courseId, narration, isSignedIn, passed, nextHr
         <h2 className="text-xl font-extrabold text-ink">What it says</h2>
         <ol className="mt-3 space-y-3">
           {song.parts.map(({ at, meaning }, i) => (
-            <li key={meaning} className="rounded-2xl border border-line bg-surface p-4">
+            <li key={meaning} className="card p-4">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs font-bold uppercase tracking-wide text-accent">Part {i + 1}</p>
                 {at !== undefined && (

@@ -69,7 +69,7 @@ async function SignInLog({ cursor, query, event }: { cursor: KeysetCursor; query
     <div className="mt-8 space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-3xl border border-line bg-surface p-5 shadow-[0_4px_0_0_var(--color-line)]">
+          <div key={s.label} className="card p-5">
             <p className="text-sm font-semibold text-muted">{s.label}</p>
             <p className="mt-1 text-3xl font-extrabold text-ink">{s.value.toLocaleString("en-US")}</p>
           </div>

@@ -82,12 +82,12 @@ export function TechArticleReader({ article, dateLabel, initialSavedWords, initi
     });
 
   return (
-    <article className="mx-auto w-full max-w-2xl px-4 pb-44 pt-[calc(env(safe-area-inset-top)+1rem)] md:px-8 md:pb-32">
+    <article className="mx-auto w-full max-w-2xl px-4 pb-44 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-8 md:pb-32">
       <div className="flex items-center justify-between gap-3">
         <Breadcrumbs items={[{ label: "News", href: "/news" }, { label: article.topic, href: getTopicHref(article.topic) }, { label: article.title }]} className="min-w-0" />
         <FavoriteButton videoId={article.id} title={article.title} initialIsFavorite={initialIsFavorite} />
       </div>
-      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-accent">
+      <p className="mt-2 text-xs font-bold uppercase tracking-wide text-accent">
         Estimated level ≈{article.level}
         {dateLabel && <span className="text-muted"> · {dateLabel}</span>}
       </p>
@@ -139,7 +139,7 @@ export function TechArticleReader({ article, dateLabel, initialSavedWords, initi
       <img src={article.counter_url} alt="" width={1} height={1} className="absolute size-px" />
 
       <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-30 px-4 md:bottom-6">
-        <div className="mx-auto flex max-w-md items-center gap-2 rounded-3xl border border-line bg-surface p-2 shadow-lg">
+        <div className="mx-auto flex max-w-md items-center gap-2 card p-2 shadow-lg">
           <button type="button" onClick={() => playFrom(Math.max(active - 1, 0))} className="btn-3d size-11 rounded-full" aria-label="Previous sentence">
             <Icon name="prev" className="size-5" />
           </button>

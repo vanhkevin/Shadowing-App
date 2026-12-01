@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHeader, PageMain } from "@/components/Page";
 import { DeleteAccountButton } from "@/components/DeleteAccountButton";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { ListSkeleton } from "@/components/Skeleton";
@@ -8,14 +9,12 @@ import { StreakBadge } from "@/components/StreakBadge";
 import { StudySettings } from "@/components/StudySettings";
 import { StudyStatsPanel } from "@/components/StudyStatsPanel";
 import { getStreak, getStudyStats, getUserContext, getUserSettings } from "@/lib/user-data";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 export default function AccountPage() {
   return (
     <AppShell active="/account">
-      <main className="w-full max-w-3xl px-4 py-8 md:px-10">
-        <Breadcrumbs items={[{ label: "Account" }]} />
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink md:text-[36px]">Account</h1>
+      <PageMain width="md">
+        <PageHeader title="Account" />
         <Suspense fallback={<ListSkeleton rows={2} />}>
           <AccountDetails />
         </Suspense>
@@ -24,7 +23,7 @@ export default function AccountPage() {
             Privacy Policy
           </Link>
         </p>
-      </main>
+      </PageMain>
     </AppShell>
   );
 }
@@ -41,7 +40,7 @@ async function AccountDetails() {
 
   return (
     <div className="mt-8 space-y-6">
-      <section className="rounded-3xl border border-line bg-surface p-5 shadow-[0_4px_0_0_var(--color-line)]">
+      <section className="card p-5">
         <p className="text-xl font-extrabold text-ink">{name}</p>
         <p className="text-sm text-muted">{ctx.user.email} · signed in with Google</p>
         {streak && (
@@ -55,7 +54,7 @@ async function AccountDetails() {
 
       {settings && <StudySettings initial={settings} />}
 
-      <section className="rounded-3xl border border-line bg-surface p-5">
+      <section className="card p-5">
         <h2 className="text-lg font-bold text-ink">Delete account</h2>
         <p className="mt-1 text-sm text-muted">
           Removes your account and everything stored with it. Your voice recordings are never uploaded, so there is nothing

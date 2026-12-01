@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHeader, PageMain } from "@/components/Page";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { ListSkeleton } from "@/components/Skeleton";
 import { WordListView } from "@/components/WordListView";
@@ -7,19 +8,16 @@ import { getCatalog, getVideoCollection } from "@/lib/catalog";
 import { getSelectedCollection } from "@/lib/collection";
 import { getSavedWords, MASTERED_INTERVAL_DAYS, type SavedWord } from "@/lib/user-data";
 import { STORIES } from "@/data/stories";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 export default function VocabularyPage() {
   return (
     <AppShell active="/vocabulary">
-      <main className="w-full max-w-6xl px-4 py-8 md:px-10">
-        <Breadcrumbs items={[{ label: "My words" }]} />
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink md:text-[36px]">My words</h1>
-        <p className="mt-2 text-muted">Words you saved while watching, with the sentence you met them in.</p>
+      <PageMain width="xl">
+        <PageHeader title="My words" tagline="Words you saved, with the sentence you met them in." />
         <Suspense fallback={<ListSkeleton />}>
           <WordList />
         </Suspense>
-      </main>
+      </PageMain>
     </AppShell>
   );
 }

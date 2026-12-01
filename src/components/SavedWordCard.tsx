@@ -33,7 +33,7 @@ export function SavedWordCard({ item }: SavedWordCardProps) {
   };
 
   return (
-    <li lang="en" className="rounded-3xl border border-line bg-surface p-4 shadow-[0_4px_0_0_var(--color-line)]">
+    <li lang="en" className="card p-4">
       <div className="flex items-start justify-between gap-3">
         {entry?.image && <Image src={entry.image} alt="" width={160} height={160} className="size-16 shrink-0 rounded-xl border border-line" />}
         <div className="min-w-0 flex-1">

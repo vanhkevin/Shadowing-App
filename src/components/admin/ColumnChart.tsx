@@ -39,7 +39,7 @@ export function ColumnChart({ title, subtitle, unit, data }: ColumnChartProps) {
   const active = hovered === null ? null : data[hovered];
 
   return (
-    <figure className="rounded-3xl border border-line bg-surface p-5">
+    <figure className="card p-5">
       <figcaption>
         <p className="font-bold text-ink">{title}</p>
         <p className="text-sm text-muted">

@@ -43,7 +43,7 @@ export function EditVideoForm({ video, topics }: EditVideoFormProps) {
   const labelClass = "block text-xs font-semibold uppercase tracking-wide text-muted";
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-xl space-y-4 rounded-3xl border border-line bg-surface p-5">
+    <form onSubmit={handleSubmit} className="max-w-xl space-y-4 card p-5">
       <label className={labelClass}>
         Title
         <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} className={`${fieldClass} mt-1`} />

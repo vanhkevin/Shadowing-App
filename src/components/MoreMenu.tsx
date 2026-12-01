@@ -14,7 +14,7 @@ interface MoreMenuProps {
   adminLink: ReactNode;
 }
 
-const LINK_CLASS = "flex items-center gap-2 rounded-2xl border border-line px-3 py-3 font-semibold active:scale-[0.98]";
+const LINK_CLASS = "flex flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center text-[13px] font-semibold leading-tight transition-transform active:scale-95";
 
 // The phone tab bar's last tab: everything from the sidebar that has no tab of its own.
 export function MoreMenu({ groups, active, adminLink }: MoreMenuProps) {
@@ -29,11 +29,11 @@ export function MoreMenu({ groups, active, adminLink }: MoreMenuProps) {
         type="button"
         onClick={() => setIsOpen(true)}
         aria-haspopup="dialog"
-        className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[1.4rem] py-2 text-[11px] font-semibold transition-colors ${
-          isActive ? "bg-brand-soft text-brand" : "text-muted active:bg-cream"
+        className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[1.4rem] py-2 text-[11px] font-semibold transition-[color,background-color,transform] active:scale-95 ${
+          isActive ? "bg-brand-soft text-brand" : "text-muted"
         }`}
       >
-        <Icon name="menu" className="size-6" />
+        <Icon name="grid" className="size-6" />
         More
       </button>
       {isOpen && (
@@ -41,16 +41,18 @@ export function MoreMenu({ groups, active, adminLink }: MoreMenuProps) {
           {groups.map((group) => (
             <section key={group.label} className="mb-4">
               <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">{group.label}</h3>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {group.items.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={close}
                     aria-current={item.href === active ? "page" : undefined}
-                    className={`${LINK_CLASS} ${item.href === active ? "border-brand bg-brand-soft text-brand" : "bg-cream text-ink"}`}
+                    className={`${LINK_CLASS} ${item.href === active ? "bg-brand-soft text-brand" : "bg-cream text-ink"}`}
                   >
-                    <Icon name={item.icon} className="size-5 text-brand" />
+                    <span className={`tile size-12 ${item.href === active ? "bg-surface" : ""}`}>
+                      <Icon name={item.icon} className="size-6" />
+                    </span>
                     {item.label}
                   </Link>
                 ))}

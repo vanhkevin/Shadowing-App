@@ -47,7 +47,7 @@ async function ErrorLog({ cursor }: { cursor: KeysetCursor }) {
 
   return (
     <div className="mt-8 space-y-4">
-      <div className="w-fit rounded-3xl border border-line bg-surface p-5 shadow-[0_4px_0_0_var(--color-line)]">
+      <div className="w-fit card p-5">
         <p className="text-sm font-semibold text-muted">Errors, last 24 h</p>
         <p className="mt-1 text-3xl font-extrabold text-ink">{(recent.count ?? 0).toLocaleString("en-US")}</p>
       </div>

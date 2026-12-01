@@ -39,7 +39,7 @@ export function PlacementTest({ narration }: { narration: LineNarration | null }
     const level = getLevel(answers);
     const score = answers.filter((a, i) => a === PLACEMENT_QUESTIONS[i].answer).length;
     return (
-      <div className="animate-fade-up rounded-3xl border border-line bg-surface p-6 text-center">
+      <div className="animate-fade-up card p-6 text-center">
         <p className="text-sm font-semibold text-muted">
           {score}/{PLACEMENT_QUESTIONS.length} correct · your level to study
         </p>
@@ -60,7 +60,7 @@ export function PlacementTest({ narration }: { narration: LineNarration | null }
   }
 
   return (
-    <div className="rounded-3xl border border-line bg-surface p-5">
+    <div className="card p-5">
       <audio {...audioProps} />
       <div className="flex items-center justify-between text-sm font-semibold text-muted">
         <span>

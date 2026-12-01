@@ -18,7 +18,7 @@ export function generateStaticParams() {
 export default function GrammarUnitPage({ params }: PageProps<"/grammar/[unit]">) {
   return (
     <AppShell active="/grammar">
-      <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1.25rem)] md:px-10">
+      <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-10">
         <Suspense fallback={<ListSkeleton rows={5} />}>
           {params.then(({ unit }) => (
             <UnitContent slug={unit} />
@@ -44,10 +44,10 @@ async function UnitContent({ slug }: { slug: string }) {
   return (
     <>
       <Breadcrumbs items={[{ label: "Grammar", href: "/grammar" }, { label: `Unit ${unit.id}` }]} />
-      <p className="mt-1 text-xs font-bold uppercase tracking-wide text-accent">
+      <p className="text-xs font-bold uppercase tracking-wide text-accent">
         Unit {unit.id} · A2 · {unit.topic}
       </p>
-      <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink">{unit.title}</h1>
+      <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink md:text-3xl">{unit.title}</h1>
       <p className="mt-2 rounded-2xl border border-brand/20 bg-brand-soft px-4 py-3 text-ink">
         <b>Goal:</b> {unit.canDo}
       </p>

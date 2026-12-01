@@ -19,7 +19,7 @@ export function VideoGuideSection({ guide, onHear, voice = browserVoice }: Video
 
       <ol className="space-y-3">
         {guide.sections.map((section, i) => (
-          <li key={section.title} className="rounded-2xl border border-line bg-surface p-4">
+          <li key={section.title} className="card p-4">
             <p className="flex items-center gap-2 font-extrabold text-ink">
               <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand">{i + 1}</span>
               {section.title}

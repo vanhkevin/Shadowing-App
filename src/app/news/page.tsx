@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHeader, PageMain } from "@/components/Page";
 import { ArticleList } from "@/components/ArticleList";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { NewsList, VOA_TAB } from "@/components/NewsList";
 import { PageNav } from "@/components/PageNav";
 import { ListSkeleton } from "@/components/Skeleton";
@@ -18,13 +18,11 @@ type Tab = NewsTopic | typeof VOA_TAB | null;
 export default function NewsPage({ searchParams }: PageProps<"/news">) {
   return (
     <AppShell active="/news">
-      <main className="w-full max-w-6xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+1.5rem)] md:px-10">
-        <Breadcrumbs items={[{ label: "News" }]} />
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink md:text-[36px]">News</h1>
-        <p className="mt-2 max-w-2xl text-muted">
-          New articles every morning from The Conversation, written by researchers for everyone. They are real English, so each
-          one shows an estimated level. Read along, listen, and tap any word for its meaning.
-        </p>
+      <PageMain width="xl">
+        <PageHeader
+          title="News"
+          info={<p>New articles every morning from The Conversation, written by researchers for everyone. They are real English, so each one shows an estimated level. Read along, listen, and tap any word for its meaning.</p>}
+        />
         <Suspense fallback={<ListSkeleton />}>
           {searchParams.then((sp) => {
             const topic = typeof sp.topic === "string" ? sp.topic : "";
@@ -43,7 +41,7 @@ export default function NewsPage({ searchParams }: PageProps<"/news">) {
             );
           })}
         </Suspense>
-      </main>
+      </PageMain>
     </AppShell>
   );
 }

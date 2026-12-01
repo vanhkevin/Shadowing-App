@@ -49,7 +49,7 @@ export function SpeakSession({ tasks, onClose, onDone, voice = browserVoice }: S
           </p>
           <p className="mt-2 text-2xl font-extrabold leading-snug text-ink">{task.situation}</p>
           <p className="mt-1 text-muted">What do you say? Tap the mic and say it out loud.</p>
-          <div key={index} className="mt-6 rounded-3xl border border-line bg-surface p-4">
+          <div key={index} className="mt-6 card p-4">
             <VoiceRecorder target={task.answer} recordLabel="Say it" />
           </div>
           {isShown ? (
