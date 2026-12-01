@@ -64,8 +64,8 @@ class Program:
 
 
 PROGRAMS: dict[str, Program] = {
-    # Programs whose pages carry a transcript next to the audio (the podcast and English in a Minute don't).
-    "lets-learn-english-1": Program(["Let's Learn English - Level 1", "Let's Learn English Level 1"], "A1", "Everyday Words"),
+    # Programs whose pages carry a transcript next to the audio (the podcast and English in a Minute don't). New lessons start
+    # at A2, so Let's Learn English Level 1 (A1) is left out; the ones already stored stay.
     "lets-learn-english-2": Program(["Let's Learn English - Level 2", "Let's Learn English Level 2"], "A2", "Everyday Words"),
     "everyday-grammar": Program(["Everyday Grammar"], "B1", "Everyday Words"),
     "health-lifestyle": Program(["Health & Lifestyle", "Health and Lifestyle"], "B1", "Health", "Health"),

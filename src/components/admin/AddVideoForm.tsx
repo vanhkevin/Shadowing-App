@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { addVideo } from "@/app/admin/actions";
 import { COLLECTIONS, type CollectionId } from "@/data/collections";
-import { LEVELS, type Level } from "@/data/curated";
+import { NEW_VIDEO_LEVELS, type NewVideoLevel } from "@/data/curated";
 
 interface AddVideoFormProps {
   topics: string[];
@@ -13,7 +13,7 @@ interface AddVideoFormProps {
 export function AddVideoForm({ topics }: AddVideoFormProps) {
   const router = useRouter();
   const [url, setUrl] = useState("");
-  const [level, setLevel] = useState<Level>("A2");
+  const [level, setLevel] = useState<NewVideoLevel>("A2");
   const [collection, setCollection] = useState<CollectionId>("sponge");
   const [topic, setTopic] = useState(topics[0] ?? "");
   const [message, setMessage] = useState<{ isError: boolean; text: string } | null>(null);
@@ -58,8 +58,8 @@ export function AddVideoForm({ topics }: AddVideoFormProps) {
             </option>
           ))}
         </select>
-        <select value={level} onChange={(event) => setLevel(event.target.value as Level)} className={fieldClass}>
-          {LEVELS.map((l) => (
+        <select value={level} onChange={(event) => setLevel(event.target.value as NewVideoLevel)} className={fieldClass}>
+          {NEW_VIDEO_LEVELS.map((l) => (
             <option key={l}>{l}</option>
           ))}
         </select>

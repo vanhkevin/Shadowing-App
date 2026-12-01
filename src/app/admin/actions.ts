@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { COLLECTION_IDS } from "@/data/collections";
 import { ICON_SYMBOL_IDS } from "@/data/app-icons";
+import { NEW_VIDEO_LEVELS } from "@/data/curated";
 import { PALETTE_IDS } from "@/data/palettes";
 import { APP_SETTINGS_TAG } from "@/lib/app-settings";
 import { requireAdmin, type AdminContext } from "@/lib/admin";
@@ -142,7 +143,7 @@ function formatDuration(totalSec: number): string {
   return `${h > 0 ? `${h}:` : ""}${minutes}:${String(s).padStart(2, "0")}`;
 }
 
-const AddVideoSchema = z.object({ url: z.string().min(1).max(300), level, topic, collection });
+const AddVideoSchema = z.object({ url: z.string().min(1).max(300), level: z.enum(NEW_VIDEO_LEVELS), topic, collection });
 
 // Adds a video and stores its transcript in one go. Needs YouTube to answer, so it may fail on cloud hosts.
 export async function addVideo(input: z.input<typeof AddVideoSchema>) {

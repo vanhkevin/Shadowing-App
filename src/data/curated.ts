@@ -7,6 +7,11 @@ export const LEVELS = ["A1", "A2", "B1"] as const;
 
 export type Level = (typeof LEVELS)[number];
 
+// New videos start at A2; the A1 ones already in the catalog stay.
+export const NEW_VIDEO_LEVELS = ["A2", "B1"] as const satisfies readonly Level[];
+
+export type NewVideoLevel = (typeof NEW_VIDEO_LEVELS)[number];
+
 export const TOPICS = [
   "Everyday Words",
   "Home & Routine",
