@@ -1,11 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
-import { AiTalk, type SceneCard } from "@/components/speak/AiTalk";
+import type { SceneCard } from "@/components/speak/AiTalk";
 import { QuickAnswersPicker } from "@/components/speak/QuickAnswersPicker";
 import type { QuickTopic } from "@/data/quick-answers";
 import type { LineNarration } from "@/lib/story-audio";
+
+// Loaded when a conversation is opened.
+const AiTalk = dynamic(() => import("@/components/speak/AiTalk").then((mod) => mod.AiTalk));
 
 interface SpeakModesProps {
   topics: { topic: QuickTopic; narration: LineNarration | null }[];

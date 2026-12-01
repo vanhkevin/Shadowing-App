@@ -22,7 +22,11 @@ const nextConfig: NextConfig = {
     ];
   },
   // Admin -> Theme uploads the app icon and link-preview image through a server action.
-  experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "6mb" },
+    // A page seen in the last half minute opens again at once; saving progress clears it (revalidatePath).
+    staleTimes: { dynamic: 30 },
+  },
   turbopack: {
     rules: {
       "*.css": {

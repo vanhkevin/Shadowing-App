@@ -52,12 +52,11 @@ function CourseHeader({ course }: { course: Course }) {
 }
 
 async function CourseWithProgress() {
-  const collection = (await getSelectedCollection().catch(() => null)) ?? DEFAULT_COLLECTION;
-  const mode = await getCourseMode();
+  const [selected, mode] = await Promise.all([getSelectedCollection().catch(() => null), getCourseMode()]);
+  const collection = selected ?? DEFAULT_COLLECTION;
   const plan = await getCoursePlan(collection, mode);
   const { course } = plan;
-  const counts = await getCollectionCounts();
-  const progress = await getPlanProgress(plan);
+  const [counts, progress] = await Promise.all([getCollectionCounts(), getPlanProgress(plan)]);
   return (
     <>
       <CourseHeader course={course} />

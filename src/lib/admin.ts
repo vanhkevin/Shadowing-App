@@ -3,11 +3,11 @@ import { CURATED_VIDEOS } from "@/data/curated";
 import { isAdminEmail } from "./admin-emails";
 import type { VideoRow } from "./catalog";
 import { createAdminClient } from "./supabase/admin";
-import { getUserContext } from "./user-data";
+import { getVerifiedUserContext } from "./user-data";
 
 // Returns the service-role client only for a signed-in admin with a verified email.
 export async function requireAdmin() {
-  const ctx = await getUserContext();
+  const ctx = await getVerifiedUserContext();
   if (!ctx || !ctx.user.email_confirmed_at || !isAdminEmail(ctx.user.email)) return null;
   const admin = createAdminClient();
   return admin ? { admin, user: ctx.user } : null;

@@ -34,7 +34,27 @@ interface SavedWordRow {
   interval_days: number | null;
 }
 
-export async function getUserContext() {
+export interface SessionUser {
+  id: string;
+  email?: string;
+  user_metadata: Record<string, unknown>;
+}
+
+// The signed-in learner, once per request. The session's signature is checked here, without asking Supabase's auth
+// server, so a session ended elsewhere still works until its token expires (about an hour). What someone may read or
+// write is up to the database's row-level security either way.
+export const getUserContext = cache(async () => {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getClaims();
+  if (!data) return null;
+  const { sub, email, user_metadata } = data.claims;
+  const user: SessionUser = { id: sub, email, user_metadata: user_metadata ?? {} };
+  return { supabase, user };
+});
+
+// The same, asking the auth server: for what can't be undone or isn't covered by row-level security.
+export async function getVerifiedUserContext() {
   const supabase = await createClient();
   if (!supabase) return null;
   const {

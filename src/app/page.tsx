@@ -31,8 +31,7 @@ export default function HomePage() {
 }
 
 async function HomeContent() {
-  const collection = await getSelectedCollection().catch(() => null);
-  const counts = await getCollectionCounts();
+  const [collection, counts, mode] = await Promise.all([getSelectedCollection().catch(() => null), getCollectionCounts(), getCourseMode()]);
   if (!collection) {
     return (
       <section className="animate-fade-up">
@@ -48,7 +47,6 @@ async function HomeContent() {
     );
   }
   const videos = await getCollectionVideos(collection);
-  const mode = await getCourseMode();
   const course = getCourse(collection, mode);
 
   return (

@@ -20,7 +20,8 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  // Refreshes the session when it is about to expire; otherwise its signature is checked without a network call.
+  await supabase.auth.getClaims();
   return response;
 }
 

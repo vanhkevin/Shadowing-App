@@ -18,10 +18,15 @@ interface StoryAudioRow {
 
 async function readStoryAudio(storyId: string): Promise<StoryAudioRow | null> {
   "use cache";
-  cacheLife("minutes");
   const supabase = createPublicClient();
-  if (!supabase) return null;
+  if (!supabase) {
+    cacheLife("minutes");
+    return null;
+  }
   const { data, error } = await supabase.from("story_audio").select("audio_path, sentences").eq("story_id", storyId).maybeSingle();
+  // A recording hardly ever changes; a missing one may arrive any moment, when it has just been made.
+  if (data) cacheLife("hours");
+  else cacheLife("minutes");
   return error ? null : (data as StoryAudioRow | null);
 }
 

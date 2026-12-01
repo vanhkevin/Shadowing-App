@@ -1,11 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { savePhrasesToReview, setCourseBlockDone, setCourseBlocksDone } from "@/app/actions";
-import { CoursePractice } from "@/components/course/CoursePractice";
-import { CourseTakeTurns } from "@/components/course/CourseTakeTurns";
-import { DayTest } from "@/components/course/DayTest";
 import { CardDeck } from "@/components/lesson/CardDeck";
 import { FocusScreen } from "@/components/lesson/FocusScreen";
 import { LessonPath, type LessonStage } from "@/components/lesson/LessonPath";
@@ -25,10 +23,15 @@ import { speak } from "@/lib/speech";
 import { buildDayTest, getPassScore } from "@/lib/day-test";
 import type { DayGuide, DayStudy, StudySentence, WarmUpSentence } from "@/lib/video-study";
 import { LessonNotes } from "@/components/LessonNotes";
-import { QuickAnswers } from "@/components/speak/QuickAnswers";
+import { QuickAnswers } from "@/components/speak/LazyQuickAnswers";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
 import type { QuickTopic } from "@/data/quick-answers";
 import type { LineNarration } from "@/lib/story-audio";
+
+// Loaded when that step is opened.
+const CoursePractice = dynamic(() => import("@/components/course/CoursePractice").then((mod) => mod.CoursePractice));
+const CourseTakeTurns = dynamic(() => import("@/components/course/CourseTakeTurns").then((mod) => mod.CourseTakeTurns));
+const DayTest = dynamic(() => import("@/components/course/DayTest").then((mod) => mod.DayTest));
 
 interface CourseDayViewProps {
   day: CourseDay;

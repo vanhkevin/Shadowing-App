@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import type { QuickTopic } from "@/data/quick-answers";
 import type { LineNarration } from "@/lib/story-audio";
-import { QuickAnswers } from "./QuickAnswers";
+import { QuickAnswers } from "./LazyQuickAnswers";
 
 interface QuickAnswersPickerProps {
   topics: { topic: QuickTopic; narration: LineNarration | null }[];

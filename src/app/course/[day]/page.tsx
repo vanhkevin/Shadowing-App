@@ -61,15 +61,13 @@ export default function CourseDayPage({ params }: PageProps<"/course/[day]">) {
 }
 
 async function DayContent({ dayNumber }: { dayNumber: number }) {
-  const collection = (await getSelectedCollection().catch(() => null)) ?? DEFAULT_COLLECTION;
-  const mode = await getCourseMode();
+  const [selected, mode] = await Promise.all([getSelectedCollection().catch(() => null), getCourseMode()]);
+  const collection = selected ?? DEFAULT_COLLECTION;
   const plan = await getCoursePlan(collection, mode);
   const { course } = plan;
   const day = getDay(plan, dayNumber);
   if (!day) notFound();
-  const counts = await getCollectionCounts();
   const courseId = getProgressId(plan, day.day);
-  const progress = await getCourseProgress(courseId).catch(() => null);
   const blocks = getDayBlocks(plan, day);
   const studySize = course.phraseCount ?? FULL_STUDY_SIZE;
   // The warm-up replays video days 1, 3 and 7 study days back, skipping review and free days.
@@ -80,19 +78,19 @@ async function DayContent({ dayNumber }: { dayNumber: number }) {
         .reverse()
         .slice(0, Math.max(...WARM_UP_DAYS_BACK))
     : [];
-  const [today, earlier] = await Promise.all([
+  const [today, earlier, quick, appNarration, progress, counts] = await Promise.all([
     isStudyDay ? getMainVideoStudy(blocks, studySize) : null,
     Promise.all(
       earlierDays.map(async (d, i) =>
         WARM_UP_DAYS_BACK.includes(i + 1) ? { day: d.day, study: (await getMainVideoStudy(getDayBlocks(plan, d), studySize)).study } : undefined,
       ),
     ),
-  ]);
-  const study = today?.study ?? null;
-  const [quick, appNarration] = await Promise.all([
     getQuickForVideo(blocks.find((b) => b.id === "listen-1")?.videoId),
     getLineNarration(APP_NARRATION_ID, getAppNarration()),
+    getCourseProgress(courseId).catch(() => null),
+    getCollectionCounts(),
   ]);
+  const study = today?.study ?? null;
   const warmUp = buildWarmUp(earlier);
   const week = weekOf(day.day);
 

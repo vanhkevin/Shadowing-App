@@ -9,7 +9,7 @@ import { CardDeck } from "@/components/lesson/CardDeck";
 import { ChoiceQuiz, type ChoiceQuestion } from "@/components/lesson/ChoiceQuiz";
 import { LessonPath, type LessonStage } from "@/components/lesson/LessonPath";
 import { LessonNotes } from "@/components/LessonNotes";
-import { QuickAnswers } from "@/components/speak/QuickAnswers";
+import { QuickAnswers } from "@/components/speak/LazyQuickAnswers";
 import { SongLyrics } from "@/components/songs/SongLyrics";
 import type { Song, SongStage } from "@/data/songs";
 import { useAuth } from "@/hooks/useAuth";

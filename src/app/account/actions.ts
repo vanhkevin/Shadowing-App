@@ -2,13 +2,13 @@
 
 import { isAdminEmail } from "@/lib/admin-emails";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getUserContext } from "@/lib/user-data";
+import { getVerifiedUserContext } from "@/lib/user-data";
 
 export type DeleteAccountResult = { ok: true } | { ok: false; error: string };
 
 // Required by the App Store and Google Play: users must be able to delete their account in the app.
 export async function deleteMyAccount(): Promise<DeleteAccountResult> {
-  const ctx = await getUserContext();
+  const ctx = await getVerifiedUserContext();
   if (!ctx) return { ok: false, error: "You're not signed in." };
   if (isAdminEmail(ctx.user.email)) return { ok: false, error: "Admin accounts can't be deleted here." };
   const admin = createAdminClient();
