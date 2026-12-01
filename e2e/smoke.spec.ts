@@ -286,6 +286,40 @@ test("a conversation with the AI goes on, shows mistakes, steps back and ends wi
   await expect(screen.getByText("Say these again")).toBeVisible();
 });
 
+test("the vocabulary path teaches a day's words, then checks them by ear and in writing", async ({ page }) => {
+  await openPage(page, "/words");
+  await page.getByRole("region", { name: "Today" }).getByRole("link", { name: "Start" }).click();
+  await expect(page).toHaveURL(/\/words\/day\/1$/);
+  const parts = page.getByRole("region", { name: "Lesson parts" });
+  await expect(parts.getByText("0/2")).toBeVisible();
+  await parts.getByRole("button", { name: /^Learn/ }).click();
+  const learn = page.getByRole("dialog", { name: "Learn" });
+  await expect(learn.getByRole("button", { name: "get up", exact: true })).toBeVisible();
+  for (let i = 0; i < 4; i++) await learn.getByRole("button", { name: "Next" }).click();
+  // Four words, then a check of them.
+  await expect(learn.getByText("What do you hear?")).toBeVisible();
+  await learn.locator("ul button").first().click();
+  await learn.getByRole("button", { name: "Check" }).click();
+  await expect(learn.getByText(/Correct!|Not quite/)).toBeVisible();
+  await learn.getByRole("button", { name: "Close" }).click();
+
+  await parts.getByRole("button", { name: /^Practise/ }).click();
+  const practise = page.getByRole("dialog", { name: "Practise" });
+  for (let i = 0; i < 12; i++) {
+    await practise.locator("ul button").first().click();
+    await practise.getByRole("button", { name: "Check" }).click();
+    await practise.getByRole("button", { name: "Continue" }).click();
+  }
+  await practise.getByRole("button", { name: "Show a hint" }).click();
+  await practise.getByLabel("Your answer").fill("xyz");
+  await practise.getByRole("button", { name: "Check" }).click();
+  await expect(practise.getByText("Not quite. You'll see it again.")).toBeVisible();
+
+  await openPage(page, "/words/test/1");
+  await page.getByRole("button", { name: "Start the test" }).click();
+  await expect(page.getByRole("dialog", { name: "Week 1 test" })).toBeVisible();
+});
+
 test("songs: a learner's own lyrics are kept on the device", async ({ page }) => {
   await openPage(page, "/songs/wrong-pill");
   const lyrics = page.getByRole("region", { name: "Lyrics" });
@@ -466,7 +500,7 @@ test("a grammar unit tells a story, shows the pattern in real videos and checks 
 
 test("a vocabulary topic is a path of parts that open on a focus screen", async ({ page }) => {
   await openPage(page, "/words");
-  await page.getByRole("link", { name: /At a café/ }).click();
+  await page.getByRole("link", { name: /^At a café 16 phrases/ }).click();
   await expect(page).toHaveURL(/\/words\/at-a-cafe$/);
   const parts = page.getByRole("region", { name: "Lesson parts" });
   for (const name of ["Learn", "Match the picture", "What would you say?", "Build the conversation", "Your turn"]) {

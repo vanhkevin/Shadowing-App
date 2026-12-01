@@ -25,6 +25,24 @@ export function getDayIn(timeZone: string, date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE }).format(date);
 }
 
+// The moment a calendar day begins in a time zone, moved by some days.
+export function getDayStart(timeZone: string, day: string, plusDays: number): Date {
+  const midnight = new Date(`${day}T00:00:00Z`);
+  midnight.setUTCDate(midnight.getUTCDate() + plusDays);
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+  }).formatToParts(midnight);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  const local = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+  return new Date(midnight.getTime() - (local - midnight.getTime()));
+}
+
 // The learner's local calendar day (YYYY-MM-DD).
 export async function getLocalToday(): Promise<string> {
   return getDayIn(await getTimeZone());

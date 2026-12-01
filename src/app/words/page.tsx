@@ -6,6 +6,9 @@ import { AppShell } from "@/components/AppShell";
 import { PageHeader, PageMain } from "@/components/Page";
 import { Icon } from "@/components/Icon";
 import { VOCAB_COURSE_ID, VOCAB_TOPICS, getPhrasePicture, getTopicChecks, type VocabTopic } from "@/data/vocabulary";
+import { CourseSkeleton } from "@/components/Skeleton";
+import { VocabPath } from "@/components/vocab/VocabPath";
+import { getVocabPathState } from "@/lib/vocab-path";
 import { getCourseProgress } from "@/lib/user-data";
 
 export const metadata: Metadata = { title: "Vocabulary · Shadowing English" };
@@ -22,14 +25,21 @@ export default function VocabularyPage() {
         <PageHeader
           title="Vocabulary"
           isTab
-          info={<p>Level A2 phrases, learned as whole chunks: see them in pictures, choose what to say in a situation, hear them in a conversation and say them yourself. About 15 minutes a topic.</p>}
+          info={<p>Twelve new words a day, about 15 minutes: meet them, choose and write them, then use them. Each word comes back after 1, 3, 7, 14 and 30 days, and the next day if you miss it. Every week ends with a test. The topics below are extra practice: conversations and speaking with the same phrases.</p>}
         />
+        <Suspense fallback={<CourseSkeleton />}>
+          <Path />
+        </Suspense>
         <Suspense fallback={<TopicList done={new Set()} />}>
           <TopicListWithProgress />
         </Suspense>
       </PageMain>
     </AppShell>
   );
+}
+
+async function Path() {
+  return <VocabPath state={await getVocabPathState().catch(() => null)} />;
 }
 
 async function TopicListWithProgress() {
@@ -39,8 +49,8 @@ async function TopicListWithProgress() {
 }
 
 function TopicList({ done }: { done: ReadonlySet<number> }) {
-  return SECTIONS.map((section, i) => (
-    <section key={section.kind} className={i === 0 ? "mt-2" : "mt-8"}>
+  return SECTIONS.map((section) => (
+    <section key={section.kind} className="mt-8">
       <h2 className="text-xl font-extrabold text-ink">{section.title}</h2>
       <p className="mt-1 text-sm text-muted">{section.hint}</p>
       <ul className="stagger mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">

@@ -6,10 +6,12 @@ import { z } from "zod";
 import { COLLECTION_IDS } from "@/data/collections";
 import { COLLECTION_COOKIE } from "@/lib/collection";
 import { COURSE_MODE_COOKIE } from "@/lib/course-mode";
-import { schedule } from "@/lib/srs";
+import { getPathDay, getPathWord } from "@/data/vocab-path";
+import { VOCAB_PATH_ID } from "@/data/vocab-path-id";
+import { VOCAB_STEPS, getNextVocabStep, schedule } from "@/lib/srs";
 import { WRITES_PER_MINUTE, checkRateLimits } from "@/lib/rate-limit";
 import { recordSignInEvent } from "@/lib/sign-in-log";
-import { getLocalToday, getTimeZone } from "@/lib/study-day";
+import { getDayStart, getLocalToday, getTimeZone } from "@/lib/study-day";
 import { getUserContext } from "@/lib/user-data";
 
 type UserContext = NonNullable<Awaited<ReturnType<typeof getUserContext>>>;
@@ -283,6 +285,80 @@ export async function savePhrasesToReview(input: z.input<typeof PhraseListSchema
   if (error) return { ok: false, error: "failed" };
   revalidatePath("/vocabulary");
   revalidatePath("/review");
+  return { ok: true };
+}
+
+const VocabDaySchema = z.object({ day: z.number().int().min(1).max(60) });
+
+// A day of the vocabulary path is learned and practised: its words are due again tomorrow.
+export async function finishVocabDay(input: z.input<typeof VocabDaySchema>): Promise<ActionResult> {
+  const parsed = VocabDaySchema.safeParse(input);
+  const day = parsed.success ? getPathDay(parsed.data.day) : undefined;
+  if (!day) return { ok: false, error: "invalid" };
+  const ctx = await getUserContext();
+  if (!ctx) return { ok: false, error: "signed-out" };
+  if (!(await isWriteAllowed(ctx.user.id))) return { ok: false, error: "rate-limited" };
+
+  const dueAt = getDayStart(await getTimeZone(), await getLocalToday(), VOCAB_STEPS[0]).toISOString();
+  const now = new Date().toISOString();
+  const rows = day.words.map((word) => ({
+    user_id: ctx.user.id,
+    word: word.key,
+    sentence: word.example,
+    video_id: null,
+    entry: {
+      word: word.key,
+      meanings: [{ partOfSpeech: "phrase", definition: word.meaning, example: word.example }],
+      phrases: [],
+      source: "free",
+      ...(word.picture ? { image: word.picture } : {}),
+    },
+    interval_days: VOCAB_STEPS[0],
+    reps: 1,
+    due_at: dueAt,
+    last_reviewed_at: now,
+  }));
+  // ignoreDuplicates keeps the review schedule of words the learner already saved.
+  const { error: wordsError } = await ctx.supabase.from("saved_words").upsert(rows, { onConflict: "user_id,word", ignoreDuplicates: true });
+  if (wordsError) return { ok: false, error: "failed" };
+  const { error } = await ctx.supabase
+    .from("course_progress")
+    .upsert(["learn", "practise"].map((blockId) => ({ user_id: ctx.user.id, course_id: VOCAB_PATH_ID, day: day.day, block_id: blockId })), { ignoreDuplicates: true });
+  if (error) return { ok: false, error: "failed" };
+
+  await recordStudyDay(ctx);
+  revalidatePath("/words");
+  revalidatePath("/vocabulary");
+  return { ok: true };
+}
+
+const VocabGradeSchema = z.object({ word: z.string().min(1).max(60), isRight: z.boolean() });
+
+// An answer in the vocabulary path's review. The page refreshes when the review closes, not after every answer.
+export async function gradeVocabWord(input: z.input<typeof VocabGradeSchema>): Promise<ActionResult> {
+  const parsed = VocabGradeSchema.safeParse(input);
+  if (!parsed.success || !getPathWord(parsed.data.word)) return { ok: false, error: "invalid" };
+  const ctx = await getUserContext();
+  if (!ctx) return { ok: false, error: "signed-out" };
+  if (!(await isWriteAllowed(ctx.user.id))) return { ok: false, error: "rate-limited" };
+
+  const { word, isRight } = parsed.data;
+  const { data, error: readError } = await ctx.supabase.from("saved_words").select("interval_days, reps, lapses").eq("word", word).maybeSingle();
+  if (readError || !data) return { ok: false, error: "failed" };
+  const row = data as { interval_days: number; reps: number; lapses: number };
+  const intervalDays = getNextVocabStep(row.interval_days, isRight);
+  const { error } = await ctx.supabase
+    .from("saved_words")
+    .update({
+      interval_days: intervalDays,
+      reps: isRight ? row.reps + 1 : 0,
+      lapses: isRight ? row.lapses : row.lapses + 1,
+      due_at: getDayStart(await getTimeZone(), await getLocalToday(), intervalDays).toISOString(),
+      last_reviewed_at: new Date().toISOString(),
+    })
+    .eq("word", word);
+  if (error) return { ok: false, error: "failed" };
+  await recordStudyDay(ctx);
   return { ok: true };
 }
 

@@ -53,6 +53,14 @@ export function schedule(state: ReviewState, grade: Grade, now: Date): Scheduled
   };
 }
 
+// The vocabulary path's words come back after these many days; a missed one starts again from the first.
+export const VOCAB_STEPS = [1, 3, 7, 14, 30, 60];
+
+export function getNextVocabStep(intervalDays: number, isRight: boolean): number {
+  if (!isRight) return VOCAB_STEPS[0];
+  return VOCAB_STEPS.find((days) => days > intervalDays) ?? VOCAB_STEPS[VOCAB_STEPS.length - 1];
+}
+
 export function formatDelay(from: Date, to: Date): string {
   const minutes = Math.round((to.getTime() - from.getTime()) / 60000);
   if (minutes < 60) return `${minutes}m`;

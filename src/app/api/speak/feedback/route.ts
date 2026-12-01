@@ -1,5 +1,6 @@
 import { QUICK_TOPICS } from "@/data/quick-answers";
 import { SONGS } from "@/data/songs";
+import { PATH_USE_QUESTIONS } from "@/data/vocab-path";
 import { getSayUrl, isSignedText } from "@/lib/natural-voice";
 import { SPEAK_FEEDBACK_PER_DAY, SPEAK_FEEDBACK_PER_MINUTE, checkRateLimits, getRateLimitSubject } from "@/lib/rate-limit";
 import { isSpeakingCoachConfigured, reviewAnswer, transcribeAnswer } from "@/lib/speaking-coach";
@@ -11,6 +12,7 @@ const MAX_AUDIO_BYTES = 2_500_000;
 const MAX_TEXT_LENGTH = 1500;
 const QUESTIONS = new Set([
   ...QUICK_TOPICS.flatMap((topic) => topic.questions.map((item) => item.question)),
+  ...PATH_USE_QUESTIONS,
   ...SONGS.flatMap((song) => song.talk.map((item) => item.question)),
 ]);
 
