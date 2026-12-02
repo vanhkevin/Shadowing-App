@@ -9,23 +9,16 @@ import type { QuickTopic } from "@/data/quick-answers";
 import { quickSaves } from "@/lib/quick-history";
 import { loadHistoryCounts, type HistoryCounts } from "@/lib/talk-history";
 
-export type SpeakTab = "ai" | "about";
-
 interface SpeakModesProps {
-  tab: SpeakTab;
   // Talk about it: quick questions, or a chat with Emma on the topic.
   topics: { topic: QuickTopic; chatSlug: string }[];
   // Talk with AI: situations to play.
   scenes: SceneCard[];
 }
 
-const TABS: { tab: SpeakTab; href: string; icon: IconName; label: string }[] = [
-  { tab: "ai", href: "/speak", icon: "chat", label: "Talk with AI" },
-  { tab: "about", href: "/speak/topics", icon: "mic", label: "Talk about it" },
-];
-
-// The two ways to practise: a situation played with the AI, or a topic to talk about. Each one opens on its own page.
-export function SpeakModes({ tab, topics, scenes }: SpeakModesProps) {
+// The two ways to practise, one after the other: a situation played with the AI, or a topic to talk about. Each one
+// opens on its own page.
+export function SpeakModes({ topics, scenes }: SpeakModesProps) {
   // null when history isn't kept: signed out, or out of reach.
   const [counts, setCounts] = useState<HistoryCounts | null>(null);
 
@@ -63,27 +56,21 @@ export function SpeakModes({ tab, topics, scenes }: SpeakModesProps) {
 
   return (
     <>
-      <nav aria-label="Ways to practise" className="sticky top-14 z-20 mt-1 grid max-w-md grid-cols-2 rounded-full bg-line/70 p-1 backdrop-blur-xl md:static md:mt-5">
-        {TABS.map((item) => (
-          <Link
-            key={item.tab}
-            href={item.href}
-            replace
-            scroll={false}
-            aria-current={tab === item.tab ? "page" : undefined}
-            className={`flex min-h-11 items-center justify-center gap-2 rounded-full px-3 font-semibold transition-colors ${
-              tab === item.tab ? "bg-surface text-ink shadow-sm dark:bg-ink/15" : "text-muted"
-            }`}
-          >
-            <Icon name={item.icon} className="size-5 shrink-0" />
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      {tab === "about" ? (
-        <>
-          <p className="mt-3 text-sm text-muted">Pick a topic. Answer quick questions about it, or chat with Emma.</p>
-          <ul className="stagger mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+      <section aria-labelledby="situations" className="mt-4">
+        <h2 id="situations" className="text-lg font-extrabold text-ink">
+          Situations
+        </h2>
+        <p className="text-sm text-muted">Emma, an AI, plays the other person. Speak or type.</p>
+        <ul className="stagger mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
+          {scenes.map((item) => card(item.slug, `/speak/talk/${item.slug}`, getSpeakIcon(item.slug), item.title, null, counts?.talks[item.slug] ?? 0))}
+        </ul>
+      </section>
+      <section id="topics" aria-labelledby="topics-title" className="mt-8 scroll-mt-20">
+        <h2 id="topics-title" className="text-lg font-extrabold text-ink">
+          Topics
+        </h2>
+        <p className="text-sm text-muted">Answer quick questions about yourself, or chat with Emma about it.</p>
+        <ul className="stagger mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
             {topics.map(({ topic, chatSlug }) =>
               card(
                 topic.slug,
@@ -94,16 +81,8 @@ export function SpeakModes({ tab, topics, scenes }: SpeakModesProps) {
                 (counts?.quick[topic.slug] ?? 0) + (counts?.talks[chatSlug] ?? 0),
               ),
             )}
-          </ul>
-        </>
-      ) : (
-        <>
-          <p className="mt-3 text-sm text-muted">Real situations. Emma plays the other person; you speak or type.</p>
-          <ul className="stagger mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-            {scenes.map((item) => card(item.slug, `/speak/talk/${item.slug}`, getSpeakIcon(item.slug), item.title, null, counts?.talks[item.slug] ?? 0))}
-          </ul>
-        </>
-      )}
+        </ul>
+      </section>
     </>
   );
 }

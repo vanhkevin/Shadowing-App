@@ -22,7 +22,7 @@ export default async function TopicPage({ params }: PageProps<"/speak/topics/[sl
   if (!topic || !chat) notFound();
   const narration = await getLineNarration(getQuickNarrationId(topic), getQuickNarration(topic));
   return (
-    <SpeakIndex tab="about">
+    <SpeakIndex>
       <TopicScreen topic={topic} narration={narration} chat={toSceneCard(chat)} />
     </SpeakIndex>
   );

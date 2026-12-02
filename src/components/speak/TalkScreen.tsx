@@ -40,5 +40,5 @@ export function TopicScreen({ topic, narration, chat }: TopicScreenProps) {
   const leave = useLeave();
   const visit = useVisit();
   if (visit === 0) return null;
-  return <TopicPractice key={`${topic.slug}-${visit}`} topic={topic} narration={narration} chat={chat} onClose={() => leave("/speak/topics")} />;
+  return <TopicPractice key={`${topic.slug}-${visit}`} topic={topic} narration={narration} chat={chat} onClose={() => leave("/speak")} />;
 }

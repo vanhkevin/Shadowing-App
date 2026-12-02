@@ -20,7 +20,7 @@ export default async function TalkPage({ params }: PageProps<"/speak/talk/[scene
   const scene = getScene((await params).scene);
   if (!scene) notFound();
   return (
-    <SpeakIndex tab="ai">
+    <SpeakIndex>
       <TalkScreen scene={toSceneCard(scene)} />
     </SpeakIndex>
   );

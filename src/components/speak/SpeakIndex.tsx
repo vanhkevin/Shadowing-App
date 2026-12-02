@@ -2,20 +2,19 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, PageMain } from "@/components/Page";
 import type { SceneCard } from "@/components/speak/AiTalk";
-import { SpeakModes, type SpeakTab } from "@/components/speak/SpeakModes";
+import { SpeakModes } from "@/components/speak/SpeakModes";
 import { QUICK_TOPICS } from "@/data/quick-answers";
 import { TALK_SCENES, getChatSlug, type TalkScene } from "@/data/talk-scenes";
 
 export const toSceneCard = ({ slug, title, intro }: TalkScene): SceneCard => ({ slug, title, intro });
 
 interface SpeakIndexProps {
-  tab: SpeakTab;
   // A situation or topic open on top of the list, on its own page.
   children?: ReactNode;
 }
 
-// The Speaking page, with one of its tabs. Pages that open something keep it behind, as it was.
-export function SpeakIndex({ tab, children }: SpeakIndexProps) {
+// The Speaking page: situations, then topics. Pages that open something keep it behind, as it was.
+export function SpeakIndex({ children }: SpeakIndexProps) {
   return (
     <AppShell active="/speak">
       <PageMain width="lg">
@@ -30,7 +29,6 @@ export function SpeakIndex({ tab, children }: SpeakIndexProps) {
           }
         />
         <SpeakModes
-          tab={tab}
           topics={QUICK_TOPICS.map((topic) => ({ topic, chatSlug: getChatSlug(topic.slug) }))}
           scenes={TALK_SCENES.map(toSceneCard)}
         />

@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { SpeakIndex } from "@/components/speak/SpeakIndex";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Talk about it · Shadowing English" };
-
+// Topics used to be a tab of their own; they are on the Speaking page now.
 export default function SpeakTopicsPage() {
-  return <SpeakIndex tab="about" />;
+  redirect("/speak#topics");
 }
