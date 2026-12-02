@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusScreen, FocusSummary } from "@/components/lesson/FocusScreen";
 import { RecordingPlayer } from "@/components/RecordingPlayer";
@@ -11,6 +11,7 @@ import ANSWER_STRESS from "@/data/quick-answers-stress.json";
 import { useAnswerFeedback, type Answer } from "@/hooks/useAnswerFeedback";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
 import { useRecorder } from "@/hooks/useRecorder";
+import { saveQuickSession, toQuickBody, type QuickEntry, type SavedQuickSession } from "@/lib/quick-history";
 import type { StressedSentence } from "@/lib/stress";
 import type { LineNarration } from "@/lib/story-audio";
 
@@ -19,6 +20,10 @@ interface QuickAnswersProps {
   narration: LineNarration | null;
   onClose: () => void;
   onDone?: () => void;
+  // Saved after every question, to continue or look back at later (the Speaking page, when signed in).
+  isKept?: boolean;
+  // A session left in the middle, to go on with.
+  resume?: SavedQuickSession | null;
 }
 
 const ANSWER_SECONDS = 60;
@@ -43,6 +48,7 @@ interface Progress {
   position: number;
   answered: number;
   stuck: number[];
+  entries: QuickEntry[];
 }
 
 const stuckKey = (topic: QuickTopic) => `quick-stuck:${topic.slug}`;
@@ -75,13 +81,18 @@ function pickSession(topic: QuickTopic): number[] {
 
 // Speaking reflex: a question is asked out loud, the learner answers at once while it records, then hears a model
 // answer and says it. Questions they got stuck on come back at the end and first next time.
-export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswersProps) {
-  const [queue, setQueue] = useState(() => pickSession(topic));
-  const [position, setPosition] = useState(0);
+export function QuickAnswers({ topic, narration, onClose, onDone, isKept = false, resume = null }: QuickAnswersProps) {
+  const [sessionId, setSessionId] = useState(() => resume?.id ?? crypto.randomUUID());
+  const [queue, setQueue] = useState(() => resume?.queue ?? pickSession(topic));
+  const [position, setPosition] = useState(resume?.position ?? 0);
   const [phase, setPhase] = useState<Phase>("ready");
   const [isQuestionShown, setIsQuestionShown] = useState(false);
-  const [answered, setAnswered] = useState(0);
-  const [stuck, setStuck] = useState<number[]>([]);
+  const [answered, setAnswered] = useState(resume?.answered ?? 0);
+  const [stuck, setStuck] = useState<number[]>(resume?.stuck ?? []);
+  // Each question gone through, with the answer and its feedback.
+  const [entries, setEntries] = useState<QuickEntry[]>(resume?.entries ?? []);
+  const [hasSaveFailed, setHasSaveFailed] = useState(false);
+  const savedRef = useRef<string | null>(null);
   // Where things stood before the last "I answered" / "I got stuck", to go back to while that answer is still here.
   // Whether answers are typed instead of said, remembered on this device.
   const [isTyping, setIsTyping] = useState(readIsTyping);
@@ -100,6 +111,15 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
   // What was typed, the written-down answer from the server, else what the browser heard while recording.
   const said = typed ? typed.text : check?.transcript || transcript;
   const modelStress = item ? MODEL_STRESS[item.answer] : undefined;
+
+  useEffect(() => {
+    if (!isKept || entries.length === 0) return;
+    const body = toQuickBody({ id: sessionId, topic: topic.slug, state: { queue, position, answered, stuck }, entries, isDone: position >= queue.length });
+    if (body === savedRef.current) return;
+    savedRef.current = body;
+    const save = async () => setHasSaveFailed(!(await saveQuickSession(body)));
+    void save();
+  }, [isKept, sessionId, topic.slug, queue, position, answered, stuck, entries]);
 
   const finishAnswer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -146,7 +166,8 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
 
   const next = (wasAnswered: boolean) => {
     stopPlaying();
-    setPrevious({ queue, position, answered, stuck });
+    setPrevious({ queue, position, answered, stuck, entries });
+    setEntries([...entries, { index, question: item.question, said: said ?? "", isTyped: typed !== null, isStuck: !wasAnswered, feedback: check?.feedback ?? null }]);
     const nextStuck = wasAnswered ? stuck : [...new Set([...stuck, index])];
     if (wasAnswered) setAnswered(answered + 1);
     else setStuck(nextStuck);
@@ -168,16 +189,19 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
     setPosition(previous.position);
     setAnswered(previous.answered);
     setStuck(previous.stuck);
+    setEntries(previous.entries);
     setPrevious(null);
     setPhase("review");
   };
 
   const restart = () => {
     setPrevious(null);
+    setSessionId(crypto.randomUUID());
     setQueue(pickSession(topic));
     setPosition(0);
     setAnswered(0);
     setStuck([]);
+    setEntries([]);
     setPhase("ready");
   };
 
@@ -256,6 +280,7 @@ export function QuickAnswers({ topic, narration, onClose, onDone }: QuickAnswers
           </p>
           {phase === "ready" && (
             <>
+              {hasSaveFailed && <p className="mb-4 text-sm text-muted">This session couldn&apos;t be saved. It is tried again after your next answer.</p>}
               <div role="group" aria-label="How you answer" className="mt-4 grid grid-cols-2 gap-2">
                 {[false, true].map((value) => (
                   <button

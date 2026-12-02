@@ -183,8 +183,12 @@ test("the warm-up brings back sentences from days further back", async ({ page }
 
 test("quick answers ask a question out loud and time the answer", async ({ page }) => {
   await openPage(page, "/speak");
-  await expect(page.getByRole("button", { name: /questions · 5 min/ })).toHaveCount(12);
+  // Situations with the AI come first.
+  await expect(page.getByRole("button", { name: "Ordering coffee" })).toBeVisible();
+  await page.getByRole("button", { name: "Talk about it" }).click();
+  await expect(page.getByRole("button", { name: /Questions · chat$/ })).toHaveCount(12);
   await page.getByRole("button", { name: /^Travel/ }).click();
+  await page.getByRole("dialog", { name: "Travel" }).getByRole("button", { name: /^Quick questions/ }).click();
   const screen = page.getByRole("dialog", { name: "Quick answers" });
   await expect(screen.getByText("Travel · 1 of 8")).toBeVisible();
   await screen.getByRole("button", { name: "Ask me" }).click();
@@ -219,7 +223,9 @@ test("quick answers can be typed instead of said", async ({ page }) => {
     }),
   );
   await openPage(page, "/speak");
+  await page.getByRole("button", { name: "Talk about it" }).click();
   await page.getByRole("button", { name: /^Family/ }).click();
+  await page.getByRole("dialog", { name: "Family & Friends" }).getByRole("button", { name: /^Quick questions/ }).click();
   const screen = page.getByRole("dialog", { name: "Quick answers" });
   await screen.getByRole("button", { name: "Type", exact: true }).click();
   await screen.getByRole("button", { name: "Ask me" }).click();
@@ -375,6 +381,96 @@ test("a conversation is kept, continued where it stopped and looked back at", as
   await screen.getByRole("button", { name: "Back", exact: true }).click();
   await screen.getByRole("button", { name: "Start talking" }).click();
   await expect(screen.getByText("I want coffee", { exact: true })).toHaveCount(0);
+});
+
+test("quick questions are kept, continued and looked back at, and a topic opens a chat", async ({ page, request }) => {
+  await page.route("**/api/speak/feedback", (route) =>
+    route.fulfill({
+      json: {
+        transcript: "I has a brother",
+        feedback: {
+          meaning: "You wanted to say that you have a brother.",
+          answersQuestion: true,
+          fixed: "I have a brother",
+          corrected: "I have a brother.",
+          mistakes: [{ kind: "grammar", said: "has", better: "have", why: "Use have with I." }],
+          stress: ["I have a brother."],
+          sayUrl: null,
+        },
+      },
+    }),
+  );
+  interface Body {
+    id: string;
+    state: { queue: number[]; position: number; answered: number; stuck: number[] };
+    entries: { index: number; question: string; said: string; isTyped: boolean; isStuck: boolean; feedback: object | null }[];
+    isDone: boolean;
+  }
+  const kept: Body[] = [];
+  let lastBody = "";
+  await page.route("**/api/speak/quick-sessions*", async (route) => {
+    if (route.request().method() === "POST") {
+      lastBody = route.request().postData() ?? "";
+      const body = JSON.parse(lastBody) as Body;
+      const at = kept.findIndex((item) => item.id === body.id);
+      if (at < 0) kept.unshift(body);
+      else kept[at] = body;
+      return route.fulfill({ json: { ok: true } });
+    }
+    const id = new URL(route.request().url()).searchParams.get("id");
+    if (!id) {
+      const sessions = kept.map((item) => ({ id: item.id, answered: item.state.answered, stuck: item.state.stuck.length, isDone: item.isDone, createdAt: "2026-12-01T10:00:00Z" }));
+      return route.fulfill({ json: { sessions } });
+    }
+    const session = kept.find((item) => item.id === id);
+    if (!session) return route.fulfill({ status: 404, json: {} });
+    const entries = session.entries.map((entry) => ({ ...entry, feedback: entry.feedback && { ...entry.feedback, stress: ["I have a brother."] } }));
+    return route.fulfill({ json: { session: { id, ...session.state, entries, isDone: session.isDone, canContinue: !session.isDone } } });
+  });
+  await page.route("**/api/speak/talks*", (route) => route.fulfill({ json: { talks: [] } }));
+
+  await openPage(page, "/speak");
+  await page.getByRole("button", { name: "Talk about it" }).click();
+  await page.getByRole("button", { name: /^Family/ }).click();
+  const menu = page.getByRole("dialog", { name: "Family & Friends" });
+  await expect(menu.getByText("Past quick questions")).toHaveCount(0);
+  await menu.getByRole("button", { name: /^Quick questions/ }).click();
+  const screen = page.getByRole("dialog", { name: "Quick answers" });
+  await screen.getByRole("button", { name: "Type", exact: true }).click();
+  await screen.getByRole("button", { name: "Ask me" }).click();
+  const typeNow = screen.getByRole("button", { name: "Type my answer now" });
+  const box = screen.getByLabel("Your answer");
+  await expect(typeNow.or(box)).toBeVisible();
+  if (await typeNow.isVisible()) await typeNow.click();
+  await box.fill("I has a brother");
+  await screen.getByRole("button", { name: "Check my answer" }).click();
+  await expect(screen.getByText("Use have with I.")).toBeVisible();
+  await screen.getByRole("button", { name: "I answered" }).click();
+  await expect.poll(() => kept[0]?.entries.length ?? 0).toBe(1);
+  await screen.getByRole("button", { name: "Close" }).click();
+
+  // What the browser sends is what the server takes: it only misses a signed-in learner.
+  expect((await request.post("/api/speak/quick-sessions", { data: lastBody, headers: { "Content-Type": "application/json" } })).status()).toBe(401);
+
+  await expect(menu.getByText("Not finished")).toBeVisible();
+  await menu.getByRole("button", { name: "Continue the quick questions" }).click();
+  await expect(screen.getByText(/^Family & Friends · 2 of 8$/)).toBeVisible();
+  await screen.getByRole("button", { name: "Close" }).click();
+
+  await menu.getByRole("button", { name: /1 answered/ }).click();
+  const past = page.getByRole("dialog", { name: "Family & Friends" });
+  await expect(past.getByText("I has a brother")).toBeVisible();
+  await past.getByRole("button", { name: "1 mistake · see the correction" }).click();
+  await expect(past.getByText("Use have with I.")).toBeVisible();
+  await expect(past.getByText("A model answer:")).toBeVisible();
+  await past.getByRole("button", { name: "Back", exact: true }).click();
+
+  await menu.getByRole("button", { name: /^Chat with Emma/ }).click();
+  const chat = page.getByRole("dialog", { name: "Talk with Emma" });
+  await expect(chat.getByText("Family & Friends")).toBeVisible();
+  await expect(chat.getByRole("button", { name: "Start talking" })).toBeVisible();
+  await chat.getByRole("button", { name: "Close" }).click();
+  await expect(menu.getByRole("button", { name: /^Chat with Emma/ })).toBeVisible();
 });
 
 test("the vocabulary path teaches a day's words, then checks them by ear and in writing", async ({ page }) => {

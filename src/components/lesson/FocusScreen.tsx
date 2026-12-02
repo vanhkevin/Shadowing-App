@@ -6,8 +6,8 @@ import { Icon } from "@/components/Icon";
 
 interface FocusScreenProps {
   title: string;
-  // 0 to 1.
-  progress: number;
+  // 0 to 1; without it there is no progress bar.
+  progress?: number;
   onClose: () => void;
   children: ReactNode;
   // Stays at the bottom: the button that moves the lesson on, or the answer's feedback.
@@ -38,6 +38,9 @@ export function FocusScreen({ title, progress, onClose, children, footer }: Focu
         <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-surface hover:text-ink">
           <Icon name="close" className="size-6" />
         </button>
+        {progress === undefined ? (
+          <p className="min-w-0 flex-1 truncate font-extrabold text-ink">{title}</p>
+        ) : (
         <div
           role="progressbar"
           aria-label={`${title} progress`}
@@ -48,6 +51,7 @@ export function FocusScreen({ title, progress, onClose, children, footer }: Focu
         >
           <div className="h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${Math.min(1, Math.max(0, progress)) * 100}%` }} />
         </div>
+        )}
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-2xl px-4 pb-6 pt-2">{children}</div>

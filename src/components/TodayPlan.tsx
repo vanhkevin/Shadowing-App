@@ -35,7 +35,7 @@ export async function TodayPlan({ collection, mode }: { collection: CollectionId
   const newWords = vocab?.isDoneToday || vocab?.nextDay === null ? null : `${WORDS_PER_DAY} new words`;
   const vocabDetail = [newWords, vocabDue > 0 && `${vocabDue} to review`].filter(Boolean).join(" · ") || "Done for today";
   const tasks: Task[] = [
-    { href: "/speak", icon: "mic", title: "Speaking", detail: "Quick answers, or talk with AI" },
+    { href: "/speak", icon: "mic", title: "Speaking", detail: "Talk with AI, or talk about a topic" },
     { href: "/words", icon: "cards", title: vocab?.nextDay ? `Vocabulary · day ${vocab.nextDay}` : "Vocabulary", detail: vocabDetail },
     ...(otherDue > 0 ? [{ href: "/review", icon: "repeat" as const, title: "Review", detail: `${otherDue} saved ${otherDue === 1 ? "word" : "words"} due` }] : []),
   ];

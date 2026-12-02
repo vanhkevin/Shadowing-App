@@ -104,18 +104,18 @@ const ROLE_PLAYS: TalkScene[] = [
   },
 ];
 
+export const getChatSlug = (topicSlug: string) => `chat-${topicSlug}`;
+
 const CHATS: TalkScene[] = QUICK_TOPICS.map(({ slug, topic, questions }) => ({
-  slug: `chat-${slug}`,
+  slug: getChatSlug(slug),
   title: topic,
   intro: "Emma asks you something, listens to your answer and asks about it. You can ask her things too.",
   brief: `You are chatting with the learner, as a friend, about this topic: ${topic}. You are from Boston, teach music, and like hiking and cooking; share a little of that sometimes.`,
   openings: questions.map((item) => item.question),
 }));
 
-export const TALK_GROUPS = [
-  { title: "Role plays", scenes: ROLE_PLAYS },
-  { title: "Everyday chats", scenes: CHATS },
-];
+// Talk with AI lists the role plays; a chat is opened from its topic in Talk about it.
+export const TALK_SCENES = ROLE_PLAYS;
 
 export function getTalkScene(slug: string): TalkScene | undefined {
   return [...ROLE_PLAYS, ...CHATS].find((scene) => scene.slug === slug);
