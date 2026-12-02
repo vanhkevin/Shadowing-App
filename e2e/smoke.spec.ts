@@ -184,10 +184,10 @@ test("the warm-up brings back sentences from days further back", async ({ page }
 test("quick answers ask a question out loud and time the answer", async ({ page }) => {
   await openPage(page, "/speak");
   // Situations with the AI come first.
-  await expect(page.getByRole("button", { name: "Ordering coffee" })).toBeVisible();
-  await page.getByRole("button", { name: "Talk about it" }).click();
-  await expect(page.getByRole("button", { name: /Questions · chat$/ })).toHaveCount(12);
-  await page.getByRole("button", { name: /^Travel/ }).click();
+  await expect(page.getByRole("link", { name: "Ordering coffee" })).toBeVisible();
+  await page.getByRole("link", { name: "Talk about it" }).click();
+  await expect(page.getByRole("link", { name: /Questions · chat$/ })).toHaveCount(12);
+  await page.getByRole("link", { name: /^Travel/ }).click();
   await page.getByRole("dialog", { name: "Travel" }).getByRole("button", { name: /^Quick questions/ }).click();
   const screen = page.getByRole("dialog", { name: "Quick answers" });
   await expect(screen.getByText("Travel · 1 of 8")).toBeVisible();
@@ -223,8 +223,8 @@ test("quick answers can be typed instead of said", async ({ page }) => {
     }),
   );
   await openPage(page, "/speak");
-  await page.getByRole("button", { name: "Talk about it" }).click();
-  await page.getByRole("button", { name: /^Family/ }).click();
+  await page.getByRole("link", { name: "Talk about it" }).click();
+  await page.getByRole("link", { name: /^Family/ }).click();
   await page.getByRole("dialog", { name: "Family & Friends" }).getByRole("button", { name: /^Quick questions/ }).click();
   const screen = page.getByRole("dialog", { name: "Quick answers" });
   await screen.getByRole("button", { name: "Type", exact: true }).click();
@@ -269,8 +269,8 @@ test("a conversation with the AI goes on, shows mistakes, steps back and ends wi
     }),
   );
   await openPage(page, "/speak");
-  await page.getByRole("button", { name: "Talk with AI" }).click();
-  await page.getByRole("button", { name: "Ordering coffee" }).click();
+  await page.getByRole("link", { name: "Talk with AI" }).click();
+  await page.getByRole("link", { name: "Ordering coffee" }).click();
   const screen = page.getByRole("dialog", { name: "Talk with Emma" });
   await screen.getByRole("button", { name: "Type", exact: true }).click();
   await screen.getByRole("button", { name: "Start talking" }).click();
@@ -343,8 +343,8 @@ test("a conversation is kept, continued where it stopped and looked back at", as
   await page.route("**/api/speak/feedback", (route) => route.fulfill({ json: { transcript: "I want coffee", feedback } }));
 
   await openPage(page, "/speak");
-  await page.getByRole("button", { name: "Talk with AI" }).click();
-  await page.getByRole("button", { name: "Ordering coffee" }).click();
+  await page.getByRole("link", { name: "Talk with AI" }).click();
+  await page.getByRole("link", { name: "Ordering coffee" }).click();
   const screen = page.getByRole("dialog", { name: "Talk with Emma" });
   await screen.getByRole("button", { name: "Type", exact: true }).click();
   await expect(screen.getByText("Past conversations")).toHaveCount(0);
@@ -358,7 +358,7 @@ test("a conversation is kept, continued where it stopped and looked back at", as
   // What the browser sends is what the server takes: it only misses a signed-in learner.
   expect((await request.post("/api/speak/talks", { data: lastBody, headers: { "Content-Type": "application/json" } })).status()).toBe(401);
 
-  await page.getByRole("button", { name: "Ordering coffee" }).click();
+  await page.getByRole("link", { name: "Ordering coffee" }).click();
   await expect(screen.getByText("Not finished")).toBeVisible();
   await screen.getByRole("button", { name: "Continue · 1 of 8 answers" }).click();
   await expect(screen.getByText("I want coffee", { exact: true })).toBeVisible();
@@ -372,7 +372,7 @@ test("a conversation is kept, continued where it stopped and looked back at", as
   await expect.poll(() => kept[0].isDone).toBe(true);
   await screen.getByRole("button", { name: "Back", exact: true }).click();
 
-  await page.getByRole("button", { name: "Ordering coffee" }).click();
+  await page.getByRole("link", { name: "Ordering coffee" }).click();
   await expect(screen.getByRole("button", { name: "Start talking" })).toBeVisible();
   await screen.getByRole("button", { name: /2 answers/ }).click();
   await screen.getByRole("button", { name: "1 mistake · see the correction" }).first().click();
@@ -430,8 +430,8 @@ test("quick questions are kept, continued and looked back at, and a topic opens 
   await page.route("**/api/speak/talks*", (route) => route.fulfill({ json: { talks: [] } }));
 
   await openPage(page, "/speak");
-  await page.getByRole("button", { name: "Talk about it" }).click();
-  await page.getByRole("button", { name: /^Family/ }).click();
+  await page.getByRole("link", { name: "Talk about it" }).click();
+  await page.getByRole("link", { name: /^Family/ }).click();
   const menu = page.getByRole("dialog", { name: "Family & Friends" });
   await expect(menu.getByText("Past quick questions")).toHaveCount(0);
   await menu.getByRole("button", { name: /^Quick questions/ }).click();
@@ -473,6 +473,50 @@ test("quick questions are kept, continued and looked back at, and a topic opens 
   await expect(menu.getByRole("button", { name: /^Chat with Emma/ })).toBeVisible();
 });
 
+test("speaking situations and topics have their own pages, and the back button steps out of them", async ({ page }) => {
+  await page.route("**/api/speak/**", (route) => route.fulfill({ status: 401, json: { error: "Sign in" } }));
+  await openPage(page, "/speak");
+  await page.getByRole("link", { name: "Ordering coffee" }).click();
+  await expect(page).toHaveURL(/\/speak\/talk\/cafe$/);
+  await expect(page.getByRole("dialog", { name: "Talk with Emma" })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/speak$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Talk about it" }).click();
+  await expect(page).toHaveURL(/\/speak\/topics$/);
+  await page.getByRole("link", { name: /^Travel/ }).click();
+  const menu = page.getByRole("dialog", { name: "Travel" });
+  await menu.getByRole("button", { name: /^Quick questions/ }).click();
+  await expect(page).toHaveURL(/\/speak\/topics\/travel\?step=quick$/);
+  await expect(page.getByRole("dialog", { name: "Quick answers" })).toBeVisible();
+  await page.goBack();
+  await menu.getByRole("button", { name: /^Chat with Emma/ }).click();
+  await expect(page).toHaveURL(/\?step=chat$/);
+  await page.getByRole("dialog", { name: "Talk with Emma" }).getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL(/\/speak\/topics\/travel$/);
+  await menu.getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL(/\/speak\/topics$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // Opened straight from a link, closing stays in the app.
+  await openPage(page, "/speak/topics/travel?step=quick");
+  await page.getByRole("dialog", { name: "Quick answers" }).getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL(/\/speak\/topics\/travel$/);
+  await page.getByRole("dialog", { name: "Travel" }).getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL(/\/speak\/topics$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a lesson step opened from a link closes back to its lesson", async ({ page }) => {
+  await openPage(page, "/words/day/1?step=learn");
+  const learn = page.getByRole("dialog", { name: "Learn" });
+  await expect(learn).toBeVisible();
+  await learn.getByRole("button", { name: "Close" }).click();
+  await expect(learn).toHaveCount(0);
+  await expect(page).toHaveURL(/\/words\/day\/1$/);
+});
+
 test("the vocabulary path teaches a day's words, then checks them by ear and in writing", async ({ page }) => {
   await openPage(page, "/words");
   await page.getByRole("region", { name: "Today" }).getByRole("link", { name: "Start" }).click();
@@ -488,7 +532,11 @@ test("the vocabulary path teaches a day's words, then checks them by ear and in 
   await learn.locator("ul button").first().click();
   await learn.getByRole("button", { name: "Check" }).click();
   await expect(learn.getByText(/Correct!|Not quite/)).toBeVisible();
-  await learn.getByRole("button", { name: "Close" }).click();
+  // The step is in the URL: the back button closes it and stays on the day.
+  await expect(page).toHaveURL(/\/words\/day\/1\?step=learn$/);
+  await page.goBack();
+  await expect(learn).toHaveCount(0);
+  await expect(page).toHaveURL(/\/words\/day\/1$/);
 
   await parts.getByRole("button", { name: /^Practise/ }).click();
   const practise = page.getByRole("dialog", { name: "Practise" });

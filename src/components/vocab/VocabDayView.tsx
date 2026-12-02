@@ -11,6 +11,7 @@ import type { PathDay } from "@/data/vocab-path";
 import { VOCAB_PATH_ID, getUseQuestion } from "@/data/vocab-path-id";
 import { useAuth } from "@/hooks/useAuth";
 import { useClipVoice } from "@/hooks/useClipVoice";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import { buildLearn, buildPractise } from "@/lib/vocab-drill";
 import type { WordClip } from "@/lib/vocab-path";
 
@@ -22,7 +23,9 @@ interface VocabDayViewProps {
   initialDone: string[];
 }
 
-type StageId = "review" | "learn" | "practise" | "use";
+const STAGE_IDS = ["review", "learn", "practise", "use"] as const;
+type StageId = (typeof STAGE_IDS)[number];
+const isStageId = (value: string): value is StageId => (STAGE_IDS as readonly string[]).includes(value);
 
 const USE_COUNT = 3;
 
@@ -34,7 +37,9 @@ export function VocabDayView({ day, clips, due, isSignedIn, initialDone }: Vocab
   // Kept as it was when the page opened, while answers change what is due.
   const [review] = useState(due);
   const [done, setDone] = useState(() => new Set<string>(initialDone));
-  const [open, setOpen] = useState<StageId | null>(null);
+  // The part on screen, in the URL (?step=learn), so the back button closes it.
+  const step = useUrlParam("step", isStageId);
+  const open = step.value;
   const [hasFailed, setHasFailed] = useState(false);
   const useWords = day.words.filter((word) => !word.isHeard).slice(0, USE_COUNT);
 
@@ -50,7 +55,7 @@ export function VocabDayView({ day, clips, due, isSignedIn, initialDone }: Vocab
 
   const close = () => {
     voice.stop();
-    setOpen(null);
+    step.close();
     router.refresh();
   };
 
@@ -63,7 +68,7 @@ export function VocabDayView({ day, clips, due, isSignedIn, initialDone }: Vocab
 
   return (
     <div className="space-y-5">
-      <LessonPath stages={stages} onOpen={(id) => setOpen(id as StageId)} />
+      <LessonPath stages={stages} onOpen={(id) => isStageId(id) && step.open(id)} />
       {done.has("practise") && (
         <p className="rounded-2xl bg-brand-soft px-4 py-3 font-semibold text-ink">
           {isSignedIn ? "Day done! These words come back tomorrow, then after 3, 7, 14 and 30 days." : "Day done! Sign in, and these words come back for review."}

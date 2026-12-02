@@ -16,6 +16,7 @@ import { GRAMMAR_COURSE_ID, getStoryPicture, type GrammarUnit } from "@/data/gra
 import { shuffle, type TestQuestion } from "@/lib/day-test";
 import type { GrammarExample } from "@/lib/grammar-examples";
 import { speak } from "@/lib/speech";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import type { StudySentence } from "@/lib/video-study";
 
 interface GrammarUnitViewProps {
@@ -30,7 +31,9 @@ interface GrammarUnitViewProps {
   nextHref: string | null;
 }
 
-type StageId = "story" | "pattern" | "videos" | "check" | "speak";
+const STAGE_IDS = ["story", "pattern", "videos", "check", "speak"] as const;
+type StageId = (typeof STAGE_IDS)[number];
+const isStageId = (value: string): value is StageId => (STAGE_IDS as readonly string[]).includes(value);
 
 const CHECK_COVERS: StageId[] = ["story", "pattern", "videos"];
 const STORY_RATE = 0.85;
@@ -68,7 +71,9 @@ export function GrammarUnitView({ unit, examples, narration, isSignedIn, passed,
   // Passing the check shows the unit was understood, so the parts before it count as done too (units passed
   // before the path existed stored only "check").
   const done = finished.includes("check") ? [...new Set([...finished, ...CHECK_COVERS])] : finished;
-  const [open, setOpen] = useState<StageId | null>(null);
+  // The part on screen, in the URL (?step=story), so the back button closes it.
+  const step = useUrlParam("step", isStageId);
+  const open = step.value;
   const [isReading, setIsReading] = useState(false);
   // State rather than refs: the story's play buttons are built during render, and the React Compiler can't tell
   // they only read the player when tapped.
@@ -160,7 +165,7 @@ export function GrammarUnitView({ unit, examples, narration, isSignedIn, passed,
 
   const close = () => {
     stopReading();
-    setOpen(null);
+    step.close();
   };
 
   const stages: LessonStage[] = [
@@ -353,7 +358,7 @@ export function GrammarUnitView({ unit, examples, narration, isSignedIn, passed,
           onEnded={() => setIsReading(false)}
         />
       )}
-      <LessonPath stages={stages} onOpen={(id) => setOpen(id as StageId)} />
+      <LessonPath stages={stages} onOpen={(id) => isStageId(id) && step.open(id)} />
 
       {done.includes("check") && <p className="rounded-2xl border border-brand/30 bg-brand-soft px-4 py-3 font-semibold text-brand">Unit done. Well done!</p>}
 

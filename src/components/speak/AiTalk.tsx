@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusScreen } from "@/components/lesson/FocusScreen";
 import { RecordingPlayer } from "@/components/RecordingPlayer";
@@ -12,9 +12,10 @@ import { checkAnswer, type AnswerCheck } from "@/hooks/useAnswerFeedback";
 import { browserVoice } from "@/hooks/useLinePlayer";
 import { useRecorder } from "@/hooks/useRecorder";
 import { useTalkVoice } from "@/hooks/useTalkVoice";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import type { TalkHelp } from "@/lib/talk";
 import { askTalk, keepMistakes, readIsTyping, writeIsTyping, type TalkLine } from "@/lib/talk-client";
-import { deleteTalk, loadTalk, loadTalks, saveTalk, toTalkBody, type TalkSummary } from "@/lib/talk-history";
+import { deleteTalk, isTalkId, loadTalk, loadTalks, saveTalk, toTalkBody, type TalkSummary } from "@/lib/talk-history";
 
 export type SceneCard = Pick<TalkScene, "slug" | "title" | "intro">;
 
@@ -95,6 +96,9 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
       isGone = true;
     };
   }, [scene.slug]);
+
+  // An earlier conversation being looked at, in the URL (?talk=...), so the back button closes it.
+  const pastParam = useUrlParam("talk", isTalkId);
 
   const removePast = async (id: string) => {
     const isDeleted = await deleteTalk(id);
@@ -183,6 +187,7 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
     if (!talk) {
       setError("Couldn't open that conversation. Please try again.");
       setPhase("ready");
+      if (!isContinuing) pastParam.close();
       return;
     }
     const loaded = talk.turns.map(({ ai, said, isTyped }): AnsweredTurn => ({ id: nextIdRef.current++, ai, said, isTyped, recording: null }));
@@ -209,6 +214,7 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
     unlock();
     setPhase("turn");
     void say(line);
+    pastParam.close();
   };
 
   const closePast = () => {
@@ -219,6 +225,17 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
     setError(null);
     setPhase("ready");
   };
+
+  const followUrl = useEffectEvent((id: string | null) => {
+    if (id !== null) {
+      if (phase !== "past" || talkId !== id) void openPast(id, false);
+    } else if (phase === "past") {
+      closePast();
+    }
+  });
+  // The URL is the outside state here: the back button changes it.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => followUrl(pastParam.value), [pastParam.value]);
 
   const send = async (answer: Answer) => {
     if (!line) return;
@@ -346,7 +363,7 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
       </div>
     ) : phase === "past" ? (
       <div className="flex gap-3">
-        <button type="button" onClick={closePast} className="btn-3d flex-1 py-3">
+        <button type="button" onClick={pastParam.close} className="btn-3d flex-1 py-3">
           Back
         </button>
         {canContinue && (
@@ -446,7 +463,7 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
             your own answers; tap them whenever you like.
             {isSignedOut && " Sign in to keep your conversations."}
           </p>
-          {past && past.length > 0 && <TalkHistory talks={past} isDisabled={phase === "loading"} onOpen={(id) => void openPast(id, false)} onDelete={removePast} />}
+          {past && past.length > 0 && <TalkHistory talks={past} isDisabled={phase === "loading"} onOpen={pastParam.open} onDelete={removePast} />}
         </>
       ) : (
         <ol className="mt-3 space-y-4">

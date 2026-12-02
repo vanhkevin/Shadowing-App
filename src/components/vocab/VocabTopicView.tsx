@@ -9,6 +9,7 @@ import { LessonPath, type LessonStage } from "@/components/lesson/LessonPath";
 import { LessonNotes } from "@/components/LessonNotes";
 import { useAuth } from "@/hooks/useAuth";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import type { LineNarration } from "@/lib/story-audio";
 import { VOCAB_COURSE_ID, getPhraseCore, getPhrasePicture, type VocabTopic } from "@/data/vocabulary";
 import { shuffle } from "@/lib/day-test";
@@ -26,7 +27,9 @@ interface VocabTopicViewProps {
   nextHref: string | null;
 }
 
-type StageId = "learn" | "picture" | "situation" | "dialogue" | "speak";
+const STAGE_IDS = ["learn", "picture", "situation", "dialogue", "speak"] as const;
+type StageId = (typeof STAGE_IDS)[number];
+const isStageId = (value: string): value is StageId => (STAGE_IDS as readonly string[]).includes(value);
 
 const QUIZ_LENGTH = 8;
 
@@ -45,7 +48,9 @@ export function VocabTopicView({ topic, narration, isSignedIn, passed, nextHref 
   const { voice, audioProps } = useLinePlayer(narration);
   const { signInWithGoogle } = useAuth();
   const [done, setDone] = useState(passed);
-  const [open, setOpen] = useState<StageId | null>(null);
+  // The part on screen, in the URL (?step=learn), so the back button closes it.
+  const step = useUrlParam("step", isStageId);
+  const open = step.value;
   const [isSaving, startSaving] = useTransition();
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
@@ -119,7 +124,7 @@ export function VocabTopicView({ topic, narration, isSignedIn, passed, nextHref 
   }
   if (topic.speak) stages.push({ id: "speak", title: "Your turn", detail: "Say it out loud", icon: "mic", isDone: done.includes("speak") });
   const isComplete = stages.every((stage) => stage.isDone);
-  const close = () => setOpen(null);
+  const close = step.close;
 
   const saveButton = (
     <>
@@ -133,7 +138,7 @@ export function VocabTopicView({ topic, narration, isSignedIn, passed, nextHref 
 
   return (
     <div className="space-y-6 pb-20 md:pb-0">
-      <LessonPath stages={stages} onOpen={(id) => setOpen(id as StageId)} />
+      <LessonPath stages={stages} onOpen={(id) => isStageId(id) && step.open(id)} />
 
       {isComplete && <p className="rounded-2xl border border-brand/30 bg-brand-soft px-4 py-3 font-semibold text-brand">Topic done. Well done!</p>}
 

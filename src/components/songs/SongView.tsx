@@ -11,12 +11,15 @@ import { LessonPath, type LessonStage } from "@/components/lesson/LessonPath";
 import { LessonNotes } from "@/components/LessonNotes";
 import { QuickAnswers } from "@/components/speak/LazyQuickAnswers";
 import { SongLyrics } from "@/components/songs/SongLyrics";
-import type { Song, SongStage } from "@/data/songs";
+import { SONG_STAGES, type Song, type SongStage } from "@/data/songs";
 import { useAuth } from "@/hooks/useAuth";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import { useYouTubePlayer } from "@/hooks/useYouTubePlayer";
 import { shuffle } from "@/lib/day-test";
 import type { LineNarration } from "@/lib/story-audio";
+
+const isSongStage = (value: string): value is SongStage => (SONG_STAGES as readonly string[]).includes(value);
 
 interface SongViewProps {
   song: Song;
@@ -38,7 +41,9 @@ export function SongView({ song, courseId, narration, isSignedIn, passed, nextHr
   const { voice, audioProps } = useLinePlayer(narration);
   const { signInWithGoogle } = useAuth();
   const [done, setDone] = useState(passed);
-  const [open, setOpen] = useState<SongStage | null>(null);
+  // The part on screen, in the URL (?step=phrases), so the back button closes it.
+  const step = useUrlParam("step", isSongStage);
+  const open = step.value;
   const [isSaving, startSaving] = useTransition();
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
@@ -79,12 +84,12 @@ export function SongView({ song, courseId, narration, isSignedIn, passed, nextHr
   const openStage = (id: string) => {
     pause();
     voice.stop();
-    setOpen(id as SongStage);
+    if (isSongStage(id)) step.open(id);
   };
 
   const close = () => {
     voice.stop();
-    setOpen(null);
+    step.close();
   };
 
   const finishStage = (id: SongStage) => {

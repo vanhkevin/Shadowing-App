@@ -7,6 +7,7 @@ import { WordDrill } from "@/components/vocab/WordDrill";
 import type { PathWord } from "@/data/vocab-path";
 import { VOCAB_PATH_ID } from "@/data/vocab-path-id";
 import { useClipVoice } from "@/hooks/useClipVoice";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import { buildWeekTest } from "@/lib/vocab-drill";
 import type { WordClip } from "@/lib/vocab-path";
 
@@ -21,19 +22,22 @@ interface VocabWeekTestProps {
 }
 
 const TEST_SIZE = 20;
+const isTestStep = (value: string): value is "test" => value === "test";
 
 // 20 of the week's words. A missed one starts again from tomorrow; the others keep their place.
 export function VocabWeekTest({ week, lastDay, words, clips, isSignedIn, isDone }: VocabWeekTestProps) {
   const router = useRouter();
   const voice = useClipVoice(clips);
-  const [isOpen, setIsOpen] = useState(false);
+  // In the URL (?step=test), so the back button closes it.
+  const step = useUrlParam("step", isTestStep);
+  const isOpen = step.value !== null;
   const [score, setScore] = useState<string | null>(null);
   // Other words each time.
   const [seed, setSeed] = useState(week * 17);
 
   const start = () => {
     setSeed(Math.floor(Math.random() * 100_000));
-    setIsOpen(true);
+    step.open("test");
   };
 
   const finish = (right: number, total: number) => {
@@ -43,7 +47,7 @@ export function VocabWeekTest({ week, lastDay, words, clips, isSignedIn, isDone 
 
   const close = () => {
     voice.stop();
-    setIsOpen(false);
+    step.close();
     router.refresh();
   };
 

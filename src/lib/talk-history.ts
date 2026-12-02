@@ -33,6 +33,9 @@ export interface HistoryCounts {
 
 const URL_BASE = "/api/speak/talks";
 
+// The ids of kept conversations and quick sessions, made by crypto.randomUUID.
+export const isTalkId = (value: string): value is string => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+
 // Saves wait for each other, so an older state never ends up on top; reading waits for them too.
 let saving: Promise<unknown> = Promise.resolve();
 

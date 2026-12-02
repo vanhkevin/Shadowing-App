@@ -9,6 +9,7 @@ import { DeletePastButton } from "@/components/speak/DeletePastButton";
 import { QuickSessionView } from "@/components/speak/QuickSessionView";
 import { QuickAnswers } from "@/components/speak/LazyQuickAnswers";
 import type { QuickTopic } from "@/data/quick-answers";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import { deleteQuickSession, loadQuickSession, loadQuickSessions, type QuickSessionSummary, type SavedQuickSession } from "@/lib/quick-history";
 import type { LineNarration } from "@/lib/story-audio";
 
@@ -21,18 +22,25 @@ interface TopicPracticeProps {
   onClose: () => void;
 }
 
-type View = { kind: "menu" } | { kind: "quick"; resume: SavedQuickSession | null } | { kind: "chat" } | { kind: "past"; session: SavedQuickSession };
+// What is open, in the URL (?step=...): new quick questions, the chat, or a kept session to go on with
+// (quick-<id>) or to look back at (past-<id>).
+const STEP_PATTERN = /^(quick|chat|(quick|past)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+const isTopicStep = (value: string): value is string => STEP_PATTERN.test(value);
+const getSessionId = (step: string | null) => (step && step.length > 6 && step !== "quick" ? step.slice(step.indexOf("-") + 1) : null);
 
 const formatDate = (date: string) => new Date(date).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 // A topic of Talk about it: quick questions or a chat with Emma, and the quick sessions done before.
 export function TopicPractice({ topic, narration, chat, onClose }: TopicPracticeProps) {
-  const [view, setView] = useState<View>({ kind: "menu" });
+  const step = useUrlParam("step", isTopicStep);
+  const sessionId = getSessionId(step.value);
   // null when sessions aren't kept: signed out, or out of reach.
   const [sessions, setSessions] = useState<QuickSessionSummary[] | null>(null);
-  const [isOpening, setIsOpening] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const isMenu = view.kind === "menu";
+  // The kept session the URL names, once loaded.
+  const [loaded, setLoaded] = useState<SavedQuickSession | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
+  const isMenu = step.value === null;
+  const isOpening = sessionId !== null && loaded?.id !== sessionId && failedId !== sessionId;
 
   // Again each time the menu comes back, so the session just done is in it.
   useEffect(() => {
@@ -48,7 +56,20 @@ export function TopicPractice({ topic, narration, chat, onClose }: TopicPractice
     };
   }, [isMenu, topic.slug]);
 
-  const backToMenu = () => setView({ kind: "menu" });
+  useEffect(() => {
+    if (!isOpening || !sessionId) return;
+    let isGone = false;
+    const load = async () => {
+      const session = await loadQuickSession(sessionId);
+      if (isGone) return;
+      if (session) setLoaded(session);
+      else setFailedId(sessionId);
+    };
+    void load();
+    return () => {
+      isGone = true;
+    };
+  }, [isOpening, sessionId]);
 
   const removeSession = async (id: string) => {
     const isDeleted = await deleteQuickSession(id);
@@ -56,43 +77,35 @@ export function TopicPractice({ topic, narration, chat, onClose }: TopicPractice
     return isDeleted;
   };
 
-  const openSession = async (id: string, isContinuing: boolean) => {
-    setIsOpening(true);
-    setError(null);
-    const session = await loadQuickSession(id);
-    setIsOpening(false);
-    if (!session) {
-      setError("Couldn't open that session. Please try again.");
-      return;
-    }
-    setView(isContinuing && session.canContinue ? { kind: "quick", resume: session } : { kind: "past", session });
+  const openSession = (id: string, isContinuing: boolean) => {
+    setFailedId(null);
+    // Loaded again: it may have gone on since.
+    setLoaded(null);
+    step.open(`${isContinuing ? "quick" : "past"}-${id}`);
   };
 
-  if (view.kind === "quick") {
-    return <QuickAnswers topic={topic} narration={narration} onClose={backToMenu} isKept={sessions !== null} resume={view.resume} />;
+  if (step.value === "quick") {
+    return <QuickAnswers key="new" topic={topic} narration={narration} onClose={step.close} isKept={sessions !== null} resume={null} />;
   }
-  if (view.kind === "chat") return <AiTalk scene={chat} onClose={backToMenu} />;
-  if (view.kind === "past") {
-    return (
-      <QuickSessionView
-        topic={topic}
-        session={view.session}
-        onClose={backToMenu}
-        onContinue={() => setView({ kind: "quick", resume: view.session })}
-      />
-    );
+  if (step.value === "chat") return <AiTalk scene={chat} onClose={step.close} />;
+  if (sessionId && loaded?.id === sessionId) {
+    // A session that can't go on any more is shown instead.
+    if (step.value?.startsWith("quick-") && loaded.canContinue) {
+      return <QuickAnswers key={loaded.id} topic={topic} narration={narration} onClose={step.close} isKept={sessions !== null} resume={loaded} />;
+    }
+    return <QuickSessionView topic={topic} session={loaded} onClose={step.close} onContinue={() => step.open(`quick-${loaded.id}`)} />;
   }
 
   const unfinished = sessions?.[0] && !sessions[0].isDone ? sessions[0] : null;
   const footer = unfinished ? (
-    <button type="button" onClick={() => void openSession(unfinished.id, true)} disabled={isOpening} className="btn-3d btn-brand w-full py-3">
+    <button type="button" onClick={() => openSession(unfinished.id, true)} disabled={isOpening} className="btn-3d btn-brand w-full py-3">
       {isOpening ? "Opening…" : "Continue the quick questions"}
     </button>
   ) : undefined;
 
   const options = [
-    { id: "quick", icon: "mic", title: "Quick questions", detail: "Hear a question and answer at once. 8 questions, about 5 minutes.", open: () => setView({ kind: "quick", resume: null }) },
-    { id: "chat", icon: "chat", title: "Chat with Emma", detail: "A free conversation about it with Emma, an AI. Continue it later or look back.", open: () => setView({ kind: "chat" }) },
+    { id: "quick", icon: "mic", title: "Quick questions", detail: "Hear a question and answer at once. 8 questions, about 5 minutes." },
+    { id: "chat", icon: "chat", title: "Chat with Emma", detail: "A free conversation about it with Emma, an AI. Continue it later or look back." },
   ] as const;
 
   return (
@@ -101,7 +114,7 @@ export function TopicPractice({ topic, narration, chat, onClose }: TopicPractice
       <ul className="mt-3 space-y-3">
         {options.map((option) => (
           <li key={option.id}>
-            <button type="button" onClick={option.open} className="card pressable flex w-full items-center gap-4 p-4 text-left">
+            <button type="button" onClick={() => step.open(option.id)} className="card pressable flex w-full items-center gap-4 p-4 text-left">
               <span className="tile size-12 shrink-0">
                 <Icon name={option.icon} className="size-6" />
               </span>
@@ -113,9 +126,10 @@ export function TopicPractice({ topic, narration, chat, onClose }: TopicPractice
           </li>
         ))}
       </ul>
-      {error && (
+      {isOpening && <p className="mt-4 animate-pulse text-sm text-muted">Opening the session…</p>}
+      {sessionId !== null && failedId === sessionId && (
         <p role="alert" className="mt-4 text-sm text-red-600">
-          {error}
+          Couldn&apos;t open that session. Please try again.
         </p>
       )}
       {sessions && sessions.length > 0 && (
@@ -128,7 +142,7 @@ export function TopicPractice({ topic, narration, chat, onClose }: TopicPractice
               <li key={session.id} className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => void openSession(session.id, false)}
+                  onClick={() => openSession(session.id, false)}
                   disabled={isOpening}
                   className="flex min-w-0 flex-1 items-center justify-between gap-3 py-3 text-left"
                 >
@@ -140,12 +154,7 @@ export function TopicPractice({ topic, narration, chat, onClose }: TopicPractice
                   </span>
                   {!session.isDone && <span className="shrink-0 text-sm font-semibold text-accent">Not finished</span>}
                 </button>
-                <DeletePastButton
-                  what="session"
-                  when={formatDate(session.createdAt)}
-                  isDisabled={isOpening}
-                  onDelete={() => removeSession(session.id)}
-                />
+                <DeletePastButton what="session" when={formatDate(session.createdAt)} isDisabled={isOpening} onDelete={() => removeSession(session.id)} />
               </li>
             ))}
           </ul>

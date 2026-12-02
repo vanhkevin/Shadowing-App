@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
+import { Suspense } from "react";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { TimeZoneSync } from "@/components/TimeZoneSync";
+import { PageCounter } from "@/hooks/useLeave";
 import { getPaletteCss } from "@/data/palettes";
 import { getPalette } from "@/lib/app-settings";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -44,6 +46,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {children}
         <TimeZoneSync />
+        <Suspense fallback={null}>
+          <PageCounter />
+        </Suspense>
         <ServiceWorkerRegister />
       </body>
     </html>

@@ -18,6 +18,7 @@ import { type BlockKind, type CourseBlock, type CourseDay, type CoursePhrase } f
 import { isCourseDayComplete, TEST_SKIPPED_BLOCK } from "@/data/courses";
 import { dayInWeek, weekOf } from "@/data/course-weeks";
 import { useAuth } from "@/hooks/useAuth";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import { useWordLookup } from "@/hooks/useWordLookup";
 import { speak } from "@/lib/speech";
 import { buildDayTest, getPassScore } from "@/lib/day-test";
@@ -173,10 +174,13 @@ export function CourseDayView({
   const isDayComplete = isCourseDayComplete(blocks, done);
   const sentenceHref = (videoId: string, index: number) => `/watch/${videoId}?mode=shadow&s=${index}&${fromCourse(day.day, playbackRate)}`;
   const [heard, setHeard] = useState<{ videoId: string; sentence: StudySentence } | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  // The step on screen, in the URL (?step=watch), so the back button closes it.
+  const step = useUrlParam("step", (value): value is string => EXTRA_SCREENS.includes(value) || blocks.some((b) => b.id === value));
+  const open = step.value;
+  const setOpen = step.open;
   const openBlock = blocks.find((b) => b.id === open) ?? null;
-  const close = () => setOpen(null);
-  const backToMore = () => setOpen("more");
+  const close = step.close;
+  const backToMore = () => step.backTo("more");
 
   const toggleBlock = (blockId: string, isDone: boolean) => {
     if (!isSignedIn) {
