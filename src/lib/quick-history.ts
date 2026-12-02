@@ -38,6 +38,19 @@ const URL_BASE = "/api/speak/quick-sessions";
 // Saves wait for each other, so an older state never ends up on top; reading waits for them too.
 let saving: Promise<unknown> = Promise.resolve();
 
+// Settles once the saves sent so far are done.
+export const quickSaves = (): Promise<unknown> => saving;
+
+export async function deleteQuickSession(id: string): Promise<boolean> {
+  await saving;
+  try {
+    const res = await fetch(`${URL_BASE}?${new URLSearchParams({ id })}`, { method: "DELETE" });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 // sessions is null when they aren't kept: signed out, or out of reach.
 export async function loadQuickSessions(topic: string): Promise<QuickSessionSummary[] | null> {
   await saving;

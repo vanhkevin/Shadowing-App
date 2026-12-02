@@ -1,12 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import type { SceneCard } from "@/components/speak/AiTalk";
 import { getSpeakIcon } from "@/components/speak/topic-icons";
 import type { QuickTopic } from "@/data/quick-answers";
+import { quickSaves } from "@/lib/quick-history";
 import type { LineNarration } from "@/lib/story-audio";
+import { loadHistoryCounts, type HistoryCounts } from "@/lib/talk-history";
 
 // Loaded when they are opened.
 const AiTalk = dynamic(() => import("@/components/speak/AiTalk").then((mod) => mod.AiTalk));
@@ -24,14 +26,38 @@ export function SpeakModes({ topics, scenes }: SpeakModesProps) {
   const [isAbout, setIsAbout] = useState(false);
   const [scene, setScene] = useState<SceneCard | null>(null);
   const [topicSlug, setTopicSlug] = useState<string | null>(null);
+  // null when history isn't kept: signed out, or out of reach.
+  const [counts, setCounts] = useState<HistoryCounts | null>(null);
   const current = topics.find((item) => item.topic.slug === topicSlug);
+  const isOpen = scene !== null || current !== undefined;
 
-  const card = (key: string, icon: IconName, title: string, detail: string | null, open: () => void) => (
+  // Again each time a topic is closed, so what was just done or deleted shows.
+  useEffect(() => {
+    if (isOpen) return;
+    let isGone = false;
+    const load = async () => {
+      const result = await loadHistoryCounts(quickSaves());
+      if (!isGone) setCounts(result);
+    };
+    void load();
+    return () => {
+      isGone = true;
+    };
+  }, [isOpen]);
+
+  const card = (key: string, icon: IconName, title: string, detail: string | null, count: number, open: () => void) => (
     <li key={key}>
-      <button type="button" onClick={open} className="card pressable flex h-full w-full flex-col items-start p-4 text-left">
+      <button type="button" onClick={open} className="card pressable relative flex h-full w-full flex-col items-start p-4 text-left">
         <span className="tile size-11">
           <Icon name={icon} className="size-6" />
         </span>
+        {count > 0 && (
+          <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
+            <Icon name="repeat" className="size-3.5" />
+            {count}
+            <span className="sr-only"> done before</span>
+          </span>
+        )}
         <span className="mt-3 block font-extrabold leading-snug text-ink">{title}</span>
         {detail && <span className="block text-sm text-muted">{detail}</span>}
       </button>
@@ -60,14 +86,21 @@ export function SpeakModes({ topics, scenes }: SpeakModesProps) {
         <>
           <p className="mt-3 text-sm text-muted">Pick a topic. Answer quick questions about it, or chat with Emma.</p>
           <ul className="stagger mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-            {topics.map(({ topic }) => card(topic.slug, getSpeakIcon(topic.slug), topic.topic, "Questions · chat", () => setTopicSlug(topic.slug)))}
+            {topics.map(({ topic, chat }) => card(
+                topic.slug,
+                getSpeakIcon(topic.slug),
+                topic.topic,
+                "Questions · chat",
+                (counts?.quick[topic.slug] ?? 0) + (counts?.talks[chat.slug] ?? 0),
+                () => setTopicSlug(topic.slug),
+              ))}
           </ul>
         </>
       ) : (
         <>
           <p className="mt-3 text-sm text-muted">Real situations. Emma plays the other person; you speak or type.</p>
           <ul className="stagger mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-            {scenes.map((item) => card(item.slug, getSpeakIcon(item.slug), item.title, null, () => setScene(item)))}
+            {scenes.map((item) => card(item.slug, getSpeakIcon(item.slug), item.title, null, counts?.talks[item.slug] ?? 0, () => setScene(item)))}
           </ul>
         </>
       )}

@@ -5,10 +5,11 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusScreen } from "@/components/lesson/FocusScreen";
 import type { SceneCard } from "@/components/speak/AiTalk";
+import { DeletePastButton } from "@/components/speak/DeletePastButton";
 import { QuickSessionView } from "@/components/speak/QuickSessionView";
 import { QuickAnswers } from "@/components/speak/LazyQuickAnswers";
 import type { QuickTopic } from "@/data/quick-answers";
-import { loadQuickSession, loadQuickSessions, type QuickSessionSummary, type SavedQuickSession } from "@/lib/quick-history";
+import { deleteQuickSession, loadQuickSession, loadQuickSessions, type QuickSessionSummary, type SavedQuickSession } from "@/lib/quick-history";
 import type { LineNarration } from "@/lib/story-audio";
 
 const AiTalk = dynamic(() => import("@/components/speak/AiTalk").then((mod) => mod.AiTalk));
@@ -48,6 +49,12 @@ export function TopicPractice({ topic, narration, chat, onClose }: TopicPractice
   }, [isMenu, topic.slug]);
 
   const backToMenu = () => setView({ kind: "menu" });
+
+  const removeSession = async (id: string) => {
+    const isDeleted = await deleteQuickSession(id);
+    if (isDeleted) setSessions((list) => list && list.filter((session) => session.id !== id));
+    return isDeleted;
+  };
 
   const openSession = async (id: string, isContinuing: boolean) => {
     setIsOpening(true);
@@ -118,12 +125,12 @@ export function TopicPractice({ topic, narration, chat, onClose }: TopicPractice
           </h2>
           <ul className="card mt-2 divide-y divide-line/60 px-4">
             {sessions.map((session) => (
-              <li key={session.id}>
+              <li key={session.id} className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => void openSession(session.id, false)}
                   disabled={isOpening}
-                  className="flex w-full items-center justify-between gap-3 py-3 text-left"
+                  className="flex min-w-0 flex-1 items-center justify-between gap-3 py-3 text-left"
                 >
                   <span>
                     <span className="block font-bold text-ink">{formatDate(session.createdAt)}</span>
@@ -133,6 +140,12 @@ export function TopicPractice({ topic, narration, chat, onClose }: TopicPractice
                   </span>
                   {!session.isDone && <span className="shrink-0 text-sm font-semibold text-accent">Not finished</span>}
                 </button>
+                <DeletePastButton
+                  what="session"
+                  when={formatDate(session.createdAt)}
+                  isDisabled={isOpening}
+                  onDelete={() => removeSession(session.id)}
+                />
               </li>
             ))}
           </ul>

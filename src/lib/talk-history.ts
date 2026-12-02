@@ -25,6 +25,12 @@ export interface SavedTalk {
   canContinue: boolean;
 }
 
+// Past conversations per scene slug, and past quick sessions per topic slug.
+export interface HistoryCounts {
+  talks: Record<string, number>;
+  quick: Record<string, number>;
+}
+
 const URL_BASE = "/api/speak/talks";
 
 // Saves wait for each other, so an older state never ends up on top; reading waits for them too.
@@ -39,6 +45,27 @@ export async function loadTalks(scene: string): Promise<{ talks: TalkSummary[] |
     return { talks: ((await res.json()) as { talks: TalkSummary[] }).talks, isSignedOut: false };
   } catch {
     return { talks: null, isSignedOut: false };
+  }
+}
+
+// null when history isn't kept: signed out, or out of reach.
+export async function loadHistoryCounts(quickSaving: Promise<unknown>): Promise<HistoryCounts | null> {
+  await Promise.all([saving, quickSaving]);
+  try {
+    const res = await fetch("/api/speak/history-counts", { cache: "no-store" });
+    return res.ok ? ((await res.json()) as HistoryCounts) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteTalk(id: string): Promise<boolean> {
+  await saving;
+  try {
+    const res = await fetch(`${URL_BASE}?${new URLSearchParams({ id })}`, { method: "DELETE" });
+    return res.ok;
+  } catch {
+    return false;
   }
 }
 

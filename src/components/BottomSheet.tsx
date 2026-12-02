@@ -13,14 +13,17 @@ interface BottomSheetProps {
 // Slides up from the bottom on phones (clear of the home indicator), centred dialog on larger screens.
 export function BottomSheet({ title, onClose, children }: BottomSheetProps) {
   useEffect(() => {
+    // Caught first and stopped, so Escape doesn't also close the focus screen underneath.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      onClose();
     };
-    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keydown", onKeyDown, true);
       document.body.style.overflow = previousOverflow;
     };
   }, [onClose]);

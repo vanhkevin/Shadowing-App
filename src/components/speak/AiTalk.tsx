@@ -14,7 +14,7 @@ import { useRecorder } from "@/hooks/useRecorder";
 import { useTalkVoice } from "@/hooks/useTalkVoice";
 import type { TalkHelp } from "@/lib/talk";
 import { askTalk, keepMistakes, readIsTyping, writeIsTyping, type TalkLine } from "@/lib/talk-client";
-import { loadTalk, loadTalks, saveTalk, toTalkBody, type TalkSummary } from "@/lib/talk-history";
+import { deleteTalk, loadTalk, loadTalks, saveTalk, toTalkBody, type TalkSummary } from "@/lib/talk-history";
 
 export type SceneCard = Pick<TalkScene, "slug" | "title" | "intro">;
 
@@ -95,6 +95,12 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
       isGone = true;
     };
   }, [scene.slug]);
+
+  const removePast = async (id: string) => {
+    const isDeleted = await deleteTalk(id);
+    if (isDeleted) setPast((talks) => talks && talks.filter((talk) => talk.id !== id));
+    return isDeleted;
+  };
 
   // Kept after every answer and every piece of feedback, so it can be closed at any moment.
   const isKept = past !== null;
@@ -440,7 +446,7 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
             your own answers; tap them whenever you like.
             {isSignedOut && " Sign in to keep your conversations."}
           </p>
-          {past && past.length > 0 && <TalkHistory talks={past} isDisabled={phase === "loading"} onOpen={(id) => void openPast(id, false)} />}
+          {past && past.length > 0 && <TalkHistory talks={past} isDisabled={phase === "loading"} onOpen={(id) => void openPast(id, false)} onDelete={removePast} />}
         </>
       ) : (
         <ol className="mt-3 space-y-4">

@@ -110,3 +110,16 @@ export async function POST(request: Request) {
   );
   return error ? unavailable() : Response.json({ ok: true });
 }
+
+// Removes one of the learner's quick sessions for good.
+export async function DELETE(request: Request) {
+  const id = z.uuid().safeParse(new URL(request.url).searchParams.get("id"));
+  if (!id.success) return badRequest();
+  const ctx = await getUserContext().catch(() => null);
+  if (!ctx) return signedOut();
+  if (!(await checkRateLimits(`user:${ctx.user.id}`, [WRITES_PER_MINUTE]))) {
+    return Response.json({ error: "Too many changes. Please wait a minute." }, { status: 429, headers: { "Retry-After": "60" } });
+  }
+  const { error } = await ctx.supabase.from("quick_sessions").delete().eq("user_id", ctx.user.id).eq("id", id.data);
+  return error ? unavailable() : Response.json({ ok: true });
+}
