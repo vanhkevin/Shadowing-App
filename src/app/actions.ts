@@ -377,6 +377,13 @@ export async function addStudyTime(input: z.input<typeof StudyTimeSchema>): Prom
 const SettingsSchema = z.object({
   dailyGoalMinutes: z.union([5, 10, 15, 20, 30, 45, 60].map((m) => z.literal(m))).optional(),
   remindersEnabled: z.boolean().optional(),
+  phraseEnabled: z.boolean().optional(),
+  phraseHours: z
+    .array(z.int().min(0).max(23))
+    .min(1)
+    .max(6)
+    .refine((hours) => new Set(hours).size === hours.length)
+    .optional(),
 });
 
 export async function updateSettings(input: z.input<typeof SettingsSchema>): Promise<ActionResult> {
@@ -384,11 +391,13 @@ export async function updateSettings(input: z.input<typeof SettingsSchema>): Pro
   if (!parsed.success) return { ok: false, error: "invalid" };
   const ctx = await getUserContext();
   if (!ctx) return { ok: false, error: "signed-out" };
-  const { dailyGoalMinutes, remindersEnabled } = parsed.data;
+  const { dailyGoalMinutes, remindersEnabled, phraseEnabled, phraseHours } = parsed.data;
   const { error } = await ctx.supabase.from("user_settings").upsert({
     user_id: ctx.user.id,
     ...(dailyGoalMinutes !== undefined && { daily_goal_minutes: dailyGoalMinutes }),
     ...(remindersEnabled !== undefined && { reminders_enabled: remindersEnabled }),
+    ...(phraseEnabled !== undefined && { phrase_enabled: phraseEnabled }),
+    ...(phraseHours !== undefined && { phrase_hours: phraseHours.toSorted((a, b) => a - b) }),
     time_zone: await getTimeZone(),
     updated_at: new Date().toISOString(),
   });
@@ -412,8 +421,7 @@ export async function savePushSubscription(input: z.input<typeof PushSubscriptio
   const { error } = await ctx.supabase
     .from("push_subscriptions")
     .upsert({ endpoint, user_id: ctx.user.id, p256dh: keys.p256dh, auth: keys.auth });
-  if (error) return { ok: false, error: "failed" };
-  return updateSettings({ remindersEnabled: true });
+  return error ? { ok: false, error: "failed" } : { ok: true };
 }
 
 export async function deletePushSubscription(input: { endpoint: string }): Promise<ActionResult> {
@@ -422,8 +430,7 @@ export async function deletePushSubscription(input: { endpoint: string }): Promi
   const ctx = await getUserContext();
   if (!ctx) return { ok: false, error: "signed-out" };
   const { error } = await ctx.supabase.from("push_subscriptions").delete().eq("endpoint", parsed.data.endpoint);
-  if (error) return { ok: false, error: "failed" };
-  return updateSettings({ remindersEnabled: false });
+  return error ? { ok: false, error: "failed" } : { ok: true };
 }
 
 const CollectionSchema = z.object({ collection: z.enum(COLLECTION_IDS) });

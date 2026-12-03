@@ -1,6 +1,6 @@
 "use client";
 
-import { deletePushSubscription, savePushSubscription, type ActionResult } from "@/app/actions";
+import { deletePushSubscription, savePushSubscription, updateSettings, type ActionResult } from "@/app/actions";
 
 export type PushSupport = "supported" | "needs-install" | "unsupported";
 
@@ -21,7 +21,13 @@ function toUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-export async function enableReminders(): Promise<ActionResult | { ok: false; error: "denied" | "not-configured" }> {
+export type NotificationKind = "reminders" | "phrases";
+type PushResult = ActionResult | { ok: false; error: "denied" | "not-configured" };
+
+const toSettings = (kind: NotificationKind, isOn: boolean) => (kind === "phrases" ? { phraseEnabled: isOn } : { remindersEnabled: isOn });
+
+// Both kinds of notification share this device's push subscription.
+async function subscribeDevice(): Promise<PushResult> {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   if (!publicKey) return { ok: false, error: "not-configured" };
   const permission = await Notification.requestPermission();
@@ -36,11 +42,23 @@ export async function enableReminders(): Promise<ActionResult | { ok: false; err
   return savePushSubscription({ endpoint: subscription.endpoint, keys: { p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" } });
 }
 
-export async function disableReminders(): Promise<ActionResult> {
+async function unsubscribeDevice(): Promise<void> {
   const registration = await navigator.serviceWorker.getRegistration("/sw.js");
   const subscription = await registration?.pushManager.getSubscription();
-  if (!subscription) return deletePushSubscription({ endpoint: "" });
+  if (!subscription) return;
   const { endpoint } = subscription;
   await subscription.unsubscribe();
-  return deletePushSubscription({ endpoint });
+  await deletePushSubscription({ endpoint });
+}
+
+export async function turnOnNotifications(kind: NotificationKind): Promise<PushResult> {
+  const subscribed = await subscribeDevice();
+  return subscribed.ok ? updateSettings(toSettings(kind, true)) : subscribed;
+}
+
+// The device stops getting pushes only when the other kind is off too.
+export async function turnOffNotifications(kind: NotificationKind, isOtherOn: boolean): Promise<ActionResult> {
+  const result = await updateSettings(toSettings(kind, false));
+  if (result.ok && !isOtherOn) await unsubscribeDevice();
+  return result;
 }

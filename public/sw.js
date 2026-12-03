@@ -1,4 +1,4 @@
-// Service worker: study reminders, and offline use of lessons saved with "Save for offline".
+// Service worker: study and phrase reminders, and offline use of lessons saved with "Save for offline".
 // - App code (/_next/static) is cached as it is used, so saved pages can start without a network.
 // - Pages are fetched from the network first; when that fails, a saved copy (or /offline) is shown.
 // - Saved audio and images are served from the cache, including the range requests audio players make.
@@ -109,7 +109,7 @@ self.addEventListener("push", (event) => {
       body: data.body || "A few minutes of shadowing keeps your streak alive.",
       icon: "/pwa-icon/192",
       badge: "/pwa-icon/192",
-      tag: "study-reminder",
+      tag: data.tag || "study-reminder",
       data: { url: data.url || "/" },
     }),
   );

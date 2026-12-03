@@ -158,16 +158,28 @@ export interface Streak {
 export interface UserSettings {
   dailyGoalMinutes: number;
   remindersEnabled: boolean;
+  phraseEnabled: boolean;
+  // Local hours (0–23) a phrase is sent at.
+  phraseHours: number[];
 }
 
 export const DEFAULT_GOAL_MINUTES = 15;
+export const DEFAULT_PHRASE_HOURS = [9];
 
 export async function getUserSettings(): Promise<UserSettings | null> {
   const ctx = await getUserContext();
   if (!ctx) return null;
-  const { data } = await ctx.supabase.from("user_settings").select("daily_goal_minutes, reminders_enabled").maybeSingle();
-  const row = data as { daily_goal_minutes: number; reminders_enabled: boolean } | null;
-  return { dailyGoalMinutes: row?.daily_goal_minutes ?? DEFAULT_GOAL_MINUTES, remindersEnabled: row?.reminders_enabled ?? false };
+  const { data } = await ctx.supabase
+    .from("user_settings")
+    .select("daily_goal_minutes, reminders_enabled, phrase_enabled, phrase_hours")
+    .maybeSingle();
+  const row = data as { daily_goal_minutes: number; reminders_enabled: boolean; phrase_enabled: boolean; phrase_hours: number[] } | null;
+  return {
+    dailyGoalMinutes: row?.daily_goal_minutes ?? DEFAULT_GOAL_MINUTES,
+    remindersEnabled: row?.reminders_enabled ?? false,
+    phraseEnabled: row?.phrase_enabled ?? false,
+    phraseHours: row?.phrase_hours ?? DEFAULT_PHRASE_HOURS,
+  };
 }
 
 const WEEKDAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
