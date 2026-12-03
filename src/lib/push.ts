@@ -51,6 +51,14 @@ async function unsubscribeDevice(): Promise<void> {
   await deletePushSubscription({ endpoint });
 }
 
+// Whether this device gets pushes. The settings belong to the account; a phone or laptop gets
+// notifications only once it has subscribed itself.
+export async function isDeviceSubscribed(): Promise<boolean> {
+  if (getPushSupport() !== "supported" || Notification.permission !== "granted") return false;
+  const registration = await navigator.serviceWorker.getRegistration("/sw.js");
+  return Boolean(await registration?.pushManager.getSubscription());
+}
+
 export async function turnOnNotifications(kind: NotificationKind): Promise<PushResult> {
   const subscribed = await subscribeDevice();
   return subscribed.ok ? updateSettings(toSettings(kind, true)) : subscribed;

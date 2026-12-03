@@ -517,6 +517,14 @@ test("a lesson step opened from a link closes back to its lesson", async ({ page
   await expect(page).toHaveURL(/\/words\/day\/1$/);
 });
 
+test("a phrase notification opens the phrase's own card", async ({ page }) => {
+  await openPage(page, `/words/at-a-cafe?step=learn&phrase=${encodeURIComponent("I'd like a latte")}`);
+  const learn = page.getByRole("dialog", { name: "Learn the phrases" });
+  await expect(learn.getByText("I'd like a latte", { exact: true })).toBeVisible();
+  // The phrase is taken off the URL, so Learn opened again starts at the first card.
+  await expect(page).toHaveURL(/\/words\/at-a-cafe\?step=learn$/);
+});
+
 test("the vocabulary path teaches a day's words, then checks them by ear and in writing", async ({ page }) => {
   await openPage(page, "/words");
   await page.getByRole("region", { name: "Today" }).getByRole("link", { name: "Start" }).click();

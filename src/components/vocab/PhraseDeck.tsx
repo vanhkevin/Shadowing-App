@@ -16,13 +16,25 @@ interface PhraseDeckProps {
   voice?: Voice;
 }
 
+const PHRASE_PARAM = "phrase";
+const getLinkedPhrase = () => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(PHRASE_PARAM));
+
 // The topic's phrases one card at a time: the phrases you say first, then the ones you hear.
 export function PhraseDeck({ topic, onClose, onDone, finish, voice = browserVoice }: PhraseDeckProps) {
   const cards = [...topic.phrases.filter((p) => !p.role), ...topic.phrases.filter((p) => p.role === "hear")];
   const hasHear = cards.some((p) => p.role === "hear");
-  const [index, setIndex] = useState(0);
+  // A phrase notification opens its own card (?phrase=...).
+  const [index, setIndex] = useState(() => Math.max(0, cards.findIndex((p) => p.phrase === getLinkedPhrase())));
   const isFinished = index >= cards.length;
   const card = cards[index];
+
+  // Taken off the URL once used, so opening Learn again starts at the first card.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(PHRASE_PARAM)) return;
+    url.searchParams.delete(PHRASE_PARAM);
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }, []);
 
   // Each new card is read out once, the phrase then its example.
   const { say, stop } = voice;

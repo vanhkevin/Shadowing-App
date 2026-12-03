@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { updateSettings } from "@/app/actions";
-import { getPushSupport, turnOffNotifications, turnOnNotifications, type NotificationKind, type PushSupport } from "@/lib/push";
+import { getPushSupport, isDeviceSubscribed, turnOffNotifications, turnOnNotifications, type NotificationKind, type PushSupport } from "@/lib/push";
 import type { UserSettings } from "@/lib/user-data";
 
 const GOALS = [5, 10, 15, 20, 30, 45, 60] as const;
@@ -16,6 +16,8 @@ const parseTime = (value: string) => {
   return Number.isInteger(hour) && Number.isInteger(minute) ? hour * 60 + minute : null;
 };
 
+const ON_ELSEWHERE = "On for another device. Turn it on to get it here too.";
+
 const ERROR_TEXT: Record<string, string> = {
   denied: "Notifications are blocked. Allow them for this site in your browser settings.",
   "not-configured": "Reminders aren't set up on this server yet.",
@@ -27,8 +29,12 @@ interface StudySettingsProps {
 
 export function StudySettings({ initial }: StudySettingsProps) {
   const [goal, setGoal] = useState(initial.dailyGoalMinutes);
-  const [isReminding, setIsReminding] = useState(initial.remindersEnabled);
-  const [isPhrasing, setIsPhrasing] = useState(initial.phraseEnabled);
+  // On for the account; a device shows them on only once it has subscribed too.
+  const [remindersFlag, setRemindersFlag] = useState(initial.remindersEnabled);
+  const [phraseFlag, setPhraseFlag] = useState(initial.phraseEnabled);
+  const [isDeviceOn, setIsDeviceOn] = useState(false);
+  const isReminding = remindersFlag && isDeviceOn;
+  const isPhrasing = phraseFlag && isDeviceOn;
   const [times, setTimes] = useState(initial.phraseTimes);
   const [draftTime, setDraftTime] = useState("");
   const [support, setSupport] = useState<PushSupport>("unsupported");
@@ -39,6 +45,9 @@ export function StudySettings({ initial }: StudySettingsProps) {
     // Feature detection only works in the browser.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupport(getPushSupport());
+    void isDeviceSubscribed()
+      .then(setIsDeviceOn)
+      .catch(() => setIsDeviceOn(false));
   }, []);
 
   const handleGoal = (minutes: (typeof GOALS)[number]) => {
@@ -57,13 +66,14 @@ export function StudySettings({ initial }: StudySettingsProps) {
   const handleToggle = (kind: NotificationKind) => {
     const isOn = kind === "phrases" ? isPhrasing : isReminding;
     const isOtherOn = kind === "phrases" ? isReminding : isPhrasing;
-    const setIsOn = kind === "phrases" ? setIsPhrasing : setIsReminding;
+    const setFlag = kind === "phrases" ? setPhraseFlag : setRemindersFlag;
     setMessage(null);
     startTransition(async () => {
       try {
         const result = isOn ? await turnOffNotifications(kind, isOtherOn) : await turnOnNotifications(kind);
         if (result.ok) {
-          setIsOn(!isOn);
+          setFlag(!isOn);
+          setIsDeviceOn(!isOn || isOtherOn);
           if (!isOn) {
             setMessage(
               kind === "phrases"
@@ -125,6 +135,7 @@ export function StudySettings({ initial }: StudySettingsProps) {
                 ? "This browser can't show notifications."
                 : "One notification around 7 pm (Vietnam time) on days you haven't reached your goal."}
           </p>
+          {support === "supported" && remindersFlag && !isDeviceOn && <p className="mt-1 text-sm font-semibold text-brand">{ON_ELSEWHERE}</p>}
         </div>
         {support === "supported" && (
           <Switch label="Evening reminder" isOn={isReminding} isDisabled={isPending} onToggle={() => handleToggle("reminders")} />
@@ -137,6 +148,7 @@ export function StudySettings({ initial }: StudySettingsProps) {
             <div className="min-w-0 flex-1">
               <h3 className="font-bold text-ink">Phrase reminders</h3>
               <p className="text-sm text-muted">A random everyday phrase with its meaning, at the times you pick (your time zone).</p>
+              {phraseFlag && !isDeviceOn && <p className="mt-1 text-sm font-semibold text-brand">{ON_ELSEWHERE}</p>}
             </div>
             <Switch label="Phrase reminders" isOn={isPhrasing} isDisabled={isPending} onToggle={() => handleToggle("phrases")} />
           </div>

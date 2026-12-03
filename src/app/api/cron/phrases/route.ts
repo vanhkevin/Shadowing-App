@@ -44,6 +44,18 @@ function getDueMoment(times: number[], localMinutes: number, now: Date): Date | 
   return new Date(minuteStart - minutesAgo * MINUTE_MS);
 }
 
+// What the notification shows, most useful first (a folded notification shows only the first lines): what it
+// means, the example to copy, then when you would say or hear it. A tap opens the phrase's card in the topic.
+function getPhraseNotice(phrase: (typeof PHRASES)[number]) {
+  const lines = [`Means: ${phrase.meaning}`, `${phrase.role === "hear" ? "You'll hear" : "Say"}: "${phrase.example}"`];
+  if (phrase.situation) lines.push(`When: ${phrase.situation}`);
+  return {
+    title: phrase.phrase,
+    body: lines.join("\n"),
+    url: `/words/${phrase.slug}?step=learn&phrase=${encodeURIComponent(phrase.phrase)}`,
+  };
+}
+
 const pickPhrase = () => PHRASES[Math.floor(Math.random() * PHRASES.length)];
 
 // Called every minute by Supabase pg_cron (supabase/migrations/035_phrase_times.sql). Sends a phrase to learners
@@ -90,12 +102,7 @@ export async function GET(request: Request) {
     ((subData ?? []) as SubscriptionRow[]).map(async (sub) => {
       const phrase = phraseByUser.get(sub.user_id);
       if (!phrase) return;
-      const payload = JSON.stringify({
-        title: phrase.phrase,
-        body: `${phrase.meaning}\n"${phrase.example}"`,
-        url: `/words/${phrase.slug}`,
-        tag: "phrase-reminder",
-      });
+      const payload = JSON.stringify({ ...getPhraseNotice(phrase), tag: "phrase-reminder" });
       try {
         await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 3600 });
         sent++;
