@@ -7,8 +7,14 @@ import type { UserSettings } from "@/lib/user-data";
 
 const GOALS = [5, 10, 15, 20, 30, 45, 60] as const;
 
-const MAX_PHRASE_HOURS = 6;
-const formatHour = (hour: number) => `${hour}:00`;
+const MAX_PHRASE_TIMES = 6;
+// Minutes after midnight, as 9:05.
+const formatTime = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+// "09:05" from a time input, as minutes after midnight.
+const parseTime = (value: string) => {
+  const [hour, minute] = value.split(":").map(Number);
+  return Number.isInteger(hour) && Number.isInteger(minute) ? hour * 60 + minute : null;
+};
 
 const ERROR_TEXT: Record<string, string> = {
   denied: "Notifications are blocked. Allow them for this site in your browser settings.",
@@ -23,7 +29,8 @@ export function StudySettings({ initial }: StudySettingsProps) {
   const [goal, setGoal] = useState(initial.dailyGoalMinutes);
   const [isReminding, setIsReminding] = useState(initial.remindersEnabled);
   const [isPhrasing, setIsPhrasing] = useState(initial.phraseEnabled);
-  const [hours, setHours] = useState(initial.phraseHours);
+  const [times, setTimes] = useState(initial.phraseTimes);
+  const [draftTime, setDraftTime] = useState("");
   const [support, setSupport] = useState<PushSupport>("unsupported");
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -73,14 +80,14 @@ export function StudySettings({ initial }: StudySettingsProps) {
     });
   };
 
-  const handleHours = (next: number[]) => {
-    const previous = hours;
-    setHours(next.toSorted((a, b) => a - b));
+  const handleTimes = (next: number[]) => {
+    const previous = times;
+    setTimes(next.toSorted((a, b) => a - b));
     setMessage(null);
     startTransition(async () => {
-      const result = await updateSettings({ phraseHours: next });
+      const result = await updateSettings({ phraseTimes: next });
       if (!result.ok) {
-        setHours(previous);
+        setTimes(previous);
         setMessage("Couldn't save the times. Please try again.");
       }
     });
@@ -135,39 +142,47 @@ export function StudySettings({ initial }: StudySettingsProps) {
           </div>
           {isPhrasing && (
             <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Phrase reminder times">
-              {hours.map((hour) => (
-                <span key={hour} className="flex min-h-11 items-center gap-1 rounded-xl border-2 border-brand bg-cream pl-3 text-sm font-bold text-ink">
-                  {formatHour(hour)}
+              {times.map((time) => (
+                <span key={time} className="flex min-h-11 items-center gap-1 rounded-xl border-2 border-brand bg-cream pl-3 text-sm font-bold text-ink">
+                  {formatTime(time)}
                   <button
                     type="button"
-                    aria-label={`Remove ${formatHour(hour)}`}
-                    disabled={isPending || hours.length === 1}
-                    onClick={() => handleHours(hours.filter((h) => h !== hour))}
+                    aria-label={`Remove ${formatTime(time)}`}
+                    disabled={isPending || times.length === 1}
+                    onClick={() => handleTimes(times.filter((t) => t !== time))}
                     className="flex size-9 items-center justify-center rounded-lg text-muted hover:text-ink disabled:opacity-40"
                   >
                     ×
                   </button>
                 </span>
               ))}
-              {hours.length < MAX_PHRASE_HOURS && (
-                <select
-                  aria-label="Add a time"
-                  value=""
-                  disabled={isPending}
-                  onChange={(event) => handleHours([...hours, Number(event.target.value)])}
-                  className="min-h-11 rounded-xl border-2 border-line bg-cream px-3 text-sm font-bold text-ink hover:border-brand"
+              {times.length < MAX_PHRASE_TIMES && (
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const time = parseTime(draftTime);
+                    if (time === null) return;
+                    setDraftTime("");
+                    if (!times.includes(time)) handleTimes([...times, time]);
+                  }}
                 >
-                  <option value="" disabled>
-                    + Add a time
-                  </option>
-                  {Array.from({ length: 24 }, (_, hour) => hour)
-                    .filter((hour) => !hours.includes(hour))
-                    .map((hour) => (
-                      <option key={hour} value={hour}>
-                        {formatHour(hour)}
-                      </option>
-                    ))}
-                </select>
+                  <input
+                    type="time"
+                    aria-label="New time"
+                    required
+                    value={draftTime}
+                    onChange={(event) => setDraftTime(event.target.value)}
+                    className="min-h-11 rounded-xl border-2 border-line bg-cream px-3 text-sm font-bold text-ink focus:border-brand"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isPending || draftTime === ""}
+                    className="min-h-11 rounded-xl border-2 border-line bg-cream px-3 text-sm font-bold text-ink hover:border-brand disabled:opacity-40"
+                  >
+                    Add
+                  </button>
+                </form>
               )}
             </div>
           )}

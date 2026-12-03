@@ -378,8 +378,8 @@ const SettingsSchema = z.object({
   dailyGoalMinutes: z.union([5, 10, 15, 20, 30, 45, 60].map((m) => z.literal(m))).optional(),
   remindersEnabled: z.boolean().optional(),
   phraseEnabled: z.boolean().optional(),
-  phraseHours: z
-    .array(z.int().min(0).max(23))
+  phraseTimes: z
+    .array(z.int().min(0).max(1439))
     .min(1)
     .max(6)
     .refine((hours) => new Set(hours).size === hours.length)
@@ -391,13 +391,13 @@ export async function updateSettings(input: z.input<typeof SettingsSchema>): Pro
   if (!parsed.success) return { ok: false, error: "invalid" };
   const ctx = await getUserContext();
   if (!ctx) return { ok: false, error: "signed-out" };
-  const { dailyGoalMinutes, remindersEnabled, phraseEnabled, phraseHours } = parsed.data;
+  const { dailyGoalMinutes, remindersEnabled, phraseEnabled, phraseTimes } = parsed.data;
   const { error } = await ctx.supabase.from("user_settings").upsert({
     user_id: ctx.user.id,
     ...(dailyGoalMinutes !== undefined && { daily_goal_minutes: dailyGoalMinutes }),
     ...(remindersEnabled !== undefined && { reminders_enabled: remindersEnabled }),
     ...(phraseEnabled !== undefined && { phrase_enabled: phraseEnabled }),
-    ...(phraseHours !== undefined && { phrase_hours: phraseHours.toSorted((a, b) => a - b) }),
+    ...(phraseTimes !== undefined && { phrase_times: phraseTimes.toSorted((a, b) => a - b) }),
     time_zone: await getTimeZone(),
     updated_at: new Date().toISOString(),
   });

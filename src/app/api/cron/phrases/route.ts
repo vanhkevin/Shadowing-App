@@ -5,7 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 interface SettingsRow {
   user_id: string;
   time_zone: string;
-  phrase_hours: number[];
+  // Minutes after local midnight.
+  phrase_times: number[];
   phrase_sent_at: string | null;
 }
 
@@ -19,21 +20,34 @@ interface SubscriptionRow {
 // Every phrase in the vocabulary topics; one is picked at random, so a phrase comes back now and then.
 const PHRASES = VOCAB_TOPICS.flatMap((topic) => topic.phrases.map((phrase) => ({ ...phrase, slug: topic.slug })));
 
-// A run soon after another (a retried or late hourly run) sends nothing twice.
-const MIN_GAP_MS = 50 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const DAY_MINUTES = 24 * 60;
+// A time is still sent this many minutes late, when a run was missed.
+const LATE_MINUTES = 10;
 
-function getLocalHour(timeZone: string, date: Date): number | null {
+function getLocalMinutes(timeZone: string, date: Date): number | null {
   try {
-    const hour = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).formatToParts(date).find((part) => part.type === "hour");
-    return hour ? Number(hour.value) : null;
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(date);
+    const read = (type: "hour" | "minute") => Number(parts.find((part) => part.type === type)?.value);
+    const minutes = read("hour") * 60 + read("minute");
+    return Number.isInteger(minutes) ? minutes : null;
   } catch {
     return null;
   }
 }
 
+// The moment the latest of the learner's times came round, if that was in the last few minutes.
+function getDueMoment(times: number[], localMinutes: number, now: Date): Date | null {
+  const minutesAgo = Math.min(...times.map((time) => (localMinutes - time + DAY_MINUTES) % DAY_MINUTES));
+  if (minutesAgo >= LATE_MINUTES) return null;
+  const minuteStart = Math.floor(now.getTime() / MINUTE_MS) * MINUTE_MS;
+  return new Date(minuteStart - minutesAgo * MINUTE_MS);
+}
+
 const pickPhrase = () => PHRASES[Math.floor(Math.random() * PHRASES.length)];
 
-// Called every hour by .github/workflows/phrase-reminders.yml. Sends a phrase to learners whose picked hour it is.
+// Called every minute by Supabase pg_cron (supabase/migrations/035_phrase_times.sql). Sends a phrase to learners
+// whose picked time has come, once per time.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
@@ -50,16 +64,18 @@ export async function GET(request: Request) {
 
   const { data, error } = await admin
     .from("user_settings")
-    .select("user_id, time_zone, phrase_hours, phrase_sent_at")
+    .select("user_id, time_zone, phrase_times, phrase_sent_at")
     .eq("phrase_enabled", true)
     .limit(5000);
   if (error) return Response.json({ error: "failed" }, { status: 500 });
   const now = new Date();
   const dueUsers = ((data ?? []) as SettingsRow[])
     .filter((row) => {
-      const hour = getLocalHour(row.time_zone, now);
-      const isRecent = row.phrase_sent_at !== null && now.getTime() - new Date(row.phrase_sent_at).getTime() < MIN_GAP_MS;
-      return hour !== null && row.phrase_hours.includes(hour) && !isRecent;
+      const localMinutes = getLocalMinutes(row.time_zone, now);
+      const dueMoment = localMinutes === null ? null : getDueMoment(row.phrase_times, localMinutes, now);
+      // Sent already since that time came round.
+      const isSent = dueMoment !== null && row.phrase_sent_at !== null && new Date(row.phrase_sent_at) >= dueMoment;
+      return dueMoment !== null && !isSent;
     })
     .map((row) => row.user_id);
   if (dueUsers.length === 0) return Response.json({ sent: 0 });
