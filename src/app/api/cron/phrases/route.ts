@@ -44,14 +44,13 @@ function getDueMoment(times: number[], localMinutes: number, now: Date): Date | 
   return new Date(minuteStart - minutesAgo * MINUTE_MS);
 }
 
-// What the notification shows, most useful first (a folded notification shows only the first lines): what it
-// means, the example to copy, then when you would say or hear it. A tap opens the phrase's card in the topic.
+// What the notification shows: the phrase, what it means, and the example to copy. Short enough to show whole
+// (a phone shows about four lines before "…"; the longest is 107 characters), so no situation line.
+// A tap opens the phrase's card in the topic.
 function getPhraseNotice(phrase: (typeof PHRASES)[number]) {
-  const lines = [`Means: ${phrase.meaning}`, `${phrase.role === "hear" ? "You'll hear" : "Say"}: "${phrase.example}"`];
-  if (phrase.situation) lines.push(`When: ${phrase.situation}`);
   return {
     title: phrase.phrase,
-    body: lines.join("\n"),
+    body: `${phrase.meaning}\n${phrase.role === "hear" ? "You'll hear: " : ""}"${phrase.example}"`,
     url: `/words/${phrase.slug}?step=learn&phrase=${encodeURIComponent(phrase.phrase)}`,
   };
 }

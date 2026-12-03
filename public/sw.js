@@ -122,8 +122,10 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       const existing = windows.find((w) => w.url.startsWith(self.location.origin));
       if (existing) {
-        existing.navigate(url);
-        return existing.focus();
+        // The page goes to the URL itself (ServiceWorkerRegister): WindowClient.navigate does nothing on iPhone,
+        // which left the app on the page it was showing.
+        existing.postMessage({ type: "open-url", url });
+        return existing.focus().catch(() => undefined);
       }
       return self.clients.openWindow(url);
     }),
