@@ -281,6 +281,8 @@ test("a conversation with the AI goes on, shows mistakes, steps back and ends wi
   await screen.getByRole("button", { name: "Send" }).click();
   await screen.getByRole("button", { name: "2 mistakes · see the correction" }).click();
   await expect(screen.getByText("Use a with one cup.")).toBeVisible();
+  await screen.getByRole("button", { name: "Try it again" }).click();
+  await expect(screen.getByRole("button", { name: "Say it again" })).toBeVisible();
   await screen.getByRole("button", { name: "Back", exact: true }).click();
   await expect(screen.getByText("I want coffee")).toHaveCount(0);
   await screen.getByLabel("Your answer").fill("I want coffee");

@@ -266,6 +266,8 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
 
   const beginAnswer = async () => {
     stopVoice();
+    // An open card may be recording a try of its own.
+    setOpenTurn(null);
     setError(null);
     shouldSendRef.current = true;
     setPhase("answering");

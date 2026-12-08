@@ -1,4 +1,6 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
+import { Icon } from "@/components/Icon";
+import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { NaturalVoice } from "@/components/speak/NaturalVoice";
 import { StressedText, WordStressList } from "@/components/speak/StressedText";
 import type { AnswerCheck } from "@/hooks/useAnswerFeedback";
@@ -14,6 +16,8 @@ interface FeedbackCardProps {
 
 // The coach's feedback on one answer: what was meant, the mistakes, and the answer said naturally with its stress.
 export function FeedbackCard({ feedback, typedText, onPlay, onFallback }: FeedbackCardProps) {
+  // The recorder asks for the microphone, so it only appears when the learner wants to try.
+  const [isTrying, setIsTrying] = useState(false);
   return (
     <div className="card p-4 text-left">
       <p className="text-xs font-bold uppercase tracking-wide text-muted">Feedback</p>
@@ -59,6 +63,16 @@ export function FeedbackCard({ feedback, typedText, onPlay, onFallback }: Feedba
         <WordStressList sentence={feedback.stress} />
         <NaturalVoice key={feedback.corrected} url={feedback.sayUrl} onPlay={onPlay} onFallback={(rate) => onFallback(feedback.corrected, rate)} />
         <p className="mt-2 text-sm text-muted">Listen to how it flows, then say it with the same rhythm.</p>
+        {isTrying ? (
+          <div className="mt-3">
+            <VoiceRecorder key={feedback.corrected} target={feedback.corrected} onBeforeRecord={onPlay} recordLabel="Say it again" />
+          </div>
+        ) : (
+          <button type="button" onClick={() => setIsTrying(true)} className="btn-3d btn-soft mt-3 w-full py-2.5 text-sm">
+            <Icon name="mic" className="size-4" />
+            Try it again
+          </button>
+        )}
       </div>
     </div>
   );
