@@ -22,7 +22,7 @@ const stories = [
   ...QUICK_TOPICS.map((topic) => ({ id: getQuickNarrationId(topic), lines: toLines(narrator(getQuickNarration(topic))) })),
   ...SONGS.map((song) => ({ id: getSongNarrationId(song), lines: toLines(narrator(getSongNarration(song))) })),
   { id: APP_NARRATION_ID, lines: toLines(narrator(getAppNarration())) },
-  // Mai, the learner's side, always in the same American woman's voice (it also reads the phrases); the other
+  // Lucia, the learner's side, always in the same American woman's voice (it also reads the phrases); the other
   // speaker in a British voice of their own.
   ...SMALL_TALK_DAYS.map((day) => ({
     id: day.id,

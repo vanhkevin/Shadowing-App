@@ -190,20 +190,20 @@ interface DialogueLineProps {
   onPlay?: () => void;
 }
 
-// One line of the dialogue as a chat bubble: Mai on the right, the other person on the left.
+// One line of the dialogue as a chat bubble: Lucia on the right, the other person on the left.
 function DialogueLine({ line, isActive, isTextShown, onPlay }: DialogueLineProps) {
-  const isMai = line.speaker === LEARNER_NAME;
+  const isLearner = line.speaker === LEARNER_NAME;
   return (
-    <li className={`flex ${isMai ? "justify-end" : "justify-start"}`}>
+    <li className={`flex ${isLearner ? "justify-end" : "justify-start"}`}>
       <button
         type="button"
         onClick={onPlay}
         aria-label={`Play ${line.speaker}'s line`}
-        className={`max-w-[85%] rounded-3xl px-4 py-2.5 text-left transition-shadow ${isMai ? "rounded-br-md bg-brand text-on-brand" : "rounded-bl-md bg-surface text-ink"} ${
+        className={`max-w-[85%] rounded-3xl px-4 py-2.5 text-left transition-shadow ${isLearner ? "rounded-br-md bg-brand text-on-brand" : "rounded-bl-md bg-surface text-ink"} ${
           isActive ? "ring-4 ring-accent/50" : ""
         }`}
       >
-        <span className={`block text-xs font-bold ${isMai ? "text-on-brand/80" : "text-muted"}`}>{line.speaker}</span>
+        <span className={`block text-xs font-bold ${isLearner ? "text-on-brand/80" : "text-muted"}`}>{line.speaker}</span>
         {isTextShown ? (
           <span lang="en" className="block text-lg">
             {line.text}
@@ -263,7 +263,7 @@ function PhraseCards({ day, voice, onClose, onDone }: PhraseCardsProps) {
       }
     >
       {isFinished ? (
-        <FocusSummary title="Phrases learned" detail={`Listen for them in the conversation: ${getSmallTalkPartner(day)} and Mai use them all.`}>
+        <FocusSummary title="Phrases learned" detail={`Listen for them in the conversation: ${getSmallTalkPartner(day)} and Lucia use them all.`}>
           <button type="button" onClick={onClose} className="btn-3d btn-brand py-3">
             Done
           </button>
