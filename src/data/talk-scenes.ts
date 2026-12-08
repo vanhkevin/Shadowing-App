@@ -11,6 +11,9 @@ export interface TalkScene {
   brief: string;
   // How the AI may start; one is picked each time.
   openings: string[];
+  // Light, friendly chat where keeping it going is the skill: Emma leaves room for the learner, and the recap
+  // looks at how they did it.
+  isSmallTalk?: boolean;
 }
 
 const ROLE_PLAYS: TalkScene[] = [
@@ -26,8 +29,7 @@ const ROLE_PLAYS: TalkScene[] = [
     slug: "cafe",
     title: "Ordering coffee",
     intro: "You're at a busy café. Emma takes your order. Choose a drink, a size and something to eat, and pay.",
-    brief:
-      "You are a barista in a coffee shop and the learner is your customer. Ask about drink, size, milk, food, for here or to go, and payment.",
+    brief: "You are a barista in a coffee shop and the learner is your customer. Ask about drink, size, milk, food, for here or to go, and payment.",
     openings: ["Hi! What can I get for you today?", "Good morning! Are you ready to order?"],
   },
   {
@@ -87,14 +89,6 @@ const ROLE_PLAYS: TalkScene[] = [
     openings: ["Hi, you look a little lost. Can I help you?"],
   },
   {
-    slug: "meeting-someone",
-    title: "Meeting someone new",
-    intro: "You're at a party where you don't know anyone. Emma says hello. Keep the small talk going, and ask questions too.",
-    brief:
-      "You are a guest at a friend's party, making small talk with the learner, whom you have never met. Share a little about yourself too. You are from Boston, teach music, and like hiking.",
-    openings: ["Hi! I don't think we've met. I'm Emma. What's your name?"],
-  },
-  {
     slug: "work-problem",
     title: "A problem at work",
     intro: "Emma is your manager. Something isn't going well with your work. Explain it, and agree what to do next.",
@@ -103,6 +97,76 @@ const ROLE_PLAYS: TalkScene[] = [
     openings: ["Hi, come in. You wanted to talk to me. What's going on?"],
   },
 ];
+
+// Chats about nothing much, with people you half know or don't know at all.
+const SMALL_TALKS: TalkScene[] = (
+  [
+    {
+      slug: "meeting-someone",
+      title: "Meeting someone new",
+      intro: "You're at a party where you don't know anyone. Emma says hello. Keep the small talk going, and ask questions too.",
+      brief:
+        "You are a guest at a friend's party, making small talk with the learner, whom you have never met. Share a little about yourself too. You are from Boston, teach music, and like hiking.",
+      openings: ["Hi! I don't think we've met. I'm Emma. What's your name?"],
+    },
+    {
+      slug: "elevator",
+      title: "In the lift with a neighbour",
+      intro: "Emma lives in your building. You meet her in the lift. Chat for a minute: say how you are and ask about her too.",
+      brief:
+        "You are the learner's friendly neighbour, riding the lift with them. Chat lightly about the building, the weather, your day or your weekend plans. Invent simple details about your life.",
+      openings: ["Oh, hi! We keep meeting in here. How's your day going?", "Morning! Off to work already? How are things?"],
+    },
+    {
+      slug: "monday-morning",
+      title: "Monday morning at work",
+      intro: "Emma is a colleague. It's Monday morning and she asks about your weekend. Tell her about it, and ask about hers.",
+      brief:
+        "You are the learner's friendly colleague on a Monday morning by the coffee machine. Chat about the weekend, yours and theirs. Yours was simple: a family lunch, a movie, a walk. Don't talk about work tasks.",
+      openings: ["Morning! How was your weekend?", "Hey, good morning! Did you have a nice weekend?"],
+    },
+    {
+      slug: "bus-stop",
+      title: "Waiting for the bus",
+      intro: "You're waiting at a bus stop and the bus is late. Emma, a stranger, starts chatting. Keep it light and friendly.",
+      brief:
+        "You are a stranger waiting at the same bus stop as the learner, and the bus is late. Make easy small talk: the weather, the late bus, the area, where you are both going. Invent simple details.",
+      openings: ["This bus is always late, isn't it? And in this weather too!", "Wow, it's cold today. Have you been waiting long?"],
+    },
+    {
+      slug: "coffee-break",
+      title: "A coffee break at work",
+      intro: "Emma works in another team. You meet her in the office kitchen. Get to know each other a little.",
+      brief:
+        "You work on the design team at the learner's company and you meet them in the office kitchen. You know each other's faces but have never really talked. Chat about how long you've worked there, lunch places nearby, hobbies. Invent simple details.",
+      openings: ["Hi! I've seen you around, but we've never really talked. I'm Emma, from design. Which team are you on?"],
+    },
+    {
+      slug: "old-friend",
+      title: "Seeing an old friend",
+      intro: "You meet Emma, an old school friend, in the street after years. Catch up on what you've both been doing.",
+      brief:
+        "You are the learner's old school friend and you meet them in the street after five years. Be happy and surprised. Catch up: work, family, where you live now, old school memories. Invent simple details about your life.",
+      openings: ["Oh my gosh, is that you? It's been ages! How have you been?"],
+    },
+    {
+      slug: "taxi-ride",
+      title: "Chatting with a taxi driver",
+      intro: "Emma is your taxi driver and likes to chat. Talk about the city, your trip and your plans.",
+      brief:
+        "You are a chatty taxi driver taking the learner across your city. Make small talk: where they're from, why they're here, the traffic, places they should see. Invent simple details about your city.",
+      openings: ["Hi there! Airport to the city center, right? So, is this your first time here?"],
+    },
+    {
+      slug: "haircut",
+      title: "Getting a haircut",
+      intro: "Emma is cutting your hair and making conversation. Chat about your week, your plans and anything that comes up.",
+      brief:
+        "You are a friendly hairdresser cutting the learner's hair. Make the usual small talk: their week, weekend plans, holidays, the weather. Say a little about how you want their hair only now and then.",
+      openings: ["Okay, just a trim today? So, have you got any plans for the weekend?"],
+    },
+  ] satisfies TalkScene[]
+).map((scene) => ({ ...scene, isSmallTalk: true }));
 
 export const getChatSlug = (topicSlug: string) => `chat-${topicSlug}`;
 
@@ -114,9 +178,9 @@ const CHATS: TalkScene[] = QUICK_TOPICS.map(({ slug, topic, questions }) => ({
   openings: questions.map((item) => item.question),
 }));
 
-// Talk with AI lists the role plays; a chat is opened from its topic in Talk about it.
-export const TALK_SCENES = ROLE_PLAYS;
+// Talk with AI lists the role plays and small talks; a chat is opened from its topic in Talk about it.
+export const TALK_SCENES = [...ROLE_PLAYS, ...SMALL_TALKS];
 
 export function getTalkScene(slug: string): TalkScene | undefined {
-  return [...ROLE_PLAYS, ...CHATS].find((scene) => scene.slug === slug);
+  return [...TALK_SCENES, ...CHATS].find((scene) => scene.slug === slug);
 }

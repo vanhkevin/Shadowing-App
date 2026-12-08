@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/Icon";
 import { FocusSummary } from "@/components/lesson/FocusScreen";
-import type { AnsweredTurn } from "@/components/speak/AiTalk";
+import type { AnsweredTurn, SceneCard } from "@/components/speak/AiTalk";
 import { NaturalVoice } from "@/components/speak/NaturalVoice";
 import { StressedText } from "@/components/speak/StressedText";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
 import type { AnswerCheck } from "@/hooks/useAnswerFeedback";
 import { browserVoice } from "@/hooks/useLinePlayer";
-import type { TalkHabit } from "@/lib/talk";
+import type { TalkHabit, TalkSkill } from "@/lib/talk";
 import { askTalk, readMistakes } from "@/lib/talk-client";
 
 interface TalkRecapProps {
+  scene: SceneCard;
   turns: AnsweredTurn[];
   checks: Record<number, AnswerCheck | undefined>;
   onAgain: () => void;
@@ -21,7 +23,7 @@ interface TalkRecapProps {
 const MAX_SENTENCES = 5;
 
 // The end of a conversation: the mistakes that keep coming back, and the corrected sentences to say again.
-export function TalkRecap({ turns, checks, onAgain, onClose }: TalkRecapProps) {
+export function TalkRecap({ scene, turns, checks, onAgain, onClose }: TalkRecapProps) {
   const results = turns.map((turn) => checks[turn.id]);
   const isChecking = results.some((result) => !result);
   const feedbacks = results.flatMap((result) => (result?.feedback ? [result.feedback] : []));
@@ -48,6 +50,7 @@ export function TalkRecap({ turns, checks, onAgain, onClose }: TalkRecapProps) {
           Back
         </button>
       </FocusSummary>
+      {scene.isSmallTalk && <SmallTalkSkills scene={scene.slug} turns={turns} />}
       {!isChecking && mistakes > 0 && <Habits />}
       {toSay.length > 0 && (
         <section aria-labelledby="say-again" className="mt-6">
@@ -71,6 +74,61 @@ export function TalkRecap({ turns, checks, onAgain, onClose }: TalkRecapProps) {
         </section>
       )}
     </>
+  );
+}
+
+interface SmallTalkSkillsProps {
+  scene: string;
+  turns: AnsweredTurn[];
+}
+
+// How the learner kept a small talk going: reacting, saying more and asking back.
+function SmallTalkSkills({ scene, turns }: SmallTalkSkillsProps) {
+  const [skills, setSkills] = useState<TalkSkill[] | null>(null);
+  const [isFailed, setIsFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = async () => {
+      const request = { action: "skills", scene, turns: turns.map(({ ai, said }) => ({ ai: ai.text, said })) };
+      const data = await askTalk(request, null, controller.signal);
+      if (controller.signal.aborted) return;
+      if (data.skills?.length) setSkills(data.skills);
+      else setIsFailed(true);
+    };
+    void load();
+    return () => controller.abort();
+    // The conversation is over: its turns don't change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (isFailed) return null;
+  return (
+    <section aria-labelledby="small-talk-skills" className="mt-6">
+      <h2 id="small-talk-skills" className="text-lg font-extrabold text-ink">
+        How you kept it going
+      </h2>
+      {!skills ? (
+        <p className="animate-pulse text-sm text-muted">Looking at your small talk…</p>
+      ) : (
+        <ul className="mt-3 space-y-3">
+          {skills.map((item) => (
+            <li key={item.skill} className="card p-4">
+              <p className="flex items-center gap-2 font-extrabold text-ink">
+                <Icon name={item.isGood ? "check" : "repeat"} className={`size-5 ${item.isGood ? "text-brand" : "text-accent"}`} />
+                {item.skill}
+                <span className="text-sm font-semibold text-muted">· {item.isGood ? "Well done" : "Try more"}</span>
+              </p>
+              <p className="mt-1 text-sm text-muted">{item.note}</p>
+              <p className="mt-2 text-xs font-bold uppercase tracking-wide text-brand">You could say</p>
+              <p lang="en" className="text-ink">
+                {item.tip}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

@@ -3,7 +3,7 @@ import { getTalkScene } from "@/data/talk-scenes";
 import { getSayUrl, isSignedText, signText } from "@/lib/natural-voice";
 import { SPEAK_TALK_PER_DAY, SPEAK_TALK_PER_MINUTE, checkRateLimits, getRateLimitSubject } from "@/lib/rate-limit";
 import { isSpeakingCoachConfigured, transcribeAnswer } from "@/lib/speaking-coach";
-import { MAX_LINE_LENGTH, MAX_SAID_LENGTH, TALK_ANSWERS, getTalkHabits, getTalkHelp, getTalkReply } from "@/lib/talk";
+import { MAX_LINE_LENGTH, MAX_SAID_LENGTH, TALK_ANSWERS, getTalkHabits, getTalkHelp, getTalkReply, getTalkSkills } from "@/lib/talk";
 import { getUserContext } from "@/lib/user-data";
 
 const MAX_AUDIO_BYTES = 2_500_000;
@@ -23,6 +23,12 @@ const RequestSchema = z.discriminatedUnion("action", [
     action: z.literal("recap"),
     mistakes: z.array(z.object({ said: z.string().max(300), better: z.string().max(300), why: z.string().max(300) })).min(2).max(40),
   }),
+  // How a small talk was kept going; only looked at, so its lines need no signature.
+  z.object({
+    action: z.literal("skills"),
+    scene: z.string().max(60),
+    turns: z.array(z.object({ ai: z.string().min(1).max(MAX_LINE_LENGTH), said: z.string().min(1).max(MAX_SAID_LENGTH) })).min(1).max(TALK_ANSWERS),
+  }),
 ]);
 
 const toLine = (text: string) => ({ text, sig: signText(text), sayUrl: getSayUrl(text) });
@@ -37,8 +43,8 @@ function parseJson(text: FormDataEntryValue | null | undefined): unknown {
   }
 }
 
-// A conversation with the AI: its first line, its reply to a recorded or typed answer, help with answering, and the
-// mistakes that keep coming back. The learner's browser holds the conversation; /api/speak/talks keeps it.
+// A conversation with the AI: its first line, its reply to a recorded or typed answer, help with answering, the
+// mistakes that keep coming back, and how a small talk was kept going. The learner's browser holds the conversation; /api/speak/talks keeps it.
 export async function POST(request: Request) {
   if (!isSpeakingCoachConfigured()) return Response.json({ error: "Conversations aren't set up." }, { status: 503 });
 
@@ -61,6 +67,11 @@ export async function POST(request: Request) {
   }
   const scene = getTalkScene(body.scene);
   if (!scene) return badRequest();
+  if (body.action === "skills") {
+    if (!scene.isSmallTalk) return badRequest();
+    const skills = await getTalkSkills(scene, body.turns).catch(() => null);
+    return skills ? Response.json({ skills }) : failed();
+  }
   if (body.action === "start") return Response.json({ line: toLine(scene.openings[Math.floor(Math.random() * scene.openings.length)]) });
 
   const turns = body.turns.map(({ ai, said }) => ({ ai: ai.text, said }));

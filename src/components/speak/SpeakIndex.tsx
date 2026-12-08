@@ -6,7 +6,7 @@ import { SpeakModes } from "@/components/speak/SpeakModes";
 import { QUICK_TOPICS } from "@/data/quick-answers";
 import { TALK_SCENES, getChatSlug, type TalkScene } from "@/data/talk-scenes";
 
-export const toSceneCard = ({ slug, title, intro }: TalkScene): SceneCard => ({ slug, title, intro });
+export const toSceneCard = ({ slug, title, intro, isSmallTalk }: TalkScene): SceneCard => ({ slug, title, intro, isSmallTalk });
 
 interface SpeakIndexProps {
   // A situation or topic open on top of the list, on its own page.

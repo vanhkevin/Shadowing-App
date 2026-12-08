@@ -12,7 +12,7 @@ import { loadHistoryCounts, type HistoryCounts } from "@/lib/talk-history";
 interface SpeakModesProps {
   // Talk about it: quick questions, or a chat with Emma on the topic.
   topics: { topic: QuickTopic; chatSlug: string }[];
-  // Talk with AI: situations to play.
+  // Talk with AI: situations to play, and small talks.
   scenes: SceneCard[];
 }
 
@@ -34,6 +34,9 @@ export function SpeakModes({ topics, scenes }: SpeakModesProps) {
       isGone = true;
     };
   }, []);
+
+  const situations = scenes.filter((scene) => !scene.isSmallTalk);
+  const smallTalks = scenes.filter((scene) => scene.isSmallTalk);
 
   const card = (key: string, href: string, icon: IconName, title: string, detail: string | null, count: number) => (
     <li key={key}>
@@ -62,7 +65,16 @@ export function SpeakModes({ topics, scenes }: SpeakModesProps) {
         </h2>
         <p className="text-sm text-muted">Emma, an AI, plays the other person. Speak or type.</p>
         <ul className="stagger mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
-          {scenes.map((item) => card(item.slug, `/speak/talk/${item.slug}`, getSpeakIcon(item.slug), item.title, null, counts?.talks[item.slug] ?? 0))}
+          {situations.map((item) => card(item.slug, `/speak/talk/${item.slug}`, getSpeakIcon(item.slug), item.title, null, counts?.talks[item.slug] ?? 0))}
+        </ul>
+      </section>
+      <section aria-labelledby="small-talk" className="mt-8">
+        <h2 id="small-talk" className="text-lg font-extrabold text-ink">
+          Small talk
+        </h2>
+        <p className="text-sm text-muted">Easy chats with neighbours, colleagues and strangers. Keep them going: react, say more and ask back.</p>
+        <ul className="stagger mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
+          {smallTalks.map((item) => card(item.slug, `/speak/talk/${item.slug}`, getSpeakIcon(item.slug), item.title, null, counts?.talks[item.slug] ?? 0))}
         </ul>
       </section>
       <section id="topics" aria-labelledby="topics-title" className="mt-8 scroll-mt-20">

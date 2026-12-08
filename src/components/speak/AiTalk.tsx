@@ -17,7 +17,7 @@ import type { TalkHelp } from "@/lib/talk";
 import { askTalk, keepMistakes, readIsTyping, writeIsTyping, type TalkLine } from "@/lib/talk-client";
 import { deleteTalk, isTalkId, loadTalk, loadTalks, saveTalk, toTalkBody, type TalkSummary } from "@/lib/talk-history";
 
-export type SceneCard = Pick<TalkScene, "slug" | "title" | "intro">;
+export type SceneCard = Pick<TalkScene, "slug" | "title" | "intro" | "isSmallTalk">;
 
 interface AiTalkProps {
   scene: SceneCard;
@@ -331,7 +331,7 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
     return (
       <FocusScreen title={title} progress={1} onClose={onClose}>
         <audio {...audioProps} />
-        <TalkRecap turns={turns} checks={checks} onAgain={() => void begin()} onClose={onClose} />
+        <TalkRecap scene={scene} turns={turns} checks={checks} onAgain={() => void begin()} onClose={onClose} />
       </FocusScreen>
     );
   }

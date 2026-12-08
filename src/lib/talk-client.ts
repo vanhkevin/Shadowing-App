@@ -1,5 +1,5 @@
 // The browser's side of a conversation with the AI: calling /api/speak/talk, and what is remembered on this device.
-import type { TalkHabit, TalkHelp, TalkMistake } from "./talk";
+import type { TalkHabit, TalkHelp, TalkMistake, TalkSkill } from "./talk";
 
 // The signature shows the server that it wrote this line itself.
 export interface TalkLine {
@@ -14,6 +14,7 @@ interface TalkAnswer {
   isOver?: boolean;
   help?: TalkHelp;
   habits?: TalkHabit[];
+  skills?: TalkSkill[];
   error?: string;
 }
 

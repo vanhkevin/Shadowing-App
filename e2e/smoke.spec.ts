@@ -293,6 +293,38 @@ test("a conversation with the AI goes on, shows mistakes, steps back and ends wi
   await expect(screen.getByText("Say these again")).toBeVisible();
 });
 
+test("a small talk ends with how the learner kept it going", async ({ page }) => {
+  const line = (text: string) => ({ text, sig: "x", sayUrl: null });
+  const skill = (name: string, isGood: boolean) => ({ skill: name, isGood, note: `Note on ${name}.`, tip: `Tip for ${name}.` });
+  await page.route("**/api/speak/talk", async (route) => {
+    const body = route.request().postData() ?? "";
+    if (body.includes('"action":"start"')) return route.fulfill({ json: { line: line("Morning! How was your weekend?") } });
+    if (body.includes('"action":"skills"')) {
+      return route.fulfill({ json: { skills: [skill("Reacting", true), skill("Saying more", false), skill("Asking back", false)] } });
+    }
+    return route.fulfill({ json: { said: "Good", line: line("Oh nice! What did you get up to?"), isOver: false } });
+  });
+  await page.route("**/api/speak/feedback", (route) =>
+    route.fulfill({
+      json: {
+        transcript: "Good",
+        feedback: { meaning: "Your weekend was good.", answersQuestion: true, fixed: "Good", corrected: "It was good.", mistakes: [], stress: ["It was good."], sayUrl: null },
+      },
+    }),
+  );
+  await openPage(page, "/speak");
+  await expect(page.getByRole("heading", { name: "Small talk" })).toBeVisible();
+  await page.getByRole("link", { name: "Monday morning at work" }).click();
+  const screen = page.getByRole("dialog", { name: "Talk with Emma" });
+  await screen.getByRole("button", { name: "Type", exact: true }).click();
+  await screen.getByRole("button", { name: "Start talking" }).click();
+  await screen.getByLabel("Your answer").fill("Good");
+  await screen.getByRole("button", { name: "Send" }).click();
+  await screen.getByRole("button", { name: "Finish" }).click();
+  await expect(screen.getByRole("heading", { name: "How you kept it going" })).toBeVisible();
+  await expect(screen.getByText("Tip for Asking back.")).toBeVisible();
+});
+
 test("a conversation is kept, continued where it stopped and looked back at", async ({ page, request }) => {
   const line = (text: string) => ({ text, sig: "x", sayUrl: null });
   const feedback = {

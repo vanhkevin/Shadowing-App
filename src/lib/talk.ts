@@ -29,7 +29,11 @@ ${
   isLast
     ? ""
     : "- The point is to make them talk, so your question starts with What, Which, How, Where, When or Why, or offers a choice of two things. Never a question that \"yes\" or \"no\" answers (Do you..., Would you..., Are you..., Can I...).\n- If they only said a word or two, react to it and ask for a little more about it.\n"
-}- When they made a real grammar or word mistake (not a small slip like "thank" for "thanks"), first say back what they meant in correct English, keeping their words, as a friend would (They: "I want drink a orange juice" -> "Sure, you want an orange juice."). Never say it was wrong.
+}${
+  !isLast && scene.isSmallTalk
+    ? "- This is small talk, and keeping it going is what they practise. Share bits of your own life too (an opinion, your day, a little story). About one reply in three, just share something and ask nothing, so they have to react or ask you back. When they ask you something, answer with a detail.\n"
+    : ""
+}- When they made a real grammar or word mistake (not a small slip like "thank" for "thanks"), first say back what they meant in correct English, keeping their words but speaking to them (their "I" is your "you"), as a friend would (They: "I want drink a orange juice" -> "Sure, you want an orange juice."). Never say it was wrong. When their mistake is in a question to you, just answer it; don't repeat the question.
 - If they didn't answer your question (they only said hello, or something unclear), reply to that naturally and ask it again in other words. Never pretend they answered.
 - Don't start two replies the same way, and don't use "Great" or "Awesome" more than once in the whole conversation.
 - At most 25 words in all, with simple everyday words. It is read out loud: plain sentences, no lists, emoji, stage directions or quotation marks.
@@ -136,4 +140,41 @@ export async function getTalkHabits(mistakes: TalkMistake[]): Promise<TalkHabit[
   const text = await askCoach(HABITS_PROMPT, list, { name: "habits", schema: HABITS_SCHEMA });
   const { habits } = HabitsSchema.parse(JSON.parse(text.replace(/\p{Zs}/gu, " ").replaceAll("*", "")));
   return habits.filter((habit) => habit.count >= 2).slice(0, 3);
+}
+
+export const SMALL_TALK_SKILLS = ["Reacting", "Saying more", "Asking back"] as const;
+
+const SKILLS_PROMPT = `You are an English coach. A learner (CEFR A2-B1, Vietnamese) just made small talk with Emma. Judge how they kept the chat going, not their grammar, on three skills:
+- Reacting: they showed interest in what Emma said ("Oh really?", "That sounds fun", "Lucky you!").
+- Saying more: their answers gave a detail or a reason, not only "yes", "good" or one word.
+- Asking back: they asked Emma questions too ("How about you?", "What did you do?").
+For each: isGood = whether they mostly did it, note = one short, kind sentence to the learner ("you") on what they did, naming one of their answers, tip = the exact words they could have said at a real moment of this chat (only those words: no "I could say", no quotation marks), A2-B1, one or two short sentences.`;
+
+const SKILLS_SCHEMA = {
+  type: "object",
+  properties: {
+    skills: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { skill: { type: "string", enum: [...SMALL_TALK_SKILLS] }, isGood: { type: "boolean" }, note: { type: "string" }, tip: { type: "string" } },
+        required: ["skill", "isGood", "note", "tip"],
+      },
+    },
+  },
+  required: ["skills"],
+};
+const SkillsSchema = z.object({
+  skills: z.array(z.object({ skill: z.enum(SMALL_TALK_SKILLS), isGood: z.boolean(), note: z.string(), tip: z.string() })),
+});
+export type TalkSkill = z.infer<typeof SkillsSchema>["skills"][number];
+
+// How the learner kept a small talk going: one note and one sentence to try for each skill, in a fixed order.
+export async function getTalkSkills(scene: TalkScene, turns: TalkTurn[]): Promise<TalkSkill[]> {
+  const text = await askCoach(SKILLS_PROMPT, `The situation: ${scene.intro}\n${describeTurns(turns)}`, { name: "skills", schema: SKILLS_SCHEMA });
+  const { skills } = SkillsSchema.parse(JSON.parse(text.replace(/\p{Zs}/gu, " ").replaceAll("*", "")));
+  return SMALL_TALK_SKILLS.flatMap((name) => {
+    const found = skills.find((item) => item.skill === name);
+    return found ? [{ ...found, note: cleanLine(found.note), tip: cleanLine(found.tip) }] : [];
+  });
 }

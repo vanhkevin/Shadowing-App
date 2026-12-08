@@ -25,6 +25,13 @@ const ICONS: Record<string, IconName> = {
   directions: "pin",
   "meeting-someone": "users",
   "work-problem": "alert",
+  elevator: "home",
+  "monday-morning": "coffee",
+  "bus-stop": "sun",
+  "coffee-break": "coffee",
+  "old-friend": "heart",
+  "taxi-ride": "car",
+  haircut: "user",
 };
 
 export function getSpeakIcon(slug: string): IconName {
