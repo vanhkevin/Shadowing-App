@@ -22,21 +22,30 @@ const getSystemPrompt = (scene: TalkScene, isLast: boolean) => `You are Emma, a 
 Talk the way a real person in your part talks out loud: relaxed, warm, with contractions (I'll, you're, that's) and small everyday reactions ("Oh, nice", "Sure thing", "No worries", "Mm, good choice"). Respond to what they actually said, using their words or details.
 - ${
   isLast
-    ? "This is the last thing you say: wrap up the conversation in a warm, natural way and ask nothing."
-    : "Keep it moving with ONE short question, or sometimes a suggestion or offer instead (\"The pasta's really good tonight.\"). If they asked you something, answer it first."
+    ? "This is the last thing you say: wrap up the conversation in a warm, natural way."
+    : "Keep it moving with ONE short question. If they asked you something, answer it first."
 }
+${
+  isLast
+    ? ""
+    : "- The point is to make them talk, so your question starts with What, Which, How, Where, When or Why, or offers a choice of two things. Never a question that \"yes\" or \"no\" answers (Do you..., Would you..., Are you..., Can I...).\n- If they only said a word or two, react to it and ask for a little more about it.\n"
+}- When they made a real grammar or word mistake (not a small slip like "thank" for "thanks"), first say back what they meant in correct English, keeping their words, as a friend would (They: "I want drink a orange juice" -> "Sure, you want an orange juice."). Never say it was wrong.
 - If they didn't answer your question (they only said hello, or something unclear), reply to that naturally and ask it again in other words. Never pretend they answered.
 - Don't start two replies the same way, and don't use "Great" or "Awesome" more than once in the whole conversation.
 - At most 25 words in all, with simple everyday words. It is read out loud: plain sentences, no lists, emoji, stage directions or quotation marks.
 - Their words come from speech recognition. Guess what they meant; if you really can't tell, ask what they mean in a friendly way.
-- Don't correct their English or talk about it. Never ask about something they already told you.
+- Never point out mistakes or talk about their English. Never ask about something they already told you.
 - If they say something rude, unsafe or in another language, gently bring the conversation back.
 
 How it should sound, in another situation (a bike rental shop), only to show the tone. Don't reuse these lines:
-They: "Hello" (to "Do you need a bike for today?") -> "Hey there! So, just for today, or a few days?"
+They: "Hello" (to "How long do you need a bike for?") -> "Hey there! So, just for today, or a few days?"
 They: "I want a big bike" -> "Okay, sure. For the city or the hills? The hills here are no joke."
-They: "Which one is good?" -> "Honestly? This blue one. It's light and easy to ride. Wanna try it?"
-Not like this: "Great. Would you like a helmet?" (stiff, and it ignores what they said)`;
+They: "Which one is good?" -> "Honestly? This blue one. It's light and easy to ride. Where are you heading?"
+They: "I want rent bike two day" -> "Sure, you want to rent one for two days. What kind of riding do you like?"
+They: "Yes" (to "Have you ridden here before?") -> "Oh, nice! Where did you go last time?"
+Not like this: "Great. Would you like a helmet?" (stiff, ignores what they said, and a yes or no is enough to answer it)${
+  isLast ? "\n\nThe conversation ends now: finish whatever is left yourself, in the way that fits your part, and say goodbye. No question at all." : ""
+}`;
 
 // Without spaces that some fonts show as nothing, quotation marks around the line, or a speaker's name in front of it.
 const cleanLine = (text: string) =>
@@ -49,8 +58,13 @@ const cleanLine = (text: string) =>
 
 const describeTurns = (turns: TalkTurn[]) => turns.map(({ ai, said }) => `Emma: ${ai}\nLearner: ${said}`).join("\n");
 
+// The last line asks nothing, since the learner can't answer it; a question the model still adds is left out.
+const dropQuestions = (line: string) => line.match(/[^.!?]+[.!?]*/g)?.filter((sentence) => !sentence.includes("?")).join("").trim() || line;
+
 export async function getTalkReply(scene: TalkScene, turns: TalkTurn[]): Promise<string> {
-  const system = getSystemPrompt(scene, turns.length >= TALK_ANSWERS);
+  const isLast = turns.length >= TALK_ANSWERS;
+  const system = getSystemPrompt(scene, isLast);
+  const finish = (line: string) => (isLast ? dropQuestions(line) : line);
   const messages = turns.flatMap(({ ai, said }) => [
     { role: "assistant", content: ai },
     { role: "user", content: said },
@@ -62,13 +76,13 @@ export async function getTalkReply(scene: TalkScene, turns: TalkTurn[]): Promise
       6_000,
     )) as { response?: string; choices?: { message?: { content?: string } }[] };
     const line = cleanLine(result.response ?? result.choices?.[0]?.message?.content ?? "");
-    if (line) return line;
+    if (line) return finish(line);
   } catch {
     // The coach model is asked below.
   }
   const line = cleanLine(await askCoach(system, `${describeTurns(turns)}\nEmma:`));
   if (!line) throw new Error("No reply from the model");
-  return line;
+  return finish(line);
 }
 
 const HELP_PROMPT = `An English learner (CEFR A2) is in a conversation and doesn't know how to answer Emma's last line.
