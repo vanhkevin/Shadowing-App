@@ -1,7 +1,8 @@
 // Prints everything narrated with Kokoro as JSON for generate_audio.py, split into the sentences the app highlights
 // and plays one by one: the daily stories, the grammar units, the vocabulary topics and word sets, the quick-answer questions,
-// the songs' lessons and the app's other sentences (level checks, video guide models). The ids match what the pages ask for.
+// the songs' lessons, the Small talk course's days and the app's other sentences (level checks, video guide models). The ids match what the pages ask for.
 import { APP_NARRATION_ID, getAppNarration } from "../../src/data/app-narration";
+import { LEARNER_NAME, SMALL_TALK_DAYS, getSmallTalkNarration, getSmallTalkPartner } from "../../src/data/course-small-talk";
 import { GRAMMAR_UNITS, getGrammarNarration, getGrammarNarrationId } from "../../src/data/grammar";
 import { QUICK_TOPICS, getQuickNarration, getQuickNarrationId } from "../../src/data/quick-answers";
 import { SONGS, getSongNarration, getSongNarrationId } from "../../src/data/songs";
@@ -21,5 +22,13 @@ const stories = [
   ...QUICK_TOPICS.map((topic) => ({ id: getQuickNarrationId(topic), lines: toLines(narrator(getQuickNarration(topic))) })),
   ...SONGS.map((song) => ({ id: getSongNarrationId(song), lines: toLines(narrator(getSongNarration(song))) })),
   { id: APP_NARRATION_ID, lines: toLines(narrator(getAppNarration())) },
+  // Mai, the learner's side, always in the same American woman's voice (it also reads the phrases); the other
+  // speaker in a British voice of their own.
+  ...SMALL_TALK_DAYS.map((day) => ({
+    id: day.id,
+    lines: toLines(getSmallTalkNarration(day).map((line) => ({ speaker: line.speaker ?? null, text: line.text }))),
+    speakers: [LEARNER_NAME, getSmallTalkPartner(day)],
+    voices: ["af_heart", day.isPartnerMale ? "bm_george" : "bf_emma"],
+  })),
 ];
 process.stdout.write(JSON.stringify(stories));

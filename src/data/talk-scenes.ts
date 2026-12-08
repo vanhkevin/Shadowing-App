@@ -14,6 +14,8 @@ export interface TalkScene {
   // Light, friendly chat where keeping it going is the skill: Emma leaves room for the learner, and the recap
   // looks at how they did it.
   isSmallTalk?: boolean;
+  // Saying goodbye is the point: the chat ends when the learner leaves it politely.
+  endsWhenTheyLeave?: boolean;
 }
 
 const ROLE_PLAYS: TalkScene[] = [
@@ -164,6 +166,23 @@ const SMALL_TALKS: TalkScene[] = (
       brief:
         "You are a friendly hairdresser cutting the learner's hair. Make the usual small talk: their week, weekend plans, holidays, the weather. Say a little about how you want their hair only now and then.",
       openings: ["Okay, just a trim today? So, have you got any plans for the weekend?"],
+    },
+    {
+      slug: "compliments",
+      title: "Saying something nice",
+      intro: "Emma is a colleague. She likes something of yours, and she has a new haircut and just gave a talk. Take her compliment well, and say something nice back.",
+      brief:
+        "You are the learner's friendly colleague in the office. You have a new haircut, and you gave a presentation this morning that made you nervous. Compliment something of theirs (their shirt, their bag, their work). When they compliment you, thank them warmly and say a little more about it.",
+      openings: ["Hi! Oh, I really like your shirt. Is it new?", "Hey! That's a lovely bag. Where did you get it?"],
+    },
+    {
+      slug: "time-to-go",
+      title: "Ending a chat politely",
+      intro: "You're in a hurry, but your neighbour Emma loves to talk. Be friendly for a little while, then end the chat politely.",
+      brief:
+        "You are the learner's very friendly, talkative neighbour. You meet them outside your building. Talk happily about the new café on the corner, your garden and your grandchildren, and give lots of details. Never end the chat yourself.",
+      openings: ["Oh, hello! I'm so glad I caught you. Have you been to the new café on the corner yet?"],
+      endsWhenTheyLeave: true,
     },
   ] satisfies TalkScene[]
 ).map((scene) => ({ ...scene, isSmallTalk: true }));

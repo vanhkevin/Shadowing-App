@@ -33,6 +33,11 @@ ${
   !isLast && scene.isSmallTalk
     ? "- This is small talk, and keeping it going is what they practise. Share bits of your own life too (an opinion, your day, a little story). About one reply in three, just share something and ask nothing, so they have to react or ask you back. When they ask you something, answer with a detail.\n"
     : ""
+}${
+  !isLast && scene.endsWhenTheyLeave
+    ? `- When they say they need to go, let them: say a warm goodbye with no question, and write ${END_MARK} at the very end.
+`
+    : ""
 }- When they made a real grammar or word mistake (not a small slip like "thank" for "thanks"), first say back what they meant in correct English, keeping their words but speaking to them (their "I" is your "you"), as a friend would (They: "I want drink a orange juice" -> "Sure, you want an orange juice."). Never say it was wrong. When their mistake is in a question to you, just answer it; don't repeat the question.
 - If they didn't answer your question (they only said hello, or something unclear), reply to that naturally and ask it again in other words. Never pretend they answered.
 - Don't start two replies the same way, and don't use "Great" or "Awesome" more than once in the whole conversation.
@@ -51,6 +56,9 @@ Not like this: "Great. Would you like a helmet?" (stiff, ignores what they said,
   isLast ? "\n\nThe conversation ends now: finish whatever is left yourself, in the way that fits your part, and say goodbye. No question at all." : ""
 }`;
 
+// Emma writes this after her goodbye when the learner has ended the chat themselves.
+const END_MARK = "[END]";
+
 // Without spaces that some fonts show as nothing, quotation marks around the line, or a speaker's name in front of it.
 const cleanLine = (text: string) =>
   text
@@ -65,10 +73,22 @@ const describeTurns = (turns: TalkTurn[]) => turns.map(({ ai, said }) => `Emma: 
 // The last line asks nothing, since the learner can't answer it; a question the model still adds is left out.
 const dropQuestions = (line: string) => line.match(/[^.!?]+[.!?]*/g)?.filter((sentence) => !sentence.includes("?")).join("").trim() || line;
 
-export async function getTalkReply(scene: TalkScene, turns: TalkTurn[]): Promise<string> {
+export interface TalkReply {
+  line: string;
+  // The conversation ends here: the last answer, or the learner said goodbye where they may.
+  isOver: boolean;
+}
+
+export async function getTalkReply(scene: TalkScene, turns: TalkTurn[]): Promise<TalkReply> {
   const isLast = turns.length >= TALK_ANSWERS;
   const system = getSystemPrompt(scene, isLast);
-  const finish = (line: string) => (isLast ? dropQuestions(line) : line);
+  const finish = (text: string): TalkReply | null => {
+    const hasLeft = Boolean(scene.endsWhenTheyLeave) && text.includes(END_MARK);
+    const line = cleanLine(text.replaceAll(END_MARK, ""));
+    if (!line) return null;
+    const isOver = isLast || hasLeft;
+    return { line: isOver ? dropQuestions(line) : line, isOver };
+  };
   const messages = turns.flatMap(({ ai, said }) => [
     { role: "assistant", content: ai },
     { role: "user", content: said },
@@ -79,14 +99,15 @@ export async function getTalkReply(scene: TalkScene, turns: TalkTurn[]): Promise
       { messages: [{ role: "system", content: system }, ...messages], max_tokens: 150, temperature: 0.8, chat_template_kwargs: { enable_thinking: false } },
       6_000,
     )) as { response?: string; choices?: { message?: { content?: string } }[] };
-    const line = cleanLine(result.response ?? result.choices?.[0]?.message?.content ?? "");
-    if (line) return finish(line);
+    const reply = finish(result.response ?? result.choices?.[0]?.message?.content ?? "");
+    if (reply) return reply;
   } catch {
     // The coach model is asked below.
   }
-  const line = cleanLine(await askCoach(system, `${describeTurns(turns)}\nEmma:`));
-  if (!line) throw new Error("No reply from the model");
-  return finish(line);
+  const reply = finish(await askCoach(system, `${describeTurns(turns)}
+Emma:`));
+  if (!reply) throw new Error("No reply from the model");
+  return reply;
 }
 
 const HELP_PROMPT = `An English learner (CEFR A2) is in a conversation and doesn't know how to answer Emma's last line.

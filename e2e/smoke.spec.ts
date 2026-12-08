@@ -293,6 +293,39 @@ test("a conversation with the AI goes on, shows mistakes, steps back and ends wi
   await expect(screen.getByText("Say these again")).toBeVisible();
 });
 
+test("the Small talk course opens from Course and a day goes through its parts", async ({ page }) => {
+  await page.route("**/api/speak/talk", (route) => route.fulfill({ json: { line: { text: "Hi! How's your day going?", sig: "x", sayUrl: null } } }));
+  await openPage(page, "/course");
+  await page.getByRole("link", { name: /Small talk course/ }).click();
+  await expect(page).toHaveURL(/\/course\/small-talk$/);
+  await expect(page.getByRole("link", { name: /In the lift/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Time to go/ })).toBeVisible();
+  await page.getByRole("link", { name: /In the lift/ }).click();
+  await expect(page.getByRole("heading", { name: "In the lift" })).toBeVisible();
+  await expect(page.getByText("Answer, then ask back").first()).toBeVisible();
+
+  await page.getByRole("button", { name: /^Listen\s*The conversation/ }).click();
+  const listen = page.getByRole("dialog", { name: "Listen" });
+  await expect(listen.getByText("Morning, Mai! How are you doing?")).toHaveCount(0);
+  await listen.getByRole("button", { name: "Show the text" }).click();
+  await expect(listen.getByText("Morning, Mai! How are you doing?")).toBeVisible();
+  await listen.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: /^Phrases/ }).click();
+  const phrases = page.getByRole("dialog", { name: "Phrases" });
+  await expect(phrases.getByText("How are you doing?", { exact: true })).toBeVisible();
+  await phrases.getByRole("button", { name: "Next" }).click();
+  await expect(phrases.getByText("Pretty good, thanks.", { exact: true })).toBeVisible();
+  await phrases.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: /^Check what you heard/ }).click();
+  await expect(page.getByRole("dialog", { name: "Check what you heard" }).getByText("Who is coming to visit Linda?")).toBeVisible();
+  await page.getByRole("dialog", { name: "Check what you heard" }).getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: /^Talk with Emma/ }).click();
+  await expect(page.getByRole("dialog", { name: "Talk with Emma" }).getByText(/Today's skill: Answer in a few words/)).toBeVisible();
+});
+
 test("a small talk ends with how the learner kept it going", async ({ page }) => {
   const line = (text: string) => ({ text, sig: "x", sayUrl: null });
   const skill = (name: string, isGood: boolean) => ({ skill: name, isGood, note: `Note on ${name}.`, tip: `Tip for ${name}.` });

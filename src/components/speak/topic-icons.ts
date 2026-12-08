@@ -32,6 +32,8 @@ const ICONS: Record<string, IconName> = {
   "old-friend": "heart",
   "taxi-ride": "car",
   haircut: "user",
+  compliments: "heart",
+  "time-to-go": "chat",
 };
 
 export function getSpeakIcon(slug: string): IconName {

@@ -22,6 +22,8 @@ export type SceneCard = Pick<TalkScene, "slug" | "title" | "intro" | "isSmallTal
 interface AiTalkProps {
   scene: SceneCard;
   onClose: () => void;
+  // When a conversation reaches its recap, e.g. to tick a course step.
+  onFinish?: () => void;
 }
 
 export interface AnsweredTurn {
@@ -42,7 +44,7 @@ const EXPECTED_ANSWERS = 8;
 const MAX_TYPED_LENGTH = 600;
 
 // A conversation with the AI. It reacts to each answer at once; the feedback on it arrives a little later, under it.
-export function AiTalk({ scene, onClose }: AiTalkProps) {
+export function AiTalk({ scene, onClose, onFinish }: AiTalkProps) {
   const [phase, setPhase] = useState<Phase>("ready");
   const [line, setLine] = useState<TalkLine | null>(null);
   const [turns, setTurns] = useState<AnsweredTurn[]>([]);
@@ -319,6 +321,7 @@ export function AiTalk({ scene, onClose }: AiTalkProps) {
     requestRef.current?.abort();
     setIsDone(true);
     setPhase("recap");
+    onFinish?.();
   };
 
   // Offered when the last conversation here was left in the middle.

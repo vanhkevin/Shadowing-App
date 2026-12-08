@@ -80,6 +80,16 @@ async function CourseWithProgress() {
         {course.title} · {course.level}
       </p>
       <CourseHero plan={plan} progress={progress} />
+      <Link href="/course/small-talk" className="card pressable mt-4 flex items-center gap-4 p-4">
+        <span className="tile size-11 shrink-0">
+          <Icon name="chat" className="size-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-extrabold text-ink">Small talk course</span>
+          <span className="block text-sm text-muted">10 days of everyday chats: listen, shadow, then talk with Emma.</span>
+        </span>
+        <Icon name="chevronRight" className="size-5 shrink-0 text-muted" />
+      </Link>
       <WeekList plan={plan} progress={progress} />
     </>
   );

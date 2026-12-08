@@ -91,5 +91,5 @@ export async function POST(request: Request) {
   const reply = await getTalkReply(scene, [...turns, { ai: body.line.text, said }]).catch(() => null);
   // What was said comes back even without a reply, so the learner doesn't have to say it again.
   if (!reply) return Response.json({ said, error: "Emma couldn't answer this time. Please try again." });
-  return Response.json({ said, line: toLine(reply), isOver: turns.length + 1 >= TALK_ANSWERS });
+  return Response.json({ said, line: toLine(reply.line), isOver: reply.isOver });
 }

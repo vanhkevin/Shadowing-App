@@ -45,12 +45,18 @@ def log(message: str) -> None:
 
 
 def get_voice(story: dict, speaker: str | None, voices: Voices) -> str:
-    speakers = list(dict.fromkeys(line["speaker"] for line in story["lines"] if line["speaker"]))
+    # A story may name its speakers in voice order, so the first voice isn't always the first one to talk.
+    speakers = story.get("speakers") or list(dict.fromkeys(line["speaker"] for line in story["lines"] if line["speaker"]))
     return voices[1] if speaker and speakers.index(speaker) == 1 else voices[0]
 
 
+# A story may pick its own voices, e.g. a woman's voice for both speakers.
+def get_story_voices(story: dict) -> Voices:
+    return tuple(story["voices"]) if story.get("voices") else DEFAULT_VOICES
+
+
 def get_text_hash(story: dict) -> str:
-    source = json.dumps([story["lines"], DEFAULT_VOICES, GENERATION], sort_keys=True)
+    source = json.dumps([story["lines"], get_story_voices(story), GENERATION], sort_keys=True)
     return hashlib.sha256(source.encode()).hexdigest()[:12]
 
 
@@ -104,9 +110,10 @@ def time_sentences(sentences: list[str], tokens: list[tuple[str, float | None, f
     return times
 
 
-def narrate(story: dict, pipelines: dict[str, KPipeline], voices: Voices = DEFAULT_VOICES) -> tuple[np.ndarray, list[dict]]:
+def narrate(story: dict, pipelines: dict[str, KPipeline], voices: Voices | None = None) -> tuple[np.ndarray, list[dict]]:
     """Each line is read in one go, which keeps its intonation flowing from sentence to sentence. A line
     whose sentence times can't be found is read one sentence at a time instead."""
+    voices = voices or get_story_voices(story)
     parts: list[np.ndarray] = []
     timings: list[dict] = []
     position = 0
