@@ -27,8 +27,9 @@ export function useLinePlayer(narration: LineNarration | null) {
       if (audio.currentTime < stopAt) return;
       audio.pause();
       setStopAt(null);
-      onEnd?.();
+      // Cleared before the callback runs: a callback that plays the next line sets its own onEnd, which must stay.
       setOnEnd(null);
+      onEnd?.();
     }, 50);
     return () => clearInterval(id);
   }, [audio, stopAt, onEnd]);
