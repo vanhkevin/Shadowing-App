@@ -10,6 +10,10 @@ export interface WordInfo {
   image?: string;
   // The sentence of the video it was heard in, for phrases missed in a dictation.
   sentenceIndex?: number;
+  // How to use it and in which situations, for the back of the Review card: written with the phrase, or by AI the
+  // first time the card is turned.
+  usage?: string;
+  whenToUse?: string;
 }
 
 export function normalizeWord(token: string): string {

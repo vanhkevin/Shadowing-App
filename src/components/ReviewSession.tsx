@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useTransition } from "react";
-import { gradeWord } from "@/app/actions";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { explainSavedWord, gradeWord } from "@/app/actions";
 import { StudyTimer } from "@/components/StudyTimer";
 import { Icon } from "@/components/Icon";
 import { speak } from "@/lib/speech";
@@ -21,6 +21,33 @@ const GRADES: { grade: Grade; label: string; className: string }[] = [
   { grade: "easy", label: "Easy", className: "border-sky-700 bg-sky-600 text-white shadow-[0_3px_0_0_#0369a1]" },
 ];
 
+interface UsageNote {
+  usage: string;
+  whenToUse: string;
+}
+
+interface UsageNotesProps {
+  note: UsageNote | "loading" | "failed" | undefined;
+}
+
+function UsageNotes({ note }: UsageNotesProps) {
+  if (note === "loading") {
+    return <p className="mt-4 animate-pulse text-sm text-muted">Writing how to use it...</p>;
+  }
+  if (!note || note === "failed") return null;
+  return (
+    <dl className="mt-4 space-y-3 border-t border-line pt-4 text-sm">
+      <div>
+        <dt className="text-xs font-bold uppercase tracking-wide text-muted">How to use it</dt>
+        <dd className="mt-1 text-ink">{note.usage}</dd>
+      </div>
+      <div>
+        <dt className="text-xs font-bold uppercase tracking-wide text-muted">When to use it</dt>
+        <dd className="mt-1 text-ink">{note.whenToUse}</dd>
+      </div>
+    </dl>
+  );
+}
 
 function blankOut(sentence: string, word: string): string {
   const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -34,8 +61,24 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
   const [reviewedCount, setReviewedCount] = useState(0);
   const [hasError, setHasError] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // How and when to use each card's word, for cards saved without them: AI writes them once (explainSavedWord).
+  const [notes, setNotes] = useState<Record<string, UsageNote | "failed">>({});
+  const askedRef = useRef(new Set<string>());
 
   const card = queue[0];
+  const word = card?.word;
+  const hasOwnNotes = Boolean(card?.entry?.usage && card.entry.whenToUse);
+  // Asked for as soon as the card shows, so the notes are usually there when it is turned.
+  useEffect(() => {
+    if (!word || hasOwnNotes || askedRef.current.has(word)) return;
+    askedRef.current.add(word);
+    const explain = async () => {
+      const result = await explainSavedWord({ word });
+      setNotes((n) => ({ ...n, [word]: result.ok ? { usage: result.usage, whenToUse: result.whenToUse } : "failed" }));
+    };
+    void explain();
+  }, [word, hasOwnNotes]);
+
   if (!card) {
     return (
       <div className="mt-8 max-w-xl animate-fade-up card p-8 text-center">
@@ -51,6 +94,7 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
   }
 
   const now = new Date();
+  const note = hasOwnNotes ? { usage: card.entry?.usage ?? "", whenToUse: card.entry?.whenToUse ?? "" } : (notes[card.word] ?? "loading");
   const meaning = card.entry?.contextMeaning ?? card.entry?.meanings[0]?.definition;
 
   const handleGrade = (grade: Grade) => {
@@ -71,11 +115,7 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
     <div className="mt-8 max-w-xl">
       <StudyTimer />
       <p className="text-sm font-semibold text-muted">{queue.length} left in this session</p>
-      <div
-        key={`${card.word}-${reviewedCount}`}
-        lang="en"
-        className="mt-2 animate-fade-up card p-6"
-      >
+      <div key={`${card.word}-${reviewedCount}`} lang="en" className="mt-2 animate-fade-up card p-6">
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-3xl font-extrabold text-ink">{card.word}</p>
           <button
@@ -94,9 +134,7 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
         )}
 
         {card.sentence && (
-          <p className="mt-4 rounded-2xl bg-cream p-3 italic text-muted">
-            “{isRevealed ? card.sentence : blankOut(card.sentence, card.word)}”
-          </p>
+          <p className="mt-4 rounded-2xl bg-cream p-3 italic text-muted">“{isRevealed ? card.sentence : blankOut(card.sentence, card.word)}”</p>
         )}
 
         {isRevealed ? (
@@ -107,9 +145,14 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
                 <span className="font-semibold text-muted">{m.partOfSpeech}.</span> {m.definition}
               </p>
             ))}
+            <UsageNotes note={note} />
             {card.videoId && (
               <Link
-                href={card.entry?.sentenceIndex === undefined ? `/watch/${card.videoId}` : `/watch/${card.videoId}?mode=shadow&s=${card.entry.sentenceIndex}`}
+                href={
+                  card.entry?.sentenceIndex === undefined
+                    ? `/watch/${card.videoId}`
+                    : `/watch/${card.videoId}?mode=shadow&s=${card.entry.sentenceIndex}`
+                }
                 className="mt-3 inline-block text-sm font-semibold text-brand"
               >
                 {card.entry?.sentenceIndex === undefined ? "Open the video →" : "Hear it in the video →"}
@@ -134,9 +177,7 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
               className={`btn-3d flex-col gap-0 py-2.5 text-sm ${className}`}
             >
               {label}
-              <span className="text-[11px] font-medium opacity-80">
-                {formatDelay(now, schedule(card, grade, now).dueAt)}
-              </span>
+              <span className="text-[11px] font-medium opacity-80">{formatDelay(now, schedule(card, grade, now).dueAt)}</span>
             </button>
           ))}
         </div>

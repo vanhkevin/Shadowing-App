@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { cacheLife } from "next/cache";
 import { z } from "zod";
 import type { WordInfo } from "./dictionary";
+import { askCoach } from "./speaking-coach";
 
 const MODEL_ID = process.env.MODEL_ID ?? "claude-opus-5-5";
 const DICTIONARY_URL = "https://api.dictionaryapi.dev/api/v2/entries/en";
@@ -169,4 +170,38 @@ export async function lookupWord(word: string, sentence: string): Promise<WordIn
     }
   }
   return lookupFree(word);
+}
+
+const USAGE_PROMPT = `You write the back of a flashcard for an English learner at CEFR level A2 to B1. The card is a word or phrase the learner saved, with the sentence it came from.
+
+Write two short notes in simple English (only common A2–B1 words, under 40 words each):
+- usage: how to use it: where it goes in a sentence, what usually comes before or after it, or a pattern to copy. Include one short new example in quotes.
+- whenToUse: in which situations and with whom people say it, and how formal or casual it is. Add a warning if it can sound rude or strange.`;
+
+const UsageNoteSchema = z.object({ usage: z.string(), whenToUse: z.string() });
+const USAGE_SCHEMA = {
+  type: "object",
+  properties: { usage: { type: "string" }, whenToUse: { type: "string" } },
+  required: ["usage", "whenToUse"],
+};
+
+export type UsageNote = z.infer<typeof UsageNoteSchema>;
+
+async function writeUsageWithModel(word: string, sentence: string, meaning: string): Promise<UsageNote> {
+  "use cache";
+  cacheLife("weeks");
+
+  const text = await askCoach(USAGE_PROMPT, `Word or phrase: ${word}\nMeaning: ${meaning}\nSentence: ${sentence}`, { name: "usage", schema: USAGE_SCHEMA });
+  // gpt-oss writes narrow and non-breaking spaces, which some fonts show as nothing, and bold marks in plain text.
+  return UsageNoteSchema.parse(JSON.parse(text.replace(/\p{Zs}/gu, " ").replaceAll("*", "")));
+}
+
+// How to use a saved word or phrase and when, for the back of its Review card (Workers AI, like the speaking coach).
+export async function writeUsageNote(word: string, sentence: string, meaning: string): Promise<UsageNote | null> {
+  try {
+    return await writeUsageWithModel(word, sentence, meaning);
+  } catch (error) {
+    console.warn(`[lookup] usage note failed for "${word}": ${String(error)}`);
+    return null;
+  }
 }

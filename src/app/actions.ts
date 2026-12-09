@@ -9,7 +9,9 @@ import { COURSE_MODE_COOKIE } from "@/lib/course-mode";
 import { getPathDay, getPathWord } from "@/data/vocab-path";
 import { VOCAB_PATH_ID } from "@/data/vocab-path-id";
 import { VOCAB_STEPS, getNextVocabStep, schedule } from "@/lib/srs";
-import { WRITES_PER_MINUTE, checkRateLimits } from "@/lib/rate-limit";
+import type { WordInfo } from "@/lib/dictionary";
+import { writeUsageNote } from "@/lib/lookup";
+import { LOOKUP_PER_DAY, LOOKUP_PER_MINUTE, WRITES_PER_MINUTE, checkRateLimits } from "@/lib/rate-limit";
 import { recordSignInEvent } from "@/lib/sign-in-log";
 import { getDayStart, getLocalToday, getTimeZone } from "@/lib/study-day";
 import { getUserContext } from "@/lib/user-data";
@@ -253,6 +255,8 @@ const PhraseListSchema = z.object({
           .regex(/^[A-Za-z0-9_-]{11}$/)
           .optional(),
         sentenceIndex: z.number().int().min(0).max(5000).optional(),
+        usage: z.string().max(400).optional(),
+        when: z.string().max(400).optional(),
       }),
     )
     .max(30),
@@ -278,6 +282,8 @@ export async function savePhrasesToReview(input: z.input<typeof PhraseListSchema
       source: "free",
       ...(p.image ? { image: p.image } : {}),
       ...(p.sentenceIndex !== undefined ? { sentenceIndex: p.sentenceIndex } : {}),
+      ...(p.usage ? { usage: p.usage } : {}),
+      ...(p.when ? { whenToUse: p.when } : {}),
     },
   }));
   // ignoreDuplicates keeps the review schedule of phrases the learner already saved.
@@ -286,6 +292,37 @@ export async function savePhrasesToReview(input: z.input<typeof PhraseListSchema
   revalidatePath("/vocabulary");
   revalidatePath("/review");
   return { ok: true };
+}
+
+const ExplainSchema = z.object({ word: z.string().min(1).max(60) });
+
+export type ExplainResult =
+  { ok: true; usage: string; whenToUse: string } | { ok: false; error: "signed-out" | "invalid" | "failed" | "rate-limited" };
+
+// The first time a Review card without usage notes is turned, AI writes how and when to use it; the notes are kept
+// in the card, so later turns show them at once.
+export async function explainSavedWord(input: z.input<typeof ExplainSchema>): Promise<ExplainResult> {
+  const parsed = ExplainSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  const ctx = await getUserContext();
+  if (!ctx) return { ok: false, error: "signed-out" };
+  if (!(await checkRateLimits(`user:${ctx.user.id}`, [LOOKUP_PER_MINUTE, LOOKUP_PER_DAY]))) return { ok: false, error: "rate-limited" };
+
+  const { data, error } = await ctx.supabase.from("saved_words").select("sentence, entry").eq("word", parsed.data.word).maybeSingle();
+  if (error || !data) return { ok: false, error: "failed" };
+  const row = data as { sentence: string; entry: WordInfo | null };
+  if (row.entry?.usage && row.entry.whenToUse) return { ok: true, usage: row.entry.usage, whenToUse: row.entry.whenToUse };
+
+  const meaning = row.entry?.contextMeaning ?? row.entry?.meanings[0]?.definition ?? "";
+  const note = await writeUsageNote(parsed.data.word, row.sentence, meaning);
+  if (!note) return { ok: false, error: "failed" };
+
+  const entry: WordInfo = row.entry ?? { word: parsed.data.word, meanings: [], phrases: [], source: "ai" };
+  await ctx.supabase
+    .from("saved_words")
+    .update({ entry: { ...entry, usage: note.usage, whenToUse: note.whenToUse } })
+    .eq("word", parsed.data.word);
+  return { ok: true, ...note };
 }
 
 const VocabDaySchema = z.object({ day: z.number().int().min(1).max(60) });

@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
-import { setCourseBlockDone } from "@/app/actions";
+import { useMemo, useRef, useState, useTransition } from "react";
+import { savePhrasesToReview, setCourseBlockDone } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 import { ChoiceQuiz, type ChoiceQuestion } from "@/components/lesson/ChoiceQuiz";
 import { FocusScreen, FocusSummary } from "@/components/lesson/FocusScreen";
@@ -12,6 +12,7 @@ import type { SceneCard } from "@/components/speak/AiTalk";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { LEARNER_NAME, SMALL_TALK_COURSE_ID, SMALL_TALK_PARTS, getSmallTalkPartner, type SmallTalkDay } from "@/data/course-small-talk";
 import type { StoryLine } from "@/data/stories";
+import { useAuth } from "@/hooks/useAuth";
 import { useLinePlayer, type Voice } from "@/hooks/useLinePlayer";
 import { useUrlParam } from "@/hooks/useUrlParam";
 import { shuffle } from "@/lib/day-test";
@@ -100,9 +101,11 @@ export function SmallTalkDayView({ day, scene, narration, isSignedIn, passed, ne
       {open === "listen" && (
         <DialogueScreen title="Listen" lines={day.lines} voice={voice} isTextHidden onClose={close} onDone={() => finishStage("listen")} />
       )}
-      {open === "phrases" && <PhraseCards day={day} voice={voice} onClose={close} onDone={() => finishStage("phrases")} />}
+      {open === "phrases" && <PhraseCards day={day} voice={voice} isSignedIn={isSignedIn} onClose={close} onDone={() => finishStage("phrases")} />}
       {open === "shadow" && <ShadowScreen lines={day.lines} voice={voice} onClose={close} onDone={() => finishStage("shadow")} />}
-      {open === "quiz" && <ChoiceQuiz title="Check what you heard" questions={questions} onClose={close} onPass={() => finishStage("quiz")} voice={voice} />}
+      {open === "quiz" && (
+        <ChoiceQuiz title="Check what you heard" questions={questions} onClose={close} onPass={() => finishStage("quiz")} voice={voice} />
+      )}
       {open === "talk" && <AiTalk scene={talkScene} onClose={close} onFinish={() => finishStage("talk")} />}
     </div>
   );
@@ -221,13 +224,37 @@ function DialogueLine({ line, isActive, isTextShown, onPlay }: DialogueLineProps
 interface PhraseCardsProps {
   day: SmallTalkDay;
   voice: Voice;
+  isSignedIn: boolean;
   onClose: () => void;
   onDone: () => void;
 }
 
 // The day's phrases one card at a time: the phrase, what it means and the example from the conversation.
-function PhraseCards({ day, voice, onClose, onDone }: PhraseCardsProps) {
+function PhraseCards({ day, voice, isSignedIn, onClose, onDone }: PhraseCardsProps) {
   const [index, setIndex] = useState(0);
+  const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [saveError, setSaveError] = useState(false);
+  const [isSaving, startSaving] = useTransition();
+  const { signInWithGoogle } = useAuth();
+
+  // Saved phrases become Review flashcards, with how and when to use them on the back.
+  const save = (phrases: SmallTalkDay["phrases"]) => {
+    if (!isSignedIn) {
+      signInWithGoogle();
+      return;
+    }
+    setSaveError(false);
+    startSaving(async () => {
+      const result = await savePhrasesToReview({ phrases });
+      if (!result.ok) {
+        setSaveError(true);
+        return;
+      }
+      setSaved((s) => new Set([...s, ...phrases.map((p) => p.text)]));
+    });
+  };
+  const isAllSaved = day.phrases.every((p) => saved.has(p.text));
+  const saveMessage = saveError ? <p className="text-sm font-semibold text-red-600">Couldn&apos;t save. Please try again.</p> : null;
   const isFinished = index >= day.phrases.length;
   const phrase = day.phrases[index];
 
@@ -264,7 +291,13 @@ function PhraseCards({ day, voice, onClose, onDone }: PhraseCardsProps) {
     >
       {isFinished ? (
         <FocusSummary title="Phrases learned" detail={`Listen for them in the conversation: ${getSmallTalkPartner(day)} and Lucia use them all.`}>
-          <button type="button" onClick={onClose} className="btn-3d btn-brand py-3">
+          <button type="button" onClick={() => save(day.phrases)} disabled={isSaving || isAllSaved} className="btn-3d btn-brand py-3">
+            <Icon name={isAllSaved ? "check" : "plus"} className="size-4" />
+            {isAllSaved ? "Added to Review" : "Add all to Review"}
+          </button>
+          {isAllSaved && <p className="text-sm font-semibold text-brand">You&apos;ll see them as flashcards in Review.</p>}
+          {saveMessage}
+          <button type="button" onClick={onClose} className="btn-3d py-3">
             Done
           </button>
         </FocusSummary>
@@ -280,10 +313,31 @@ function PhraseCards({ day, voice, onClose, onDone }: PhraseCardsProps) {
           <p lang="en" className="mt-4 rounded-2xl bg-cream p-3 text-lg text-ink">
             {phrase.example}
           </p>
-          <button type="button" onClick={hear} className="btn-3d mt-4 px-4 py-2 text-sm">
-            <Icon name="volume" className="size-4" />
-            Hear it
-          </button>
+          {phrase.usage && (
+            <dl className="mt-4 space-y-3 text-sm">
+              <div>
+                <dt className="text-xs font-bold uppercase tracking-wide text-muted">How to use it</dt>
+                <dd className="mt-1 text-ink">{phrase.usage}</dd>
+              </div>
+              {phrase.when && (
+                <div>
+                  <dt className="text-xs font-bold uppercase tracking-wide text-muted">When to use it</dt>
+                  <dd className="mt-1 text-ink">{phrase.when}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button type="button" onClick={hear} className="btn-3d px-4 py-2 text-sm">
+              <Icon name="volume" className="size-4" />
+              Hear it
+            </button>
+            <button type="button" onClick={() => save([phrase])} disabled={isSaving || saved.has(phrase.text)} className="btn-3d px-4 py-2 text-sm">
+              <Icon name={saved.has(phrase.text) ? "check" : "plus"} className="size-4" />
+              {saved.has(phrase.text) ? "Saved to Review" : "Save to Review"}
+            </button>
+          </div>
+          {saveMessage}
         </div>
       )}
     </FocusScreen>
@@ -356,7 +410,13 @@ function ShadowScreen({ lines, voice, onClose, onDone }: ShadowScreenProps) {
               Slowly
             </button>
           </div>
-          <VoiceRecorder key={index} target={line.text} onBeforeRecord={voice.stop} onPlayOriginal={() => new Promise<void>((resolve) => voice.say(line.text, resolve))} recordLabel="Say it" />
+          <VoiceRecorder
+            key={index}
+            target={line.text}
+            onBeforeRecord={voice.stop}
+            onPlayOriginal={() => new Promise<void>((resolve) => voice.say(line.text, resolve))}
+            recordLabel="Say it"
+          />
         </div>
       )}
     </FocusScreen>

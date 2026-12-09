@@ -29,6 +29,9 @@ export interface CoursePhrase {
   text: string;
   meaning: string;
   example: string;
+  // How to use it and in which situations: shown on the back of its Review card.
+  usage?: string;
+  when?: string;
 }
 
 export interface CourseDay {

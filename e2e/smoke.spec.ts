@@ -314,6 +314,9 @@ test("the Small talk course opens from Course and a day goes through its parts",
   await page.getByRole("button", { name: /^Phrases/ }).click();
   const phrases = page.getByRole("dialog", { name: "Phrases" });
   await expect(phrases.getByText("How are you doing?", { exact: true })).toBeVisible();
+  await expect(phrases.getByText("How to use it")).toBeVisible();
+  await expect(phrases.getByText("When to use it")).toBeVisible();
+  await expect(phrases.getByRole("button", { name: "Save to Review" })).toBeVisible();
   await phrases.getByRole("button", { name: "Next" }).click();
   await expect(phrases.getByText("Pretty good, thanks.", { exact: true })).toBeVisible();
   await phrases.getByRole("button", { name: "Close" }).click();
