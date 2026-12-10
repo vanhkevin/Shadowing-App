@@ -848,6 +848,19 @@ test("lessons have a notes section and My notes asks to sign in", async ({ page 
   await expect(page.getByRole("heading", { name: "My notes" })).toBeVisible();
 });
 
+test("writing practice gives a topic and words to use, and checks only a real text", async ({ page }) => {
+  await openPage(page, "/write");
+  await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();
+  await expect(page.getByText("Try to use these words")).toBeVisible();
+  const check = page.getByRole("button", { name: "Check my writing" });
+  await expect(check).toBeDisabled();
+  const topic = await page.locator("h2").first().textContent();
+  await page.getByRole("button", { name: "Another topic" }).click();
+  await expect(page.locator("h2").first()).not.toHaveText(topic ?? "");
+  await page.getByLabel("Your text").fill("Last weekend I stayed home with my family and we cooked dinner together.");
+  await expect(check).toBeEnabled();
+});
+
 test("a course day can be marked done to move on", async ({ page }) => {
   await openPage(page, "/course/1");
   await expect(page.getByRole("button", { name: "Mark day as done" })).toBeVisible();

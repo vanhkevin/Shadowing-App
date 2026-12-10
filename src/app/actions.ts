@@ -12,10 +12,21 @@ import { VOCAB_STEPS, getNextVocabStep, schedule } from "@/lib/srs";
 import type { WordInfo } from "@/lib/dictionary";
 import { writeUsageNote, writeWordQuiz } from "@/lib/lookup";
 import type { WordQuiz } from "@/lib/quiz";
-import { LOOKUP_PER_DAY, LOOKUP_PER_MINUTE, WRITES_PER_MINUTE, checkRateLimits } from "@/lib/rate-limit";
+import {
+  LOOKUP_PER_DAY,
+  LOOKUP_PER_MINUTE,
+  SPEAK_FEEDBACK_PER_DAY,
+  SPEAK_FEEDBACK_PER_MINUTE,
+  WRITES_PER_MINUTE,
+  checkRateLimits,
+  getRateLimitSubject,
+} from "@/lib/rate-limit";
 import { recordSignInEvent } from "@/lib/sign-in-log";
 import { getDayStart, getLocalToday, getTimeZone } from "@/lib/study-day";
 import { getUserContext } from "@/lib/user-data";
+import { isSpeakingCoachConfigured } from "@/lib/speaking-coach";
+import { reviewWriting, type WritingFeedback } from "@/lib/writing-coach";
+import { WRITING_PROMPTS } from "@/data/writing-prompts";
 
 type UserContext = NonNullable<Awaited<ReturnType<typeof getUserContext>>>;
 
@@ -355,6 +366,36 @@ export async function getWordQuiz(input: z.input<typeof ExplainSchema>): Promise
 
   await addToEntry(ctx, parsed.data.word, { quiz });
   return { ok: true, quiz };
+}
+
+const WritingSchema = z.object({
+  topic: z
+    .number()
+    .int()
+    .min(0)
+    .max(WRITING_PROMPTS.length - 1),
+  text: z.string().trim().min(20).max(1200),
+  words: z.array(z.string().trim().min(1).max(60)).max(3),
+});
+
+export type WritingResult =
+  | { ok: true; feedback: WritingFeedback }
+  | { ok: false; error: "invalid" | "failed" | "rate-limited" | "not-set-up" };
+
+// Checks a short text from the writing practice. Open to visitors too, so it is capped per user or per IP, together
+// with the speaking feedback (both run on the free Workers AI allowance).
+export async function checkWriting(input: z.input<typeof WritingSchema>): Promise<WritingResult> {
+  const parsed = WritingSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  if (!isSpeakingCoachConfigured()) return { ok: false, error: "not-set-up" };
+  const ctx = await getUserContext().catch(() => null);
+  const subject = await getRateLimitSubject(ctx?.user.id ?? null);
+  if (!(await checkRateLimits(subject, [SPEAK_FEEDBACK_PER_MINUTE, SPEAK_FEEDBACK_PER_DAY]))) return { ok: false, error: "rate-limited" };
+
+  const { topic, text, words } = parsed.data;
+  const prompt = WRITING_PROMPTS[topic];
+  const feedback = await reviewWriting(`${prompt.title} (${prompt.questions.join(" ")})`, text, words).catch(() => null);
+  return feedback ? { ok: true, feedback } : { ok: false, error: "failed" };
 }
 
 const VocabDaySchema = z.object({ day: z.number().int().min(1).max(60) });

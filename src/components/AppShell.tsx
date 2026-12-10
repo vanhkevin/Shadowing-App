@@ -29,6 +29,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "News", shortLabel: "News", icon: "news", href: "/news", isInMoreMenu: true },
   { label: "Grammar", shortLabel: "Grammar", icon: "book", href: "/grammar", isInMoreMenu: true },
   { label: "Review", shortLabel: "Review", icon: "repeat", href: "/review", isInMoreMenu: true },
+  { label: "Writing", shortLabel: "Write", icon: "pen", href: "/write", isInMoreMenu: true },
   { label: "My words", shortLabel: "Words", icon: "bookmark", href: "/vocabulary", isInMoreMenu: true },
   { label: "My notes", shortLabel: "Notes", icon: "note", href: "/notes", isInMoreMenu: true },
   { label: "Search phrases", shortLabel: "Search", icon: "search", href: "/search", isInMoreMenu: true },
@@ -42,7 +43,7 @@ const toSidebarItems = (hrefs: string[]) =>
 const SIDEBAR_GROUPS: SidebarGroup[] = [
   { label: "Learn", items: toSidebarItems(["/", "/course", "/speak", "/words"]) },
   { label: "Explore", items: toSidebarItems(["/stories", "/news", "/songs", "/grammar"]) },
-  { label: "Practice", items: toSidebarItems(["/review", "/vocabulary", "/notes", "/search"]) },
+  { label: "Practice", items: toSidebarItems(["/review", "/write", "/vocabulary", "/notes", "/search"]) },
   { label: "My library", items: toSidebarItems(["/favorites", "/offline"]) },
 ];
 

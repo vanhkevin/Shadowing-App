@@ -410,3 +410,21 @@ export async function getLessonNotes(): Promise<LessonNote[] | null> {
     updatedAt: n.updated_at,
   }));
 }
+
+export interface WritingWord {
+  word: string;
+  meaning: string | null;
+}
+
+// Saved words for the writing practice: the ones due soonest, so writing with them is a review too. Long phrases
+// (whole sentences saved from a course) are left out: they are hard to fit in a text.
+export async function getWritingWords(count: number): Promise<WritingWord[] | null> {
+  const ctx = await getUserContext();
+  if (!ctx) return null;
+  const { data, error } = await ctx.supabase.from("saved_words").select("word, entry").order("due_at", { ascending: true }).limit(20);
+  if (error) throw error;
+  return ((data ?? []) as { word: string; entry: WordInfo | null }[])
+    .filter((r) => r.word.split(" ").length <= 4 && !/[?!.]$/.test(r.word))
+    .slice(0, count)
+    .map((r) => ({ word: r.word, meaning: r.entry?.contextMeaning ?? r.entry?.meanings[0]?.definition ?? null }));
+}

@@ -30,6 +30,7 @@ const PATHS = {
   chat: "M4 5h16v11H10l-5 4v-4H4z",
   news: "M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM17 9h3v10a2 2 0 0 1-2 2M8 9h5M8 13h5M8 17h3",
   note: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  pen: "M12 20h8M16 4.5a2.1 2.1 0 0 1 3 3L8 18.5l-4 1 1-4z",
   check: "M5 12.5l4.5 4.5L19 7",
   grid: "M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z",
   bookmark: "M6 4h12v16l-6-4-6 4z",
