@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { cacheLife } from "next/cache";
 import { z } from "zod";
 import type { WordInfo } from "./dictionary";
+import { hasWord, type WordQuiz } from "./quiz";
 import { askCoach } from "./speaking-coach";
 
 const MODEL_ID = process.env.MODEL_ID ?? "claude-opus-5-5";
@@ -202,6 +203,43 @@ export async function writeUsageNote(word: string, sentence: string, meaning: st
     return await writeUsageWithModel(word, sentence, meaning);
   } catch (error) {
     console.warn(`[lookup] usage note failed for "${word}": ${String(error)}`);
+    return null;
+  }
+}
+
+const QUIZ_PROMPT = `You write review questions for an English learner at CEFR level A2 to B1, about a word or phrase they saved. Use only common A2–B1 words.
+
+Write:
+- sentences: 3 new, natural sentences that each contain the word or phrase written exactly as given (same form, no other ending). Different situations from the original sentence. Each under 18 words. The sentence must make the missing word easy to guess for someone who knows it.
+- situations: 2 short situations (under 20 words each) in which a person would say or use it, written to the learner as "You ...". Never write the word or phrase itself in a situation.`;
+
+const QuizSchema = z.object({ sentences: z.array(z.string()), situations: z.array(z.string()) });
+const QUIZ_SCHEMA = {
+  type: "object",
+  properties: { sentences: { type: "array", items: { type: "string" } }, situations: { type: "array", items: { type: "string" } } },
+  required: ["sentences", "situations"],
+};
+
+async function writeQuizWithModel(word: string, sentence: string, meaning: string): Promise<WordQuiz> {
+  "use cache";
+  cacheLife("weeks");
+
+  const text = await askCoach(QUIZ_PROMPT, `Word or phrase: ${word}\nMeaning: ${meaning}\nOriginal sentence: ${sentence}`, { name: "quiz", schema: QUIZ_SCHEMA });
+  const quiz = QuizSchema.parse(JSON.parse(text.replace(/\p{Zs}/gu, " ").replaceAll("*", "")));
+  // The model now and then changes the word's form, or gives it away in a situation: those questions are dropped.
+  return {
+    sentences: quiz.sentences.map((s) => s.trim()).filter((s) => s && hasWord(s, word)).slice(0, 3),
+    situations: quiz.situations.map((s) => s.trim()).filter((s) => s && !hasWord(s, word)).slice(0, 2),
+  };
+}
+
+// Questions for a saved word's Review card (Workers AI): null when the model failed or wrote nothing usable.
+export async function writeWordQuiz(word: string, sentence: string, meaning: string): Promise<WordQuiz | null> {
+  try {
+    const quiz = await writeQuizWithModel(word, sentence, meaning);
+    return quiz.sentences.length + quiz.situations.length > 0 ? quiz : null;
+  } catch (error) {
+    console.warn(`[lookup] quiz failed for "${word}": ${String(error)}`);
     return null;
   }
 }

@@ -1,3 +1,5 @@
+import type { WordQuiz } from "./quiz";
+
 export interface WordInfo {
   word: string;
   ipaUk?: string;
@@ -14,6 +16,8 @@ export interface WordInfo {
   // first time the card is turned.
   usage?: string;
   whenToUse?: string;
+  // Review questions beyond turning the card, written by AI the first time they are needed.
+  quiz?: WordQuiz;
 }
 
 export function normalizeWord(token: string): string {

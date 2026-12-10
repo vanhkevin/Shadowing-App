@@ -10,7 +10,8 @@ import { getPathDay, getPathWord } from "@/data/vocab-path";
 import { VOCAB_PATH_ID } from "@/data/vocab-path-id";
 import { VOCAB_STEPS, getNextVocabStep, schedule } from "@/lib/srs";
 import type { WordInfo } from "@/lib/dictionary";
-import { writeUsageNote } from "@/lib/lookup";
+import { writeUsageNote, writeWordQuiz } from "@/lib/lookup";
+import type { WordQuiz } from "@/lib/quiz";
 import { LOOKUP_PER_DAY, LOOKUP_PER_MINUTE, WRITES_PER_MINUTE, checkRateLimits } from "@/lib/rate-limit";
 import { recordSignInEvent } from "@/lib/sign-in-log";
 import { getDayStart, getLocalToday, getTimeZone } from "@/lib/study-day";
@@ -294,6 +295,17 @@ export async function savePhrasesToReview(input: z.input<typeof PhraseListSchema
   return { ok: true };
 }
 
+// The usage notes and the quiz of one card are written at the same time, each after seconds of AI: the entry is read
+// again right before the write, so neither one drops the other.
+async function addToEntry(ctx: UserContext, word: string, fields: Partial<WordInfo>): Promise<void> {
+  const { data } = await ctx.supabase.from("saved_words").select("entry").eq("word", word).maybeSingle();
+  const entry: WordInfo = (data as { entry: WordInfo | null } | null)?.entry ?? { word, meanings: [], phrases: [], source: "ai" };
+  await ctx.supabase
+    .from("saved_words")
+    .update({ entry: { ...entry, ...fields } })
+    .eq("word", word);
+}
+
 const ExplainSchema = z.object({ word: z.string().min(1).max(60) });
 
 export type ExplainResult =
@@ -317,12 +329,32 @@ export async function explainSavedWord(input: z.input<typeof ExplainSchema>): Pr
   const note = await writeUsageNote(parsed.data.word, row.sentence, meaning);
   if (!note) return { ok: false, error: "failed" };
 
-  const entry: WordInfo = row.entry ?? { word: parsed.data.word, meanings: [], phrases: [], source: "ai" };
-  await ctx.supabase
-    .from("saved_words")
-    .update({ entry: { ...entry, usage: note.usage, whenToUse: note.whenToUse } })
-    .eq("word", parsed.data.word);
+  await addToEntry(ctx, parsed.data.word, { usage: note.usage, whenToUse: note.whenToUse });
   return { ok: true, ...note };
+}
+
+export type QuizResult = { ok: true; quiz: WordQuiz } | { ok: false; error: "signed-out" | "invalid" | "failed" | "rate-limited" };
+
+// From a card's second review on, it asks a question instead of only being turned. AI writes the questions once and
+// they are kept in the card.
+export async function getWordQuiz(input: z.input<typeof ExplainSchema>): Promise<QuizResult> {
+  const parsed = ExplainSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  const ctx = await getUserContext();
+  if (!ctx) return { ok: false, error: "signed-out" };
+
+  const { data, error } = await ctx.supabase.from("saved_words").select("sentence, entry").eq("word", parsed.data.word).maybeSingle();
+  if (error || !data) return { ok: false, error: "failed" };
+  const row = data as { sentence: string; entry: WordInfo | null };
+  if (row.entry?.quiz) return { ok: true, quiz: row.entry.quiz };
+  if (!(await checkRateLimits(`user:${ctx.user.id}`, [LOOKUP_PER_MINUTE, LOOKUP_PER_DAY]))) return { ok: false, error: "rate-limited" };
+
+  const meaning = row.entry?.contextMeaning ?? row.entry?.meanings[0]?.definition ?? "";
+  const quiz = await writeWordQuiz(parsed.data.word, row.sentence, meaning);
+  if (!quiz) return { ok: false, error: "failed" };
+
+  await addToEntry(ctx, parsed.data.word, { quiz });
+  return { ok: true, quiz };
 }
 
 const VocabDaySchema = z.object({ day: z.number().int().min(1).max(60) });

@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { explainSavedWord, gradeWord } from "@/app/actions";
+import { explainSavedWord, getWordQuiz, gradeWord } from "@/app/actions";
 import { StudyTimer } from "@/components/StudyTimer";
 import { Icon } from "@/components/Icon";
 import { speak } from "@/lib/speech";
+import { blankOut, getHint, getPlannedMode, isRightAnswer, pickQuizMode, type QuizMode, type WordQuiz } from "@/lib/quiz";
 import { formatDelay, schedule, type Grade } from "@/lib/srs";
 import type { ReviewCard } from "@/lib/user-data";
 
@@ -49,9 +50,56 @@ function UsageNotes({ note }: UsageNotesProps) {
   );
 }
 
-function blankOut(sentence: string, word: string): string {
-  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return sentence.replace(new RegExp(`\\b${escaped}\\b`, "gi"), "_____");
+interface QuizQuestionProps {
+  mode: Exclude<QuizMode, "flip">;
+  prompt: string;
+  meaning: string | undefined;
+  word: string;
+  onAnswer: (answer: string) => void;
+}
+
+function QuizQuestion({ mode, prompt, meaning, word, onAnswer }: QuizQuestionProps) {
+  const [answer, setAnswer] = useState("");
+  const [isHintShown, setIsHintShown] = useState(false);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (answer.trim()) onAnswer(answer);
+      }}
+    >
+      <p className="text-xs font-bold uppercase tracking-wide text-muted">{mode === "blank" ? "Fill in the gap" : "What would you say?"}</p>
+      <p className="mt-2 text-xl font-semibold text-ink">{mode === "blank" ? blankOut(prompt, word) : prompt}</p>
+      {mode === "recall" && meaning && <p className="mt-2 text-sm text-muted">Meaning: {meaning}</p>}
+      {isHintShown ? (
+        <p className="mt-3 font-mono text-sm tracking-wider text-brand-dark">{getHint(word)}</p>
+      ) : (
+        <button type="button" onClick={() => setIsHintShown(true)} className="mt-3 text-sm font-semibold text-brand">
+          Show a hint
+        </button>
+      )}
+      <input
+        value={answer}
+        onChange={(event) => setAnswer(event.target.value)}
+        autoFocus
+        spellCheck={false}
+        autoCapitalize="off"
+        autoComplete="off"
+        aria-label={mode === "blank" ? "The missing word" : "What you would say"}
+        placeholder={mode === "blank" ? "Type the missing word" : "Type the word or phrase"}
+        className="mt-3 w-full rounded-xl border-2 border-line bg-surface px-3 py-2.5 text-ink outline-none focus:border-brand"
+      />
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={!answer.trim()} className="btn-3d btn-brand px-5 py-2.5">
+          Check
+        </button>
+        <button type="button" onClick={() => onAnswer("")} className="text-sm font-semibold text-muted hover:text-ink">
+          I don&apos;t know
+        </button>
+      </div>
+    </form>
+  );
 }
 
 export function ReviewSession({ cards }: ReviewSessionProps) {
@@ -64,6 +112,12 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
   // How and when to use each card's word, for cards saved without them: AI writes them once (explainSavedWord).
   const [notes, setNotes] = useState<Record<string, UsageNote | "failed">>({});
   const askedRef = useRef(new Set<string>());
+  // Questions for cards in their second review or later (getWordQuiz), and the answer to the current one.
+  const [quizzes, setQuizzes] = useState<Record<string, WordQuiz | "failed">>({});
+  const quizAskedRef = useRef(new Set<string>());
+  const [answer, setAnswer] = useState<{ text: string; isRight: boolean } | null>(null);
+  // A card graded "Again" comes back as a plain card: its question was just answered.
+  const [repeatedWords, setRepeatedWords] = useState<string[]>([]);
 
   const card = queue[0];
   const word = card?.word;
@@ -78,6 +132,24 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
     };
     void explain();
   }, [word, hasOwnNotes]);
+
+  // The current and the next card's questions, so the next one is ready when it shows.
+  const nextCards = queue.slice(0, 2);
+  const quizWords = nextCards
+    .filter((c) => getPlannedMode(c) !== "flip" && !c.entry?.quiz && !repeatedWords.includes(c.word))
+    .map((c) => c.word)
+    .join("\n");
+  useEffect(() => {
+    for (const w of quizWords ? quizWords.split("\n") : []) {
+      if (quizAskedRef.current.has(w)) continue;
+      quizAskedRef.current.add(w);
+      const ask = async () => {
+        const result = await getWordQuiz({ word: w });
+        setQuizzes((q) => ({ ...q, [w]: result.ok ? result.quiz : "failed" }));
+      };
+      void ask();
+    }
+  }, [quizWords]);
 
   if (!card) {
     return (
@@ -96,6 +168,24 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
   const now = new Date();
   const note = hasOwnNotes ? { usage: card.entry?.usage ?? "", whenToUse: card.entry?.whenToUse ?? "" } : (notes[card.word] ?? "loading");
   const meaning = card.entry?.contextMeaning ?? card.entry?.meanings[0]?.definition;
+  const planned = repeatedWords.includes(card.word) ? "flip" : getPlannedMode(card);
+  const quiz = card.entry?.quiz ?? quizzes[card.word];
+  const mode: QuizMode | "loading" =
+    planned !== "flip" && quiz === undefined ? "loading" : pickQuizMode(planned, quiz === "failed" ? null : (quiz ?? null));
+  const turn = card.reps + card.lapses;
+  const prompt =
+    mode === "blank" && quiz && quiz !== "failed"
+      ? quiz.sentences[turn % quiz.sentences.length]
+      : mode === "recall" && quiz && quiz !== "failed"
+        ? quiz.situations[turn % quiz.situations.length]
+        : "";
+  const isQuestion = mode === "blank" || mode === "recall";
+  const suggested: Grade | null = answer ? (answer.isRight ? "good" : "again") : null;
+
+  const handleAnswer = (text: string) => {
+    setAnswer({ text, isRight: text !== "" && isRightAnswer(text, card.word) });
+    setIsRevealed(true);
+  };
 
   const handleGrade = (grade: Grade) => {
     setHasError(false);
@@ -107,6 +197,8 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
       }
       setReviewedCount((n) => n + 1);
       setIsRevealed(false);
+      setAnswer(null);
+      if (grade === "again") setRepeatedWords((w) => [...w, card.word]);
       setQueue((q) => (grade === "again" ? [...q.slice(1), card] : q.slice(1)));
     });
   };
@@ -116,25 +208,40 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
       <StudyTimer />
       <p className="text-sm font-semibold text-muted">{queue.length} left in this session</p>
       <div key={`${card.word}-${reviewedCount}`} lang="en" className="mt-2 animate-fade-up card p-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-3xl font-extrabold text-ink">{card.word}</p>
-          <button
-            type="button"
-            onClick={() => speak(card.word)}
-            aria-label={`Listen to "${card.word}"`}
-            className="flex min-h-9 items-center gap-1.5 rounded-lg bg-brand-soft px-2.5 text-xs font-semibold text-brand-dark hover:bg-brand/20"
-          >
-            <Icon name="volume" className="size-4" />
-            {(card.entry?.ipaUs ?? card.entry?.ipaUk) && <span className="font-normal">/{card.entry?.ipaUs ?? card.entry?.ipaUk}/</span>}
-          </button>
-        </div>
+        {isQuestion && !isRevealed && <QuizQuestion mode={mode} prompt={prompt} meaning={meaning} word={card.word} onAnswer={handleAnswer} />}
+        {mode === "loading" && !isRevealed && <p className="animate-pulse text-sm text-muted">Getting your question ready...</p>}
 
-        {card.entry?.image && (
-          <Image src={card.entry.image} alt="" width={240} height={240} className="mt-4 size-40 rounded-2xl border border-line" />
+        {answer && (
+          <div className={`mb-4 rounded-2xl p-3 text-sm ${answer.isRight ? "bg-brand-soft text-brand-dark" : "bg-red-50 text-red-700"}`}>
+            <p className="font-bold">{answer.isRight ? "Right!" : answer.text ? "Not quite." : "Here is the answer."}</p>
+            {!answer.isRight && answer.text && <p className="mt-1">You wrote: {answer.text}</p>}
+            {isQuestion && <p className="mt-1 text-ink">{prompt}</p>}
+          </div>
         )}
 
-        {card.sentence && (
-          <p className="mt-4 rounded-2xl bg-cream p-3 italic text-muted">“{isRevealed ? card.sentence : blankOut(card.sentence, card.word)}”</p>
+        {(isRevealed || mode === "flip") && (
+          <>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-3xl font-extrabold text-ink">{card.word}</p>
+              <button
+                type="button"
+                onClick={() => speak(card.word)}
+                aria-label={`Listen to "${card.word}"`}
+                className="flex min-h-9 items-center gap-1.5 rounded-lg bg-brand-soft px-2.5 text-xs font-semibold text-brand-dark hover:bg-brand/20"
+              >
+                <Icon name="volume" className="size-4" />
+                {(card.entry?.ipaUs ?? card.entry?.ipaUk) && <span className="font-normal">/{card.entry?.ipaUs ?? card.entry?.ipaUk}/</span>}
+              </button>
+            </div>
+
+            {card.entry?.image && (
+              <Image src={card.entry.image} alt="" width={240} height={240} className="mt-4 size-40 rounded-2xl border border-line" />
+            )}
+
+            {card.sentence && (
+              <p className="mt-4 rounded-2xl bg-cream p-3 italic text-muted">“{isRevealed ? card.sentence : blankOut(card.sentence, card.word)}”</p>
+            )}
+          </>
         )}
 
         {isRevealed ? (
@@ -160,7 +267,7 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
             )}
           </div>
         ) : (
-          <p className="mt-4 text-muted">Do you remember what it means?</p>
+          mode === "flip" && <p className="mt-4 text-muted">Do you remember what it means?</p>
         )}
       </div>
 
@@ -174,7 +281,7 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
               type="button"
               disabled={isPending}
               onClick={() => handleGrade(grade)}
-              className={`btn-3d flex-col gap-0 py-2.5 text-sm ${className}`}
+              className={`btn-3d flex-col gap-0 py-2.5 text-sm ${className} ${grade === suggested ? "ring-2 ring-ink ring-offset-2 ring-offset-cream" : ""}`}
             >
               {label}
               <span className="text-[11px] font-medium opacity-80">{formatDelay(now, schedule(card, grade, now).dueAt)}</span>
@@ -182,9 +289,11 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
           ))}
         </div>
       ) : (
-        <button type="button" onClick={() => setIsRevealed(true)} className="btn-3d btn-brand mt-4 w-full py-3">
-          Show answer
-        </button>
+        !isQuestion && (
+          <button type="button" onClick={() => setIsRevealed(true)} className="btn-3d btn-brand mt-4 w-full py-3">
+            Show answer
+          </button>
+        )
       )}
     </div>
   );
