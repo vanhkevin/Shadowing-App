@@ -10,6 +10,14 @@
     {
       "path": "/api/cron/tech-news",
       "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/summaries",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/summaries?run=2",
+      "schedule": "0 4 * * *"
     }
   ]
 }

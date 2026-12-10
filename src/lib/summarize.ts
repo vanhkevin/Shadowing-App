@@ -86,6 +86,8 @@ export interface SummarizeOptions {
   isForce?: boolean;
   // At most this many lessons in one run.
   limit?: number;
+  // Never call Claude (the cron: it must not spend API credits on its own).
+  isWorkersOnly?: boolean;
   onProgress?: (message: string) => void;
 }
 
@@ -97,11 +99,18 @@ export interface SummarizeResult {
   fatalError?: string;
 }
 
-export async function summarizeLessons({ isForce = false, limit, onProgress = () => {} }: SummarizeOptions = {}): Promise<SummarizeResult> {
+export async function summarizeLessons({
+  isForce = false,
+  limit,
+  isWorkersOnly = false,
+  onProgress = () => {},
+}: SummarizeOptions = {}): Promise<SummarizeResult> {
   const admin = createAdminClient();
   if (!admin) throw new Error("Missing Supabase settings or SUPABASE_SERVICE_ROLE_KEY");
   const canUseWorkers = isSpeakingCoachConfigured();
-  if (!process.env.ANTHROPIC_API_KEY && !canUseWorkers) throw new Error("Missing ANTHROPIC_API_KEY and Workers AI settings");
+  const hasClaude = Boolean(process.env.ANTHROPIC_API_KEY) && !isWorkersOnly;
+  if (!hasClaude && !canUseWorkers)
+    throw new Error(isWorkersOnly ? "Missing Workers AI settings" : "Missing ANTHROPIC_API_KEY and Workers AI settings");
 
   let query = admin.from("lessons").select("video_id, title, sentences", { count: "exact" });
   if (!isForce) query = query.is("summary", null);
@@ -113,9 +122,7 @@ export async function summarizeLessons({ isForce = false, limit, onProgress = ()
 
   const workspaceId = process.env.ANTHROPIC_WORKSPACE_ID;
   // The SDK throws without a key, so there is no client then.
-  const client = process.env.ANTHROPIC_API_KEY
-    ? new Anthropic(workspaceId ? { defaultHeaders: { "anthropic-workspace-id": workspaceId } } : {})
-    : null;
+  const client = hasClaude ? new Anthropic(workspaceId ? { defaultHeaders: { "anthropic-workspace-id": workspaceId } } : {}) : null;
   // Claude while it works; Workers AI from the first lesson it can't do because of the key, credits or request.
   let isUsingClaude = client !== null;
 
