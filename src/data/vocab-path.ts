@@ -2,6 +2,8 @@
 // picture topics' phrases in a useful order, the later ones the word sets. Days are stored with the learner's
 // progress: never reorder them, only add more at the end.
 import { VOCAB_NOTES_1, type VocabNote } from "./vocab-notes-1";
+import { VOCAB_NOTES_2 } from "./vocab-notes-2";
+import { VOCAB_NOTES_3 } from "./vocab-notes-3";
 import { getUseQuestion } from "./vocab-path-id";
 import { VOCAB_SETS_1 } from "./vocab-sets-1";
 import { VOCAB_SETS_2 } from "./vocab-sets-2";
@@ -23,7 +25,7 @@ export interface PathWord {
   picture: string | null;
   // The recording that has it.
   narrationId: string;
-  // What it means exactly and a few situations it is used in (vocab-notes-1.ts).
+  // What it means exactly and a few situations it is used in (vocab-notes-1, -2 and -3).
   note: VocabNote | null;
 }
 
@@ -82,10 +84,12 @@ const TOPIC_WORDS = TOPIC_ORDER.flatMap((slug) => {
   }));
 });
 
+const SET_NOTES = { ...VOCAB_NOTES_2, ...VOCAB_NOTES_3 };
+
 const SET_WORDS = VOCAB_SETS.flatMap((set, i) =>
   set.words.map(([word, meaning, example]) => ({
     title: set.title,
-    word: { key: word, phrase: word, meaning, example, situation: null, isHeard: false, picture: null, narrationId: getSetNarrationId(i), note: null } satisfies PathWord,
+    word: { key: word, phrase: word, meaning, example, situation: null, isHeard: false, picture: null, narrationId: getSetNarrationId(i), note: SET_NOTES[word] ?? null } satisfies PathWord,
   })),
 );
 
