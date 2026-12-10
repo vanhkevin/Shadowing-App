@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { savePhrasesToReview, summarizeLesson } from "@/app/actions";
 import { Icon } from "@/components/Icon";
-import type { Lesson } from "@/lib/lesson";
+import { useAuth } from "@/hooks/useAuth";
+import type { Lesson, LessonSummary } from "@/lib/lesson";
 import { speak } from "@/lib/speech";
 
 interface SummaryPanelProps {
@@ -45,8 +47,75 @@ function findFirstSentence(lesson: Lesson, word: string): number {
   return lesson.sentences.findIndex((s) => s.text.toLowerCase().includes(needle));
 }
 
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+interface SaveWordButtonProps {
+  lesson: Lesson;
+  keyWord: LessonSummary["keyWords"][number];
+  sentenceIndex: number;
+}
+
+// Puts a useful word in Review with the sentence it is said in, so its card can play that part of the video.
+function SaveWordButton({ lesson, keyWord, sentenceIndex }: SaveWordButtonProps) {
+  const { user, signInWithGoogle } = useAuth();
+  const [state, setState] = useState<"idle" | "saved" | "failed">("idle");
+  const [isPending, startTransition] = useTransition();
+  if (keyWord.word.length > 60) return null;
+
+  const handleSave = () => {
+    if (!user) {
+      signInWithGoogle();
+      return;
+    }
+    const sentence = lesson.sentences[sentenceIndex];
+    startTransition(async () => {
+      const result = await savePhrasesToReview({
+        phrases: [
+          {
+            text: keyWord.word,
+            meaning: keyWord.meaning.slice(0, 200),
+            example: (sentence?.text ?? keyWord.word).slice(0, 300),
+            ...(YOUTUBE_ID.test(lesson.videoId) && { videoId: lesson.videoId }),
+            ...(sentence && { sentenceIndex }),
+            ...(keyWord.usage && { usage: keyWord.usage.slice(0, 400) }),
+          },
+        ],
+      });
+      setState(result.ok ? "saved" : "failed");
+    });
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleSave}
+      disabled={isPending || state === "saved"}
+      aria-label={state === "saved" ? `"${keyWord.word}" is saved to Review` : `Save "${keyWord.word}" to Review`}
+      title={state === "failed" ? "Couldn't save it. Please try again." : undefined}
+      className={`grid size-9 place-items-center rounded-full hover:bg-brand-soft disabled:opacity-80 ${state === "failed" ? "text-red-600" : "text-brand"}`}
+    >
+      <Icon name={state === "saved" ? "check" : "bookmark"} className="size-4" />
+    </button>
+  );
+}
+
 export function SummaryPanel({ lesson, onPlaySentence }: SummaryPanelProps) {
-  const { summary } = lesson;
+  // Without an AI summary, one is asked for when the tab opens (summarizeLesson) and shown when it comes.
+  const [written, setWritten] = useState<LessonSummary | "failed" | null>(null);
+  const askedRef = useRef<string | null>(null);
+  const needsAi = lesson.summary?.source !== "ai" && YOUTUBE_ID.test(lesson.videoId);
+  useEffect(() => {
+    if (!needsAi || askedRef.current === lesson.videoId) return;
+    askedRef.current = lesson.videoId;
+    const ask = async () => {
+      const result = await summarizeLesson({ videoId: lesson.videoId });
+      setWritten(result.ok ? result.summary : "failed");
+    };
+    void ask();
+  }, [needsAi, lesson.videoId]);
+
+  const summary = written && written !== "failed" ? written : lesson.summary;
+  const isWriting = needsAi && written === null;
   const frequentWords = useMemo(() => (summary ? [] : getFrequentWords(lesson)), [lesson, summary]);
   const minutes = Math.max(1, Math.round(lesson.durationSec / 60));
 
@@ -89,6 +158,7 @@ export function SummaryPanel({ lesson, onPlaySentence }: SummaryPanelProps) {
                         >
                           <Icon name="volume" className="size-4" />
                         </button>
+                        <SaveWordButton lesson={lesson} keyWord={k} sentenceIndex={index} />
                         {index >= 0 && (
                           <button
                             type="button"
@@ -101,6 +171,7 @@ export function SummaryPanel({ lesson, onPlaySentence }: SummaryPanelProps) {
                       </div>
                     </div>
                     <p className="mt-0.5 text-sm text-muted">{k.meaning}</p>
+                    {k.usage && <p className="mt-1 text-sm text-ink">{k.usage}</p>}
                   </li>
                 );
               })}
@@ -113,8 +184,10 @@ export function SummaryPanel({ lesson, onPlaySentence }: SummaryPanelProps) {
 
   return (
     <div lang="en" className="space-y-5 px-2 pb-6">
-      <p className="rounded-2xl border border-line bg-surface px-3 py-2 text-sm text-muted">
-        A full summary isn&apos;t ready for this video yet. Here is a quick overview from the transcript.
+      <p className={`rounded-2xl border border-line bg-surface px-3 py-2 text-sm text-muted ${isWriting ? "animate-pulse" : ""}`}>
+        {isWriting
+          ? "Writing a summary and picking useful phrases for this video. Here is a quick overview while you wait."
+          : "A full summary isn't ready for this video yet. Here is a quick overview from the transcript."}
       </p>
       <section>
         <h3 className="text-xs font-bold uppercase tracking-wide text-accent">At a glance</h3>

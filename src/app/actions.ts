@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { COLLECTION_IDS } from "@/data/collections";
@@ -27,6 +27,10 @@ import { getUserContext } from "@/lib/user-data";
 import { isSpeakingCoachConfigured } from "@/lib/speaking-coach";
 import { reviewWriting, type WritingFeedback } from "@/lib/writing-coach";
 import { WRITING_PROMPTS } from "@/data/writing-prompts";
+import type { LessonSummary, Sentence } from "@/lib/lesson";
+import { lessonTag } from "@/lib/lessons";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { writeSummaryWithWorkersAI } from "@/lib/summarize";
 
 type UserContext = NonNullable<Awaited<ReturnType<typeof getUserContext>>>;
 
@@ -396,6 +400,32 @@ export async function checkWriting(input: z.input<typeof WritingSchema>): Promis
   const prompt = WRITING_PROMPTS[topic];
   const feedback = await reviewWriting(`${prompt.title} (${prompt.questions.join(" ")})`, text, words).catch(() => null);
   return feedback ? { ok: true, feedback } : { ok: false, error: "failed" };
+}
+
+export type LessonSummaryResult = { ok: true; summary: LessonSummary } | { ok: false; error: "invalid" | "failed" | "rate-limited" | "not-set-up" };
+
+// A video without an AI summary (most pasted links) gets one from Workers AI the first time its Summary tab is
+// opened. It is stored with the lesson, so the model is asked once per video, for every learner.
+export async function summarizeLesson(input: { videoId: string }): Promise<LessonSummaryResult> {
+  const parsed = z.object({ videoId }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  const admin = createAdminClient();
+  if (!admin || !isSpeakingCoachConfigured()) return { ok: false, error: "not-set-up" };
+
+  const { data, error } = await admin.from("lessons").select("title, sentences, summary").eq("video_id", parsed.data.videoId).maybeSingle();
+  if (error || !data) return { ok: false, error: "failed" };
+  const row = data as { title: string; sentences: Sentence[]; summary: LessonSummary | null };
+  if (row.summary?.source === "ai") return { ok: true, summary: row.summary };
+
+  const ctx = await getUserContext().catch(() => null);
+  const subject = await getRateLimitSubject(ctx?.user.id ?? null);
+  if (!(await checkRateLimits(subject, [LOOKUP_PER_MINUTE, LOOKUP_PER_DAY]))) return { ok: false, error: "rate-limited" };
+
+  const summary = await writeSummaryWithWorkersAI(row.title, row.sentences).catch(() => null);
+  if (!summary) return { ok: false, error: "failed" };
+  const { error: saveError } = await admin.from("lessons").update({ summary }).eq("video_id", parsed.data.videoId);
+  if (!saveError) updateTag(lessonTag(parsed.data.videoId));
+  return { ok: true, summary };
 }
 
 const VocabDaySchema = z.object({ day: z.number().int().min(1).max(60) });

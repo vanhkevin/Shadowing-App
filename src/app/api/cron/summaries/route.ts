@@ -4,7 +4,7 @@ import { summarizeLessons } from "@/lib/summarize";
 // Each run summarises at most this many new lessons, so cost and run time stay small and predictable.
 const LESSONS_PER_RUN = 20;
 
-// Up to 20 Claude calls in one run.
+// Up to 20 Claude or Workers AI calls in one run.
 export const maxDuration = 300;
 
 // Writes summaries for lessons added since the last run (seed, VOA import). Does nothing, and costs nothing,

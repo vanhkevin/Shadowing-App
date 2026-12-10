@@ -24,7 +24,8 @@ export interface Lesson {
 export interface LessonSummary {
   overview: string;
   keyPoints: string[];
-  keyWords: { word: string; meaning: string }[];
+  // usage: when or how people use it (summaries written since it was added).
+  keyWords: { word: string; meaning: string; usage?: string }[];
   source: "ai" | "free";
 }
 
