@@ -12,11 +12,13 @@ interface FocusScreenProps {
   children: ReactNode;
   // Stays at the bottom: the button that moves the lesson on, or the answer's feedback.
   footer?: ReactNode;
+  // Room for two columns on a wide screen, e.g. a word card with its notes beside the picture.
+  isWide?: boolean;
 }
 
 // One part of a lesson on the whole screen: a close button and a progress bar at the top, one card or
 // question in the middle, and the action at the bottom where the thumb is.
-export function FocusScreen({ title, progress, onClose, children, footer }: FocusScreenProps) {
+export function FocusScreen({ title, progress, onClose, children, footer, isWide = false }: FocusScreenProps) {
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -54,7 +56,7 @@ export function FocusScreen({ title, progress, onClose, children, footer }: Focu
         )}
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-2xl px-4 pb-6 pt-2">{children}</div>
+        <div className={`mx-auto w-full px-4 pb-6 pt-2 ${isWide ? "max-w-2xl lg:max-w-5xl" : "max-w-2xl"}`}>{children}</div>
       </main>
       {footer && (
         <footer className="shrink-0 border-t border-line bg-surface">

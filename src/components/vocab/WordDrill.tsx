@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusScreen, FocusSummary } from "@/components/lesson/FocusScreen";
+import { WordNotes } from "@/components/vocab/WordNotes";
 import type { PathWord } from "@/data/vocab-path";
 import type { Voice } from "@/hooks/useLinePlayer";
 import { getGap, isSameText, type DrillItem } from "@/lib/vocab-drill";
@@ -113,7 +114,7 @@ export function WordDrill({ title, items, voice, onClose, onDone, onAnswer, done
   );
 
   return (
-    <FocusScreen title={title} progress={position / queue.length} onClose={onClose} footer={footer}>
+    <FocusScreen title={title} progress={position / queue.length} onClose={onClose} footer={footer} isWide={item?.kind === "card" && item.word.note !== null}>
       {isFinished ? (
         <FocusSummary title={total > 0 ? `${right}/${total} right first time` : "Done"} detail={doneDetail}>
           {finish}
@@ -208,10 +209,17 @@ interface WordPartProps {
 }
 
 function WordCard({ word, onSay }: WordPartProps) {
-  return (
-    <div lang="en" className="flex flex-col items-center text-center">
+  const head = (
+    <div className="flex flex-col items-center text-center">
       {word.picture && (
-        <Image key={word.key} src={word.picture} alt="" width={480} height={480} className="mt-3 aspect-square w-full max-w-72 animate-fade-in rounded-3xl" />
+        <Image
+          key={word.key}
+          src={word.picture}
+          alt=""
+          width={480}
+          height={480}
+          className={`mt-3 aspect-square w-full animate-fade-in rounded-3xl ${word.note ? "max-w-52 lg:max-w-sm" : "max-w-72"}`}
+        />
       )}
       <button type="button" onClick={() => onSay(word.phrase)} className={`font-extrabold leading-tight tracking-tight text-ink ${word.picture ? "mt-5 text-3xl" : "mt-16 text-4xl"}`}>
         {word.phrase}
@@ -227,6 +235,16 @@ function WordCard({ word, onSay }: WordPartProps) {
         </button>
       </div>
       <p className="text-sm text-muted">Say it out loud after the voice.</p>
+    </div>
+  );
+  if (!word.note) return <div lang="en">{head}</div>;
+  // Phone: the card, then the notes below it. Wide screen: the card on the left, the notes beside it.
+  return (
+    <div lang="en" className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-12">
+      {head}
+      <div className="mt-8 border-t border-line pt-6 lg:mt-0 lg:border-t-0 lg:pt-0">
+        <WordNotes note={word.note} onSay={onSay} />
+      </div>
     </div>
   );
 }
