@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { CollectionPicker } from "@/components/CollectionPicker";
+import { CoachCard } from "@/components/CoachCard";
 import { CollectionSwitcher } from "@/components/CollectionSwitcher";
 import { HomeHeader } from "@/components/HomeHeader";
 import { HomeSkeleton } from "@/components/Skeleton";
@@ -55,6 +56,12 @@ async function HomeContent() {
           <StreakSection />
         </Suspense>
       </div>
+      {/* No fallback: visitors get no card, and the learner's comes in when the advice is ready. */}
+      <Suspense fallback={null}>
+        <div className="mt-3 empty:hidden">
+          <CoachCard />
+        </div>
+      </Suspense>
 
       <div className="mt-8 flex items-center justify-between gap-3">
         <h2 className="text-xl font-extrabold text-ink">Videos</h2>
