@@ -41,8 +41,59 @@
   --shadow-strong: #000000;
 }
 
+/* One colour per skill, the same in every palette: icons, card edges, soft tints and progress bars. A .sk-*
+   class on an element sets --sk and --sk-soft for it and its children (text-sk, bg-sk-soft, border-sk). */
+:root {
+  --skill-listen: #2563eb;
+  --skill-listen-soft: #dbeafe;
+  --skill-speak: #c2410c;
+  --skill-speak-soft: #ffedd5;
+  --skill-words: #7c3aed;
+  --skill-words-soft: #ede9fe;
+  --skill-write: #be185d;
+  --skill-write-soft: #fce7f3;
+  --skill-review: #15803d;
+  --skill-review-soft: #dcfce7;
+}
+
+:root[data-theme="dark"] {
+  --skill-listen: #60a5fa;
+  --skill-listen-soft: color-mix(in srgb, #60a5fa 18%, var(--surface));
+  --skill-speak: #fb923c;
+  --skill-speak-soft: color-mix(in srgb, #fb923c 18%, var(--surface));
+  --skill-words: #a78bfa;
+  --skill-words-soft: color-mix(in srgb, #a78bfa 18%, var(--surface));
+  --skill-write: #f472b6;
+  --skill-write-soft: color-mix(in srgb, #f472b6 18%, var(--surface));
+  --skill-review: #4ade80;
+  --skill-review-soft: color-mix(in srgb, #4ade80 18%, var(--surface));
+}
+
+.sk-listen {
+  --sk: var(--skill-listen);
+  --sk-soft: var(--skill-listen-soft);
+}
+.sk-speak {
+  --sk: var(--skill-speak);
+  --sk-soft: var(--skill-speak-soft);
+}
+.sk-words {
+  --sk: var(--skill-words);
+  --sk-soft: var(--skill-words-soft);
+}
+.sk-write {
+  --sk: var(--skill-write);
+  --sk-soft: var(--skill-write-soft);
+}
+.sk-review {
+  --sk: var(--skill-review);
+  --sk-soft: var(--skill-review-soft);
+}
+
 @theme inline {
   --font-sans: var(--font-be-vietnam-pro);
+  --color-sk: var(--sk);
+  --color-sk-soft: var(--sk-soft);
   --color-cream: var(--bg);
   --color-surface: var(--surface);
   --color-ink: var(--ink);

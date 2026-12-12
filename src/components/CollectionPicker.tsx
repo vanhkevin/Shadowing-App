@@ -13,6 +13,8 @@ interface CollectionPickerProps {
   onDone?: () => void;
   // Inside a bottom sheet the cards stack in one column.
   isStacked?: boolean;
+  // The speed that suits the level the learner chose during onboarding.
+  recommendedSpeed?: Collection["speed"];
 }
 
 const SPEEDS: Collection["speed"][] = ["slow", "medium", "natural"];
@@ -22,7 +24,7 @@ const SAMPLE_RATE: Record<Collection["speed"], number> = { slow: 0.7, medium: 0.
 const SAMPLE = "Hi! Today I'm going to tell you about my morning. I get up at seven and have a coffee.";
 
 // Choose the video collection by speaking speed; the library, favorites and the course follow it.
-export function CollectionPicker({ current, counts, onDone, isStacked = false }: CollectionPickerProps) {
+export function CollectionPicker({ current, counts, onDone, isStacked = false, recommendedSpeed }: CollectionPickerProps) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<CollectionId | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +65,9 @@ export function CollectionPicker({ current, counts, onDone, isStacked = false }:
               </span>
               {SPEED_TITLE[speed]}
               <span className="font-semibold text-muted">· {formatVideoCount(sumBySpeed(counts, speed))}</span>
+              {speed === recommendedSpeed && (
+                <span className="rounded-full bg-highlight px-2 py-0.5 text-xs font-bold text-highlight-ink">Best for your level</span>
+              )}
             </h3>
             <ul className="space-y-3">
               {COLLECTIONS.filter((c) => c.speed === speed)

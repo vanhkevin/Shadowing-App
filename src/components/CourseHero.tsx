@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { ProgressBar } from "@/components/Progress";
 import { getThumbnailUrl } from "@/lib/media";
 import { getCurrentDay, getDayBlocks, type CoursePlan } from "@/lib/course-plan";
 import { dayInWeek, weekOf } from "@/data/course-weeks";
@@ -20,30 +21,29 @@ export function CourseHero({ plan, progress }: CourseHeroProps) {
   const next = required.find((block) => !finished.has(block.id));
   const videoId = required.find((block) => block.videoId)?.videoId;
   return (
-    <Link href={`/course/${day.day}`} className="pressable block animate-fade-up overflow-hidden rounded-[1.75rem] bg-brand text-on-brand shadow-[0_16px_32px_-20px_rgba(0,0,0,0.5)]">
-      <span className="flex items-start gap-4 p-5">
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs font-bold uppercase tracking-wide opacity-75">
-            Week {weekOf(day.day)} · Day {dayInWeek(day.day)}
+    <Link href={`/course/${day.day}`} className="card pressable sk-listen block animate-fade-up overflow-hidden sm:flex">
+      {videoId && (
+        <span className="relative block aspect-video w-full shrink-0 bg-black sm:w-64 lg:w-72">
+          <Image src={getThumbnailUrl(videoId)} alt="" fill priority sizes="(min-width: 1024px) 288px, (min-width: 640px) 256px, 100vw" className="object-cover" />
+          <span className="absolute inset-0 grid place-items-center">
+            <span className="grid size-14 place-items-center rounded-full bg-black/55 text-white">
+              <Icon name="play" className="size-6" />
+            </span>
           </span>
-          <span className="mt-1 block text-2xl font-extrabold leading-tight">{day.title}</span>
-          {next && <span className="mt-1 line-clamp-2 text-sm opacity-80">Next: {next.title}</span>}
         </span>
-        {videoId && (
-          <span className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-2xl sm:w-44">
-            <Image src={getThumbnailUrl(videoId)} alt="" fill priority sizes="(min-width: 640px) 176px, 112px" className="object-cover" />
+      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-5">
+        <span className="block">
+          <span className="block text-xs font-bold uppercase tracking-wide text-sk">
+            Today&apos;s lesson · Week {weekOf(day.day)} · Day {dayInWeek(day.day)}
           </span>
-        )}
-      </span>
-      <span className="flex items-center gap-4 px-5 pb-5">
-        <span className="flex flex-1 gap-1.5" role="img" aria-label={`${doneCount} of ${required.length} steps done`}>
-          {required.map((block) => (
-            <span key={block.id} className={`h-2 flex-1 rounded-full bg-on-brand ${finished.has(block.id) ? "" : "opacity-25"}`} />
-          ))}
+          <span className="mt-1 block text-xl font-extrabold leading-tight text-ink">{day.title}</span>
+          {next && <span className="mt-1 line-clamp-2 text-sm text-muted">Next: {next.title}</span>}
         </span>
-        <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-on-brand px-5 font-bold text-brand">
+        <ProgressBar value={doneCount} max={required.length} label={`${doneCount} of ${required.length} steps done`} />
+        <span className="btn-3d btn-brand mt-auto min-h-11 self-start px-5">
+          <Icon name="play" className="size-4" />
           {doneCount > 0 ? "Continue" : "Start"}
-          <Icon name="chevronRight" className="size-4" />
         </span>
       </span>
     </Link>

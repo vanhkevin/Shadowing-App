@@ -32,8 +32,8 @@ export async function CoachCard() {
 export function CoachCardView({ state }: { state: CoachState }) {
   if (state.kind === "too-few") {
     return (
-      <section aria-label="Your coach" className="card animate-fade-up p-5">
-        <p className="text-xs font-bold uppercase tracking-wide text-accent">Your coach</p>
+      <section aria-label="Your coach" className="card sk-words animate-fade-up border-l-4 border-l-sk p-5">
+        <p className="text-xs font-bold uppercase tracking-wide text-sk">Your coach</p>
         <p className="mt-1 font-bold text-ink">Speak a little more, and I&apos;ll show you what to work on.</p>
         <p className="mt-1 text-sm text-muted">
           Talk with AI or answer a few quick questions. I look at the mistakes in your answers and find the one that comes back most.
@@ -49,8 +49,8 @@ export function CoachCardView({ state }: { state: CoachState }) {
 
   const { advice } = state;
   return (
-    <section aria-label="Your coach" className="card animate-fade-up p-5">
-      <p className="text-xs font-bold uppercase tracking-wide text-accent">Your coach · work on this</p>
+    <section aria-label="Your coach" className="card sk-words animate-fade-up border-l-4 border-l-sk p-5">
+      <p className="text-xs font-bold uppercase tracking-wide text-sk">Your coach · work on this</p>
       <h2 className="mt-1 text-xl font-extrabold text-ink">{advice.focus}</h2>
       <p className="mt-1 text-ink">{advice.summary}</p>
 
@@ -64,10 +64,10 @@ export function CoachCardView({ state }: { state: CoachState }) {
         </ul>
       )}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         {advice.grammar && (
-          <Link href={`/grammar/${advice.grammar.slug}`} className="pressable flex items-center gap-3 rounded-2xl border border-line p-3">
-            <span className="tile size-10 shrink-0">
+          <Link href={`/grammar/${advice.grammar.slug}`} className="sk-words pressable flex items-center gap-3 rounded-2xl border border-line p-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sk-soft text-sk">
               <Icon name="book" className="size-5" />
             </span>
             <span className="min-w-0">
@@ -77,8 +77,8 @@ export function CoachCardView({ state }: { state: CoachState }) {
           </Link>
         )}
         {advice.scene && (
-          <Link href={`/speak/talk/${advice.scene.slug}`} className="pressable flex items-center gap-3 rounded-2xl border border-line p-3">
-            <span className="tile size-10 shrink-0">
+          <Link href={`/speak/talk/${advice.scene.slug}`} className="sk-speak pressable flex items-center gap-3 rounded-2xl border border-line p-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sk-soft text-sk">
               <Icon name="mic" className="size-5" />
             </span>
             <span className="min-w-0">

@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
-import { CollectionPicker } from "@/components/CollectionPicker";
 import { CoachCard } from "@/components/CoachCard";
 import { CollectionSwitcher } from "@/components/CollectionSwitcher";
 import { HomeHeader } from "@/components/HomeHeader";
+import { HomeOnboarding } from "@/components/HomeOnboarding";
 import { HomeSkeleton } from "@/components/Skeleton";
 import { StreakCard } from "@/components/StreakCard";
-import { TodayPlan } from "@/components/TodayPlan";
+import { ContinueLesson, ExploreLinks, TodayPlan } from "@/components/TodayPlan";
 import { VideoLibrary } from "@/components/VideoLibrary";
 import type { CuratedVideo } from "@/data/curated";
 import { getCollectionCounts, getCollectionVideos } from "@/lib/catalog";
@@ -30,56 +30,59 @@ export default function HomePage() {
 
 async function HomeContent() {
   const [collection, counts, mode] = await Promise.all([getSelectedCollection().catch(() => null), getCollectionCounts(), getCourseMode()]);
-  if (!collection) {
-    return (
-      <section className="animate-fade-up">
-        <p className="text-xs font-bold uppercase tracking-wide text-accent">Step 1</p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink md:text-3xl">How fast do you want them to speak?</h1>
-        <p className="mt-2 max-w-2xl text-muted">
-          Pick a video collection. Slow is easier to follow; natural speed trains you for real conversations.
-        </p>
-        <div className="mt-5">
-          <CollectionPicker current={null} counts={counts} />
-        </div>
-      </section>
-    );
-  }
+  if (!collection) return <HomeOnboarding counts={counts} />;
   const videos = await getCollectionVideos(collection);
 
+  // Desktop: the course, Explore and videos on the left; today's goal, streak and coach stay in view on the
+  // right. Phones get one column in source order.
   return (
-    <>
-      <Suspense fallback={<HomeSkeleton />}>
-        <TodayPlan collection={collection} mode={mode} />
-      </Suspense>
-      <div className="mt-3">
-        <Suspense fallback={<div className="card h-40 animate-pulse" />}>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-8">
+      <div className="min-w-0 lg:col-start-1">
+        <Suspense fallback={<div className="card h-56 animate-pulse" />}>
+          <ContinueLesson collection={collection} mode={mode} />
+        </Suspense>
+      </div>
+
+      <div className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-start">
+        <Suspense fallback={<div className="card h-72 animate-pulse" />}>
+          <TodayPlan />
+        </Suspense>
+        <Suspense fallback={<div className="card h-28 animate-pulse" />}>
           <StreakSection />
         </Suspense>
-      </div>
-      {/* No fallback: visitors get no card, and the learner's comes in when the advice is ready. */}
-      <Suspense fallback={null}>
-        <div className="mt-3 empty:hidden">
-          <CoachCard />
-        </div>
-      </Suspense>
-
-      <div className="mt-8 flex items-center justify-between gap-3">
-        <h2 className="text-xl font-extrabold text-ink">Videos</h2>
-        <CollectionSwitcher current={collection} counts={counts} />
-      </div>
-
-      {videos.length === 0 && (
-        <p className="mt-5 rounded-2xl border border-line bg-surface px-4 py-3 text-muted">
-          Videos for this collection are still being prepared. Please check back soon, or pick another collection.
-        </p>
-      )}
-
-      <div className="mt-3">
-        <Suspense fallback={<VideoLibrary videos={videos} userState={EMPTY_USER_STATE} />}>
-          <LibraryWithUserState videos={videos} />
+        {/* No fallback: visitors get no card, and the learner's comes in when the advice is ready. */}
+        <Suspense fallback={null}>
+          <div className="empty:hidden">
+            <CoachCard />
+          </div>
         </Suspense>
       </div>
-    </>
+
+      <div className="min-w-0 lg:col-start-1">
+        <ExploreLinks />
+      </div>
+
+      <section aria-labelledby="videos-title" className="min-w-0 lg:col-start-1">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="videos-title" className="text-xl font-extrabold text-ink">
+            Videos
+          </h2>
+          <CollectionSwitcher current={collection} counts={counts} />
+        </div>
+
+        {videos.length === 0 && (
+          <p className="mt-5 rounded-2xl border border-line bg-surface px-4 py-3 text-muted">
+            Videos for this collection are still being prepared. Please check back soon, or pick another collection.
+          </p>
+        )}
+
+        <div className="mt-3">
+          <Suspense fallback={<VideoLibrary videos={videos} userState={EMPTY_USER_STATE} />}>
+            <LibraryWithUserState videos={videos} />
+          </Suspense>
+        </div>
+      </section>
+    </div>
   );
 }
 
