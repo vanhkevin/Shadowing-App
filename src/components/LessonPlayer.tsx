@@ -163,7 +163,10 @@ export function LessonPlayer({
     const row = rowRefs.current.get(index);
     if (!view || !row) return;
     const offset = row.getBoundingClientRect().top - view.getBoundingClientRect().top;
-    view.scrollTo({ top: view.scrollTop + offset - (view.clientHeight - row.offsetHeight) / 2, behavior: "smooth" });
+    const top = view.scrollTop + offset - (view.clientHeight - row.offsetHeight) / 2;
+    // A long glide (e.g. back to sentence 1 from the end) just blurs past the whole transcript, so jump instead.
+    const isFar = Math.abs(top - view.scrollTop) > view.clientHeight * 2;
+    view.scrollTo({ top, behavior: isFar ? "instant" : "smooth" });
   }, []);
 
   useEffect(() => {
