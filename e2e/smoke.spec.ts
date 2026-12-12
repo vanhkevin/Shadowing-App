@@ -870,12 +870,12 @@ test("sidebar modules collapse and stay collapsed", async ({ page, isMobile }) =
   test.skip(isMobile, "The sidebar is desktop only");
   await openPage(page, "/stories");
   const sidebar = page.locator("aside");
-  await sidebar.getByRole("button", { name: "Practice" }).click();
+  await sidebar.getByRole("button", { name: "Me", exact: true }).click();
   await expect(sidebar.getByRole("link", { name: "Review" })).toBeHidden();
   await page.reload();
-  await expect(sidebar.getByRole("button", { name: "Practice" })).toHaveAttribute("aria-expanded", "false");
+  await expect(sidebar.getByRole("button", { name: "Me", exact: true })).toHaveAttribute("aria-expanded", "false");
   // The current page's module stays open, even when it was collapsed before.
-  await sidebar.getByRole("button", { name: "Practice" }).click();
+  await sidebar.getByRole("button", { name: "Me", exact: true }).click();
   await sidebar.getByRole("link", { name: "Review" }).click();
   await expect(page).toHaveURL(/\/review/);
   await expect(sidebar.getByRole("link", { name: "My words" })).toBeVisible();

@@ -8,29 +8,31 @@ import { SymbolArt } from "@/components/SymbolArt";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { getAppSettings } from "@/lib/app-settings";
-import { getUserContext } from "@/lib/user-data";
+import { getDueWords, getUserContext } from "@/lib/user-data";
 
 interface NavItem {
   label: string;
   shortLabel: string;
   icon: IconName;
   href: string;
+  // The skill colour (.sk-*) its icon takes when it is the current page.
+  skill?: string;
   // The phone tab bar has room for five: four of these and More, which holds the rest.
   isInMoreMenu?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Home", shortLabel: "Home", icon: "home", href: "/" },
-  { label: "Course", shortLabel: "Course", icon: "course", href: "/course" },
-  { label: "Speaking", shortLabel: "Speak", icon: "mic", href: "/speak" },
-  { label: "Vocabulary", shortLabel: "Words", icon: "cards", href: "/words" },
-  { label: "Songs", shortLabel: "Songs", icon: "music", href: "/songs", isInMoreMenu: true },
-  { label: "Daily stories", shortLabel: "Stories", icon: "chat", href: "/stories", isInMoreMenu: true },
-  { label: "News", shortLabel: "News", icon: "news", href: "/news", isInMoreMenu: true },
-  { label: "Grammar", shortLabel: "Grammar", icon: "book", href: "/grammar", isInMoreMenu: true },
-  { label: "Review", shortLabel: "Review", icon: "repeat", href: "/review", isInMoreMenu: true },
-  { label: "Writing", shortLabel: "Write", icon: "pen", href: "/write", isInMoreMenu: true },
-  { label: "My words", shortLabel: "Words", icon: "bookmark", href: "/vocabulary", isInMoreMenu: true },
+  { label: "Course", shortLabel: "Course", icon: "course", href: "/course", skill: "sk-listen" },
+  { label: "Speaking", shortLabel: "Speak", icon: "mic", href: "/speak", skill: "sk-speak" },
+  { label: "Vocabulary", shortLabel: "Words", icon: "cards", href: "/words", skill: "sk-words" },
+  { label: "Songs", shortLabel: "Songs", icon: "music", href: "/songs", skill: "sk-listen", isInMoreMenu: true },
+  { label: "Daily stories", shortLabel: "Stories", icon: "chat", href: "/stories", skill: "sk-listen", isInMoreMenu: true },
+  { label: "News", shortLabel: "News", icon: "news", href: "/news", skill: "sk-listen", isInMoreMenu: true },
+  { label: "Grammar", shortLabel: "Grammar", icon: "book", href: "/grammar", skill: "sk-words", isInMoreMenu: true },
+  { label: "Review", shortLabel: "Review", icon: "repeat", href: "/review", skill: "sk-review", isInMoreMenu: true },
+  { label: "Writing", shortLabel: "Write", icon: "pen", href: "/write", skill: "sk-write", isInMoreMenu: true },
+  { label: "My words", shortLabel: "Words", icon: "bookmark", href: "/vocabulary", skill: "sk-words", isInMoreMenu: true },
   { label: "My notes", shortLabel: "Notes", icon: "note", href: "/notes", isInMoreMenu: true },
   { label: "Search phrases", shortLabel: "Search", icon: "search", href: "/search", isInMoreMenu: true },
   { label: "Favorites", shortLabel: "Favorites", icon: "heart", href: "/favorites", isInMoreMenu: true },
@@ -38,20 +40,23 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const toSidebarItems = (hrefs: string[]) =>
-  hrefs.flatMap((href) => NAV_ITEMS.filter((item) => item.href === href).map(({ label, icon }) => ({ label, icon, href })));
+  hrefs.flatMap((href) => NAV_ITEMS.filter((item) => item.href === href).map(({ label, icon, skill }) => ({ label, icon, href, skill })));
 
+// Search is a button beside the logo on desktop, so it has no place in these groups.
 const SIDEBAR_GROUPS: SidebarGroup[] = [
-  { label: "Learn", items: toSidebarItems(["/", "/course", "/speak", "/words"]) },
+  { label: "Learn", items: toSidebarItems(["/", "/course", "/speak", "/words", "/write"]) },
   { label: "Explore", items: toSidebarItems(["/stories", "/news", "/songs", "/grammar"]) },
-  { label: "Practice", items: toSidebarItems(["/review", "/write", "/vocabulary", "/notes", "/search"]) },
-  { label: "My library", items: toSidebarItems(["/favorites", "/offline"]) },
+  { label: "Me", items: toSidebarItems(["/review", "/vocabulary", "/notes", "/favorites", "/offline"]) },
 ];
 
-// The More sheet on phones holds what the tab bar has no room for, in the sidebar's groups.
+// The More sheet on phones holds what the tab bar has no room for, in the sidebar's groups, with Search too.
 const isInMoreMenu = (href: string) => NAV_ITEMS.some((item) => item.href === href && item.isInMoreMenu);
-const MORE_GROUPS = SIDEBAR_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => isInMoreMenu(item.href)) })).filter(
-  (group) => group.items.length > 0,
-);
+const MORE_GROUPS = SIDEBAR_GROUPS.map((group) => ({
+  ...group,
+  items: [...group.items.filter((item) => isInMoreMenu(item.href)), ...(group.label === "Me" ? toSidebarItems(["/search"]) : [])],
+})).filter((group) => group.items.length > 0);
+
+const REVIEW_HREF = "/review";
 
 interface AppShellProps {
   active: string;
@@ -62,17 +67,32 @@ export function AppShell({ active, children }: AppShellProps) {
   return (
     <div className="flex min-h-dvh">
       <aside className="no-scrollbar sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface px-4 py-5 md:flex">
-        <Link href="/" className="flex items-center gap-2 px-2">
-          <Suspense fallback={<span className="size-10 rounded-xl bg-brand" />}>
-            <BrandMark />
-          </Suspense>
-          <span className="text-xl font-extrabold text-ink">
-            Shadow<span className="text-brand">ing</span>
-          </span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/" className="flex min-w-0 flex-1 items-center gap-2 px-2">
+            <Suspense fallback={<span className="size-10 rounded-xl bg-brand" />}>
+              <BrandMark />
+            </Suspense>
+            <span className="text-xl font-extrabold text-ink">
+              Shadow<span className="text-brand">ing</span>
+            </span>
+          </Link>
+          <Link
+            href="/search"
+            aria-label="Search phrases"
+            aria-current={active === "/search" ? "page" : undefined}
+            title="Search phrases"
+            className={`grid size-11 shrink-0 place-items-center rounded-full transition-colors ${
+              active === "/search" ? "bg-brand-soft text-brand" : "text-muted hover:bg-cream hover:text-ink"
+            }`}
+          >
+            <Icon name="search" className="size-5" />
+          </Link>
+        </div>
 
         <nav className="mt-6 flex flex-col">
-          <SidebarNav groups={SIDEBAR_GROUPS} active={active} />
+          <Suspense fallback={<SidebarNav groups={SIDEBAR_GROUPS} active={active} />}>
+            <SidebarWithBadge active={active} />
+          </Suspense>
           <Suspense fallback={null}>
             <AdminNavLink isActive={active === "/admin"} />
           </Suspense>
@@ -122,17 +142,35 @@ export function AppShell({ active, children }: AppShellProps) {
             </Link>
           );
         })}
-        <MoreMenu
-          groups={MORE_GROUPS}
-          active={active}
-          adminLink={
-            <Suspense fallback={null}>
-              <AdminNavLink isActive={active === "/admin"} />
-            </Suspense>
-          }
-        />
+        <Suspense fallback={<MoreMenu groups={MORE_GROUPS} active={active} adminLink={null} />}>
+          <MoreMenuWithBadge active={active} />
+        </Suspense>
       </nav>
     </div>
+  );
+}
+
+// Saved words due for review, shown on Review in the sidebar and as a dot on More. Zero for visitors.
+const getDueCount = cache(async () => (await getDueWords(1).catch(() => null))?.dueCount ?? 0);
+
+async function SidebarWithBadge({ active }: { active: string }) {
+  const due = await getDueCount();
+  return <SidebarNav groups={SIDEBAR_GROUPS} active={active} badges={{ [REVIEW_HREF]: due }} />;
+}
+
+async function MoreMenuWithBadge({ active }: { active: string }) {
+  const due = await getDueCount();
+  return (
+    <MoreMenu
+      groups={MORE_GROUPS}
+      active={active}
+      badges={{ [REVIEW_HREF]: due }}
+      adminLink={
+        <Suspense fallback={null}>
+          <AdminNavLink isActive={active === "/admin"} />
+        </Suspense>
+      }
+    />
   );
 }
 

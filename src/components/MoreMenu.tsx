@@ -5,21 +5,23 @@ import { useState, type ReactNode } from "react";
 import { AuthButton } from "@/components/AuthButton";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Icon } from "@/components/Icon";
-import type { SidebarGroup } from "@/components/SidebarNav";
+import { CountBadge, type SidebarGroup } from "@/components/SidebarNav";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface MoreMenuProps {
   groups: SidebarGroup[];
   active: string;
   adminLink: ReactNode;
+  badges?: Record<string, number>;
 }
 
 const LINK_CLASS = "flex flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center text-[13px] font-semibold leading-tight transition-transform active:scale-95";
 
 // The phone tab bar's last tab: everything from the sidebar that has no tab of its own.
-export function MoreMenu({ groups, active, adminLink }: MoreMenuProps) {
+export function MoreMenu({ groups, active, adminLink, badges = {} }: MoreMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const close = () => setIsOpen(false);
+  const dueTotal = Object.values(badges).reduce((total, n) => total + n, 0);
   const isActive =
     active === "/account" || active === "/about" || groups.some((group) => group.items.some((item) => item.href === active));
 
@@ -33,8 +35,12 @@ export function MoreMenu({ groups, active, adminLink }: MoreMenuProps) {
           isActive ? "bg-brand-soft text-brand" : "text-muted"
         }`}
       >
-        <Icon name="grid" className="size-6" />
+        <span className="relative">
+          <Icon name="grid" className="size-6" />
+          {dueTotal > 0 && <span className="sk-review absolute -right-1 -top-0.5 size-2.5 rounded-full bg-sk ring-2 ring-surface" aria-hidden="true" />}
+        </span>
         More
+        {dueTotal > 0 && <span className="sr-only">, words due for review</span>}
       </button>
       {isOpen && (
         <BottomSheet title="More" onClose={close}>
@@ -50,8 +56,13 @@ export function MoreMenu({ groups, active, adminLink }: MoreMenuProps) {
                     aria-current={item.href === active ? "page" : undefined}
                     className={`${LINK_CLASS} ${item.href === active ? "bg-brand-soft text-brand" : "bg-cream text-ink"}`}
                   >
-                    <span className={`tile size-12 ${item.href === active ? "bg-surface" : ""}`}>
+                    <span className={`tile relative size-12 ${item.href === active ? "bg-surface" : ""}`}>
                       <Icon name={item.icon} className="size-6" />
+                      {(badges[item.href] ?? 0) > 0 && (
+                        <span className="absolute -right-2 -top-2">
+                          <CountBadge count={badges[item.href] ?? 0} label="due" />
+                        </span>
+                      )}
                     </span>
                     {item.label}
                   </Link>

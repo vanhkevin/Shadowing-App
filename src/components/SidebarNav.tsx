@@ -8,6 +8,8 @@ export interface SidebarItem {
   label: string;
   icon: IconName;
   href: string;
+  // The skill colour (.sk-*) of the icon when this is the current page.
+  skill?: string;
 }
 
 export interface SidebarGroup {
@@ -18,13 +20,25 @@ export interface SidebarGroup {
 interface SidebarNavProps {
   groups: SidebarGroup[];
   active: string;
+  // A count beside an item, by href (saved words due on Review). Zero shows nothing.
+  badges?: Record<string, number>;
+}
+
+export function CountBadge({ count, label }: { count: number; label: string }) {
+  if (count <= 0) return null;
+  return (
+    <span className="sk-review ml-auto min-w-6 shrink-0 rounded-full bg-sk px-1.5 py-0.5 text-center text-xs font-bold text-white dark:text-black">
+      {count > 99 ? "99+" : count}
+      <span className="sr-only"> {label}</span>
+    </span>
+  );
 }
 
 const STORAGE_KEY = "sidebar-collapsed";
 
 // The sidebar's modules, each collapsible. Choices are remembered on this device, and the current page's module
 // always stays open so the learner can see where they are.
-export function SidebarNav({ groups, active }: SidebarNavProps) {
+export function SidebarNav({ groups, active, badges = {} }: SidebarNavProps) {
   const [collapsed, setCollapsed] = useState<string[]>([]);
 
   useEffect(() => {
@@ -77,8 +91,9 @@ export function SidebarNav({ groups, active }: SidebarNavProps) {
                         isActive ? "bg-brand-soft text-brand" : "text-ink/80 hover:bg-cream hover:text-ink"
                       }`}
                     >
-                      <Icon name={item.icon} className="size-5" />
+                      <Icon name={item.icon} className={`size-5 ${isActive && item.skill ? `${item.skill} text-sk` : ""}`} />
                       {item.label}
+                      <CountBadge count={badges[item.href] ?? 0} label="due" />
                     </Link>
                   );
                 })}
