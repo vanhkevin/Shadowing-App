@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { explainSavedWord, getWordQuiz, gradeWord } from "@/app/actions";
 import { StudyTimer } from "@/components/StudyTimer";
 import { Icon } from "@/components/Icon";
+import { StatTile } from "@/components/StatTile";
 import { speak } from "@/lib/speech";
 import { blankOut, getHint, getPlannedMode, isRightAnswer, pickQuizMode, type QuizMode, type WordQuiz } from "@/lib/quiz";
 import { formatDelay, schedule, type Grade } from "@/lib/srs";
@@ -152,15 +153,29 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
   }, [quizWords]);
 
   if (!card) {
+    const againCount = new Set(repeatedWords).size;
     return (
-      <div className="mt-8 max-w-xl animate-fade-up card p-8 text-center">
-        <p className="text-2xl font-extrabold text-ink">All done for now!</p>
-        <p className="mt-2 text-muted">
-          {reviewedCount > 0 ? `You reviewed ${reviewedCount} cards.` : "No words are due."} Come back later for the next ones.
-        </p>
-        <Link href="/" className="btn-3d btn-brand mt-6 px-5 py-2.5">
-          Watch a video
-        </Link>
+      <div className="sk-review mx-auto mt-8 max-w-xl animate-fade-up text-center">
+        <span className="mx-auto grid size-16 place-items-center rounded-full bg-sk-soft text-sk">
+          <Icon name="check" className="size-8" />
+        </span>
+        <p className="mt-4 text-2xl font-extrabold text-ink">All done for now!</p>
+        <p className="mt-2 text-muted">{reviewedCount > 0 ? "Nice work. Come back later for the next ones." : "No words are due. Come back later for the next ones."}</p>
+        {reviewedCount > 0 && (
+          <dl className="mt-6 grid grid-cols-3 gap-2 text-left">
+            <StatTile label="Words" value={cards.length} />
+            <StatTile label="Remembered" value={cards.length - againCount} />
+            <StatTile label="Seen again" value={againCount} />
+          </dl>
+        )}
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <Link href="/" className="btn-3d btn-brand min-h-11 px-5">
+            Back to Home
+          </Link>
+          <Link href="/progress" className="btn-3d min-h-11 px-5">
+            See your progress
+          </Link>
+        </div>
       </div>
     );
   }

@@ -37,6 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Search phrases", shortLabel: "Search", icon: "search", href: "/search", isInMoreMenu: true },
   { label: "Favorites", shortLabel: "Favorites", icon: "heart", href: "/favorites", isInMoreMenu: true },
   { label: "Offline lessons", shortLabel: "Offline", icon: "download", href: "/offline", isInMoreMenu: true },
+  { label: "Progress", shortLabel: "Progress", icon: "chart", href: "/progress", isInMoreMenu: true },
 ];
 
 const toSidebarItems = (hrefs: string[]) =>
@@ -46,7 +47,7 @@ const toSidebarItems = (hrefs: string[]) =>
 const SIDEBAR_GROUPS: SidebarGroup[] = [
   { label: "Learn", items: toSidebarItems(["/", "/course", "/speak", "/words", "/write"]) },
   { label: "Explore", items: toSidebarItems(["/stories", "/news", "/songs", "/grammar"]) },
-  { label: "Me", items: toSidebarItems(["/review", "/vocabulary", "/notes", "/favorites", "/offline"]) },
+  { label: "Me", items: toSidebarItems(["/review", "/progress", "/vocabulary", "/notes", "/favorites", "/offline"]) },
 ];
 
 // The More sheet on phones holds what the tab bar has no room for, in the sidebar's groups, with Search too.
