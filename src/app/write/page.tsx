@@ -15,7 +15,7 @@ const WORD_COUNT = 3;
 export default function WritePage() {
   return (
     <AppShell active="/write">
-      <PageMain width="md">
+      <PageMain width="xl">
         <PageHeader
           title="Writing"
           tagline="Write a few sentences on today's topic. AI fixes your mistakes and shows you a more natural way to say it."

@@ -119,8 +119,8 @@ export function VoiceRecorder({
           type="button"
           onClick={handleRecord}
           aria-label={isRecording ? "Stop recording" : recordLabel}
-          className={`relative grid size-14 shrink-0 place-items-center rounded-full text-white transition-transform active:scale-95 ${
-            isRecording ? "bg-red-600" : "bg-brand text-on-brand"
+          className={`relative grid size-16 shrink-0 place-items-center rounded-full text-white transition-transform active:scale-95 ${
+            isRecording ? "bg-red-600" : "sk-speak bg-sk dark:text-black"
           }`}
         >
           {/* Ring grows with the microphone level while recording. */}

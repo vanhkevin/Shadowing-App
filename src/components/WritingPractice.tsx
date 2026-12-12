@@ -80,11 +80,12 @@ export function WritingPractice({ startTopic, savedWords }: WritingPracticeProps
   };
 
   return (
-    <div className="mt-6 space-y-4">
-      <section className="card p-5">
+    // Desktop: the text on the left, the topic and words beside it while writing. Phones: topic first.
+    <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
+      <section className="card sk-write border-t-4 border-t-sk p-5 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-muted">{topic === startTopic ? "Today's topic" : "Topic"}</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-sk">{topic === startTopic ? "Today's topic" : "Topic"}</p>
             <h2 className="mt-1 text-2xl font-extrabold text-ink">{prompt.title}</h2>
           </div>
           <button type="button" onClick={handleNewTopic} className="btn-3d btn-soft px-3 py-2 text-sm">
@@ -109,10 +110,11 @@ export function WritingPractice({ startTopic, savedWords }: WritingPracticeProps
                 key={word}
                 title={meaning ?? undefined}
                 className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm ${
-                  isUsed ? "border-brand bg-brand-soft text-brand-dark" : "border-line text-ink"
+                  isUsed ? "border-sk bg-sk-soft text-ink" : "border-line text-ink"
                 }`}
               >
-                {isUsed && <Icon name="check" className="size-4" />}
+                {isUsed && <Icon name="check" className="size-4 text-sk" />}
+                {isUsed && <span className="sr-only">Used: </span>}
                 <span lang="en" className="font-semibold">
                   {word}
                 </span>
@@ -123,45 +125,47 @@ export function WritingPractice({ startTopic, savedWords }: WritingPracticeProps
         </ul>
       </section>
 
-      {feedback ? (
-        <WritingFeedbackView
-          text={feedback.text}
-          feedback={feedback.result}
-          isSignedIn={savedWords !== null}
-          onEdit={() => setFeedback(null)}
-          onNewTopic={handleNewTopic}
-        />
-      ) : (
-        <section className="card p-5">
-          <label htmlFor="writing" className="text-xs font-bold uppercase tracking-wide text-muted">
-            Your text
-          </label>
-          <textarea
-            id="writing"
-            lang="en"
-            value={text}
-            onChange={(event) => setText(event.target.value.slice(0, MAX_LENGTH))}
-            rows={7}
-            spellCheck={false}
-            autoCapitalize="sentences"
-            placeholder="Write 3 to 6 sentences. Don't worry about mistakes: that's what the feedback is for."
-            className="mt-2 w-full resize-y rounded-xl border-2 border-line bg-surface px-3 py-2.5 text-ink outline-none focus:border-brand"
+      <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+        {feedback ? (
+          <WritingFeedbackView
+            text={feedback.text}
+            feedback={feedback.result}
+            isSignedIn={savedWords !== null}
+            onEdit={() => setFeedback(null)}
+            onNewTopic={handleNewTopic}
           />
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted">{countWords(text)} words</p>
-            <button
-              type="button"
-              onClick={handleCheck}
-              disabled={isPending || text.trim().length < MIN_LENGTH}
-              className="btn-3d btn-brand px-5 py-2.5"
-            >
-              {isPending ? "Checking..." : "Check my writing"}
-            </button>
-          </div>
-          {isPending && <p className="mt-2 text-sm text-muted">Reading your text. This takes about 15 seconds.</p>}
-          {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-        </section>
-      )}
+        ) : (
+          <section className="card p-5">
+            <label htmlFor="writing" className="text-xs font-bold uppercase tracking-wide text-muted">
+              Your text
+            </label>
+            <textarea
+              id="writing"
+              lang="en"
+              value={text}
+              onChange={(event) => setText(event.target.value.slice(0, MAX_LENGTH))}
+              rows={8}
+              spellCheck={false}
+              autoCapitalize="sentences"
+              placeholder="Write 3 to 6 sentences. Don't worry about mistakes: that's what the feedback is for."
+              className="mt-2 w-full resize-y rounded-xl border-2 border-line bg-surface px-3 py-2.5 text-ink outline-none focus:border-brand lg:min-h-80"
+            />
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted">{countWords(text)} words</p>
+              <button
+                type="button"
+                onClick={handleCheck}
+                disabled={isPending || text.trim().length < MIN_LENGTH}
+                className="btn-3d btn-brand px-5 py-2.5"
+              >
+                {isPending ? "Checking..." : "Check my writing"}
+              </button>
+            </div>
+            {isPending && <p className="mt-2 text-sm text-muted">Reading your text. This takes about 15 seconds.</p>}
+            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

@@ -38,11 +38,12 @@ const TEXT_SIZE_CLASS: Record<TextSize, string> = {
 
 type Mode = "watch" | "shadow" | "dictation" | "cloze";
 
-const MODES: { mode: Mode; label: string }[] = [
-  { mode: "watch", label: "Watch" },
-  { mode: "shadow", label: "Shadowing" },
-  { mode: "dictation", label: "Dictation" },
-  { mode: "cloze", label: "Cloze" },
+// Each mode wears the colour of the skill it trains.
+const MODES: { mode: Mode; label: string; skill: string }[] = [
+  { mode: "watch", label: "Watch", skill: "sk-listen" },
+  { mode: "shadow", label: "Shadowing", skill: "sk-speak" },
+  { mode: "dictation", label: "Dictation", skill: "sk-write" },
+  { mode: "cloze", label: "Cloze", skill: "sk-words" },
 ];
 
 interface LessonPlayerProps {
@@ -365,10 +366,9 @@ export function LessonPlayer({
               key={m.mode}
               type="button"
               onClick={() => handleModeChange(m.mode)}
-              className={`flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
-                mode === m.mode
-                  ? "bg-brand text-on-brand shadow-[0_2px_0_0_var(--color-brand-dark)]"
-                  : "text-muted hover:text-ink"
+              aria-pressed={mode === m.mode}
+              className={`${m.skill} flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+                mode === m.mode ? "bg-sk text-white dark:text-black" : "text-muted hover:bg-sk-soft hover:text-ink"
               }`}
             >
               {m.label}
@@ -414,7 +414,7 @@ export function LessonPlayer({
         </div>
         {mode === "watch" && (
           <div
-            className={`flex items-center justify-center overflow-hidden border-b border-line bg-surface px-5 text-center lg:hidden ${
+            className={`flex items-center justify-center overflow-hidden border-b border-line bg-surface px-5 text-center lg:mt-4 lg:min-h-24 lg:flex-none lg:rounded-3xl lg:border lg:px-8 ${
               isHideText ? "py-1.5" : "min-h-0 flex-1 py-3"
             }`}
           >
@@ -422,7 +422,7 @@ export function LessonPlayer({
             {isHideText ? (
               <p className="text-xs font-semibold text-muted">Listen first. The text is hidden.</p>
             ) : (
-              <p key={currentIndex} className="line-clamp-4 animate-fade-in text-xl font-bold leading-snug text-ink">
+              <p key={currentIndex} className="line-clamp-4 animate-fade-in text-xl font-bold leading-snug text-ink lg:text-2xl">
                 {sentences[currentIndex]?.text}
               </p>
             )}

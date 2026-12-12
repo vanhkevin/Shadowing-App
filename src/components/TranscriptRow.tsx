@@ -45,7 +45,9 @@ export const TranscriptRow = memo(function TranscriptRow({
       }}
       title="Click to replay this sentence"
       className={`group/row mb-1.5 flex cursor-pointer gap-2 rounded-2xl border px-2 py-2.5 transition-colors ${
-        isHighlighted ? "border-brand/40 bg-brand-soft hover:border-brand/60" : "border-transparent hover:border-line hover:bg-surface lg:hover:bg-cream"
+        isHighlighted
+          ? "sk-listen border-transparent bg-sk-soft shadow-[inset_3px_0_0_0_var(--sk)]"
+          : "border-transparent hover:border-line hover:bg-surface lg:hover:bg-cream"
       }`}
     >
       <button
