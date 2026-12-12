@@ -13,6 +13,7 @@ import { SpeakingPrompt } from "@/components/course/SpeakingPrompt";
 import { VideoSentence } from "@/components/course/VideoSentence";
 import { StudyTimer } from "@/components/StudyTimer";
 import { Icon, type IconName } from "@/components/Icon";
+import { StatTile } from "@/components/StatTile";
 import { WordLookupSheet } from "@/components/WordLookupSheet";
 import { type BlockKind, type CourseBlock, type CourseDay, type CoursePhrase } from "@/data/course-a2";
 import { isCourseDayComplete, TEST_SKIPPED_BLOCK } from "@/data/courses";
@@ -70,6 +71,25 @@ const KIND_ICON: Record<BlockKind, IconName> = {
   listen: "headphones",
   free: "play",
 };
+
+// Watching and listening are listen, words and the test are words, speaking is speak, warm-up is review.
+const KIND_SKILL: Record<BlockKind, string> = {
+  review: "sk-review",
+  words: "sk-words",
+  watch: "sk-listen",
+  practice: "sk-speak",
+  quiz: "sk-words",
+  quick: "sk-speak",
+  more: "",
+  listen: "sk-listen",
+  free: "sk-listen",
+};
+
+function formatMinutes(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return rest === 0 ? `${minutes / 60} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
+}
 
 const DEFAULT_PROMPT_COUNT = 3;
 
@@ -259,6 +279,7 @@ export function CourseDayView({
     icon: KIND_ICON[block.kind],
     isDone: done.has(block.id),
     isOptional: block.isOptional,
+    skill: KIND_SKILL[block.kind] || undefined,
   }));
 
   // A word's meaning and a sentence playing open as sheets; inside a focus screen they must be part of it.
@@ -476,48 +497,59 @@ export function CourseDayView({
   };
 
   return (
-    <div className="space-y-6 pb-20 md:pb-0">
+    // Desktop: the day's parts on the left; time left, moving on and the finish card stay in view on the right.
+    <div className="grid gap-6 pb-20 md:pb-0 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-8">
       <audio {...appVoice.audioProps} />
       <StudyTimer />
-      <p className="text-sm font-semibold text-muted">
-        {isDayComplete ? "All done for today" : `About ${Math.round(minutesLeft / 6) / 10} h left today`}
-      </p>
-      <LessonPath stages={stages} onOpen={setOpen} />
+      <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+        <LessonPath stages={stages} onOpen={setOpen} />
+      </div>
 
-      {!isDayComplete && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="min-w-0 flex-1 basis-48 text-xs text-muted">Short on time? You can move on now and come back to the steps later.</p>
-          <button type="button" onClick={handleMarkDayDone} disabled={isPending} className="btn-3d shrink-0 px-3 py-1.5 text-sm">
-            Mark day as done
-          </button>
-        </div>
-      )}
-      {!isSignedIn && (
-        <p className="text-sm text-muted">
-          <button type="button" onClick={signInWithGoogle} className="font-semibold text-brand">
-            Sign in
-          </button>{" "}
-          to save your progress and unlock the next days.
-        </p>
-      )}
+      <aside className="min-w-0 space-y-4 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+        {isDayComplete ? (
+          <section className="card sk-review animate-fade-up p-5 text-center">
+            <span className="mx-auto grid size-14 place-items-center rounded-full bg-sk-soft text-sk">
+              <Icon name="check" className="size-7" />
+            </span>
+            <p className="mt-3 text-2xl font-extrabold text-ink">Day {progressDay} complete!</p>
+            <p className="mt-1 text-sm text-muted">{day.canDo}</p>
+            <dl className="mt-4 grid grid-cols-2 gap-2 text-left">
+              <StatTile label="Steps" value={`${required.filter((b) => done.has(b.id)).length}/${required.length}`} />
+              <StatTile label="Planned time" value={formatMinutes(required.filter((b) => done.has(b.id)).reduce((sum, b) => sum + b.minutes, 0))} />
+            </dl>
+            {hasNextDay ? (
+              <Link href={`/course/${day.day + 1}`} className="btn-3d btn-brand mt-4 min-h-11 w-full px-5">
+                Go to the next day
+              </Link>
+            ) : (
+              <Link href="/course" className="btn-3d btn-brand mt-4 min-h-11 w-full px-5">
+                See your course summary
+              </Link>
+            )}
+          </section>
+        ) : (
+          <section className="card p-5">
+            <h2 className="font-extrabold text-ink">Today</h2>
+            <p className="mt-1 text-sm text-muted">About {formatMinutes(minutesLeft)} left.</p>
+            <p className="mt-4 text-sm text-muted">Short on time? You can move on now and come back to the steps later.</p>
+            <button type="button" onClick={handleMarkDayDone} disabled={isPending} className="btn-3d mt-3 min-h-11 w-full px-4 text-sm">
+              Mark day as done
+            </button>
+          </section>
+        )}
+        {!isSignedIn && (
+          <p className="text-sm text-muted">
+            <button type="button" onClick={signInWithGoogle} className="font-semibold text-brand">
+              Sign in
+            </button>{" "}
+            to save your progress and unlock the next days.
+          </p>
+        )}
+      </aside>
 
-      {isDayComplete && (
-        <section className="animate-fade-up rounded-3xl border border-accent/30 bg-gradient-to-br from-accent-soft to-surface p-5 text-center">
-          <p className="text-2xl font-extrabold text-ink">Day {progressDay} complete!</p>
-          <p className="mt-1 text-muted">{day.canDo}</p>
-          {hasNextDay ? (
-            <Link href={`/course/${day.day + 1}`} className="btn-3d btn-brand mt-4 px-5 py-2.5">
-              Go to the next day
-            </Link>
-          ) : (
-            <Link href="/course" className="btn-3d btn-brand mt-4 px-5 py-2.5">
-              See your course summary
-            </Link>
-          )}
-        </section>
-      )}
-
-      <LessonNotes lessonKey={`course:${courseId}:${progressDay}`} title={`Day ${day.day}: ${day.title}`} href={`/course/${day.day}`} />
+      <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          <LessonNotes lessonKey={`course:${courseId}:${progressDay}`} title={`Day ${day.day}: ${day.title}`} href={`/course/${day.day}`} />
+      </div>
 
       {open && EXTRA_SCREENS.includes(open) ? renderExtra(open as ExtraScreen) : openBlock ? renderScreen(openBlock) : sheets}
     </div>

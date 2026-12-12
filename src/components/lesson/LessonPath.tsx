@@ -10,6 +10,8 @@ export interface LessonStage {
   isDone: boolean;
   // Not needed to finish the lesson: never "next", and left out of the progress.
   isOptional?: boolean;
+  // A .sk-* class: the skill colour of the part's icon, tick and line. The brand colour without one.
+  skill?: string;
 }
 
 interface LessonPathProps {
@@ -38,9 +40,14 @@ export function LessonPath({ stages, onOpen }: LessonPathProps) {
         {stages.map((stage, i) => {
           const isNext = stage.id === next?.id;
           return (
-            <li key={stage.id} className="relative pb-3 last:pb-0">
+            <li key={stage.id} className={`relative pb-3 last:pb-0 ${stage.skill ?? ""}`}>
               {i < stages.length - 1 && (
-                <span aria-hidden className={`absolute left-8 top-14 h-[calc(100%-3.5rem)] w-1 -translate-x-1/2 rounded-full ${stage.isDone ? "bg-brand" : "bg-line"}`} />
+                <span
+                  aria-hidden
+                  className={`absolute left-8 top-14 h-[calc(100%-3.5rem)] w-1 -translate-x-1/2 rounded-full ${
+                    stage.isDone ? (stage.skill ? "bg-sk" : "bg-brand") : "bg-line"
+                  }`}
+                />
               )}
               <button
                 type="button"
@@ -51,7 +58,17 @@ export function LessonPath({ stages, onOpen }: LessonPathProps) {
               >
                 <span
                   className={`grid size-12 shrink-0 place-items-center rounded-full ${
-                    stage.isDone ? "bg-brand text-on-brand" : isNext ? "bg-brand-soft text-brand ring-4 ring-brand/20" : "bg-surface text-muted ring-1 ring-line"
+                    stage.isDone
+                      ? stage.skill
+                        ? "bg-sk text-white dark:text-black"
+                        : "bg-brand text-on-brand"
+                      : isNext
+                        ? stage.skill
+                          ? "bg-sk-soft text-sk ring-4 ring-brand/20"
+                          : "bg-brand-soft text-brand ring-4 ring-brand/20"
+                        : stage.skill
+                          ? "bg-sk-soft text-sk"
+                          : "bg-surface text-muted ring-1 ring-line"
                   }`}
                 >
                   <Icon name={stage.isDone ? "check" : stage.icon} className="size-6" />
