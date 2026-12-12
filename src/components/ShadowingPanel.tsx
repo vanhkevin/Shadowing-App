@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
+import { NextOrFinishButton } from "@/components/PracticeNav";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
 import type { Sentence } from "@/lib/lesson";
 
@@ -12,6 +13,7 @@ interface ShadowingPanelProps {
   onPlaySentence: () => Promise<void> | void;
   onPrev: () => void;
   onNext: () => void;
+  onFinish?: () => void;
   onBeforeRecord: () => void;
   isPlayThrough: boolean;
   onPlayThroughChange: (isOn: boolean) => void;
@@ -27,6 +29,7 @@ export function ShadowingPanel({
   onPlaySentence,
   onPrev,
   onNext,
+  onFinish,
   onBeforeRecord,
   isPlayThrough,
   onPlayThroughChange,
@@ -90,9 +93,7 @@ export function ShadowingPanel({
             Listen to the original
           </button>
         )}
-        <button type="button" className="btn-3d py-3" onClick={onNext} disabled={index >= total - 1} aria-label="Next sentence">
-          <Icon name="next" />
-        </button>
+        <NextOrFinishButton index={index} total={total} onNext={onNext} onFinish={onFinish} />
       </div>
     </div>
   );

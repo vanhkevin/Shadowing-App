@@ -15,10 +15,11 @@ interface DictationPanelProps {
   onListen: () => void;
   onPrev: () => void;
   onNext: () => void;
+  onFinish?: () => void;
   onReveal: () => void;
 }
 
-export function DictationPanel({ videoId, sentence, index, total, onListen, onPrev, onNext, onReveal }: DictationPanelProps) {
+export function DictationPanel({ videoId, sentence, index, total, onListen, onPrev, onNext, onFinish, onReveal }: DictationPanelProps) {
   const [typed, setTyped] = useState("");
   const [result, setResult] = useState<{ words: WordResult[]; score: number } | null>(null);
   const { saveMissed, isSignedIn } = useMissedToReview(videoId);
@@ -75,7 +76,7 @@ export function DictationPanel({ videoId, sentence, index, total, onListen, onPr
         </div>
       )}
 
-      <PracticeNav index={index} total={total} onPrev={onPrev} onNext={onNext} onListen={onListen}>
+      <PracticeNav index={index} total={total} onPrev={onPrev} onNext={onNext} onListen={onListen} onFinish={onFinish}>
         <button type="button" className="btn-3d btn-brand py-3 text-sm" onClick={() => void handleCheck()}>
           Check
         </button>

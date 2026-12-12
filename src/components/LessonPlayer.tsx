@@ -25,6 +25,7 @@ import { findActiveIndex, findActiveWord, type Lesson } from "@/lib/lesson";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getLessonTrail } from "@/lib/lesson-trail";
 import { LessonNotes } from "@/components/LessonNotes";
+import { LessonFinishSheet } from "@/components/LessonFinishSheet";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25];
 // Progress is saved at most this often while the learner moves through sentences.
@@ -94,6 +95,10 @@ export function LessonPlayer({
   const [isSessionListenFirst, setIsSessionListenFirst] = useState(isListenFirst);
   const isHideText = prefs.hideText || isSessionListenFirst;
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // The finish sheet: opened by the last sentence's finish button in a practice mode, or by the video
+  // reaching its last sentence's end in Watch (once per visit).
+  const [finishedMode, setFinishedMode] = useState<Mode | null>(null);
+  const [isWatchEndDismissed, setIsWatchEndDismissed] = useState(false);
   const [panel, setPanel] = useState<"transcript" | "summary" | "notes">("transcript");
   const [isFollowPaused, setIsFollowPaused] = useState(false);
   const rowRefs = useRef(new Map<number, HTMLDivElement>());
@@ -232,6 +237,23 @@ export function LessonPlayer({
     if (loopIndex !== null) setLoopIndex(index);
     seekTo(sentences[index].start);
     play();
+  };
+
+  const lastEnd = sentences.at(-1)?.end;
+  const isWatchEnded = mode === "watch" && lastEnd !== undefined && currentTime >= lastEnd - 0.25 && !isWatchEndDismissed;
+  const shownFinish = finishedMode ?? (isWatchEnded ? "watch" : null);
+  const shownModeIndex = MODES.findIndex((m) => m.mode === shownFinish);
+  const nextMode = shownModeIndex >= 0 ? MODES[shownModeIndex + 1] : undefined;
+
+  const handleFinish = () => {
+    pause();
+    setFinishedMode(mode);
+    if (user) recordProgress({ videoId: lesson.videoId, sentenceIndex: sentences.length - 1, sentenceCount: sentences.length });
+  };
+
+  const closeFinish = () => {
+    setFinishedMode(null);
+    setIsWatchEndDismissed(true);
   };
 
   const handleModeChange = (next: Mode) => {
@@ -534,6 +556,7 @@ export function LessonPlayer({
             onPlaySentence={() => playSentence(practiceIndex)}
             onPrev={() => goToSentence(practiceIndex - 1)}
             onNext={() => goToSentence(practiceIndex + 1)}
+            onFinish={handleFinish}
             onBeforeRecord={pause}
             isPlayThrough={isPlayThrough}
             onPlayThroughChange={handlePlayThroughChange}
@@ -551,6 +574,7 @@ export function LessonPlayer({
             onListen={() => playSentence(practiceIndex)}
             onPrev={() => goToSentence(practiceIndex - 1)}
             onNext={() => goToSentence(practiceIndex + 1)}
+            onFinish={handleFinish}
             onReveal={revealCurrent}
           />
         )}
@@ -563,6 +587,7 @@ export function LessonPlayer({
             onListen={() => playSentence(practiceIndex)}
             onPrev={() => goToSentence(practiceIndex - 1)}
             onNext={() => goToSentence(practiceIndex + 1)}
+            onFinish={handleFinish}
             onReveal={revealCurrent}
           />
         )}
@@ -618,6 +643,28 @@ export function LessonPlayer({
       )}
 
       {sheetProps && <WordLookupSheet {...sheetProps} />}
+
+      {shownFinish && (
+        <LessonFinishSheet
+          modeLabel={MODES[shownModeIndex]?.label ?? "Watch"}
+          sentenceCount={sentences.length}
+          backHref={backHref}
+          onClose={closeFinish}
+          nextMode={
+            nextMode
+              ? {
+                  label: nextMode.label,
+                  onStart: () => {
+                    closeFinish();
+                    handleModeChange(nextMode.mode);
+                    setPracticeIndex(0);
+                    seekTo(sentences[0]?.start ?? 0);
+                  },
+                }
+              : null
+          }
+        />
+      )}
     </div>
   );
 }
