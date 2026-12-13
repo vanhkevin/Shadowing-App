@@ -26,6 +26,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Course", shortLabel: "Course", icon: "course", href: "/course", skill: "sk-listen" },
   { label: "Speaking", shortLabel: "Speak", icon: "mic", href: "/speak", skill: "sk-speak" },
   { label: "Vocabulary", shortLabel: "Words", icon: "cards", href: "/words", skill: "sk-words" },
+  { label: "Clips", shortLabel: "Clips", icon: "play", href: "/clips", skill: "sk-listen", isInMoreMenu: true },
   { label: "Songs", shortLabel: "Songs", icon: "music", href: "/songs", skill: "sk-listen", isInMoreMenu: true },
   { label: "Daily stories", shortLabel: "Stories", icon: "chat", href: "/stories", skill: "sk-listen", isInMoreMenu: true },
   { label: "News", shortLabel: "News", icon: "news", href: "/news", skill: "sk-listen", isInMoreMenu: true },
@@ -45,7 +46,7 @@ const toSidebarItems = (hrefs: string[]) =>
 
 // Search is a button beside the logo on desktop, so it has no place in these groups.
 const SIDEBAR_GROUPS: SidebarGroup[] = [
-  { label: "Learn", items: toSidebarItems(["/", "/course", "/speak", "/words", "/write"]) },
+  { label: "Learn", items: toSidebarItems(["/", "/course", "/clips", "/speak", "/words", "/write"]) },
   { label: "Explore", items: toSidebarItems(["/stories", "/news", "/songs", "/grammar"]) },
   { label: "Me", items: toSidebarItems(["/review", "/progress", "/vocabulary", "/notes", "/favorites", "/offline"]) },
 ];

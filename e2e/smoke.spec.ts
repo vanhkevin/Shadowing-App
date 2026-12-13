@@ -886,3 +886,11 @@ test("tapping a word opens the lookup sheet on screen", async ({ page }) => {
   await page.getByRole("button", { name: "fever", exact: true }).first().click();
   await expectInViewport(page, page.getByRole("dialog"), "word lookup sheet");
 });
+
+test("clips show one whole sentence per screen with a quick check every few cards", async ({ page }) => {
+  await openPage(page, "/clips");
+  await expect(page.getByText("Tap to start")).toBeVisible();
+  const first = page.locator("section[data-index='0'] p.text-2xl");
+  await expect(first).toHaveText(/^["']?[A-Z].*[.!?]["']?$/);
+  await expect(page.getByText("Quick check").first()).toBeAttached();
+});
