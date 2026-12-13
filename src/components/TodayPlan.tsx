@@ -128,6 +128,18 @@ export function ExploreLinks() {
       <h2 id="explore-title" className="text-xl font-extrabold text-ink">
         Explore
       </h2>
+      {/* Dark like the Clips screen itself, so it reads as a different, lighter way to practise. */}
+      <Link href="/clips" className="pressable mt-3 flex items-center gap-4 rounded-3xl bg-black p-4 text-white sm:p-5">
+        <span className="sk-listen grid size-12 shrink-0 place-items-center rounded-2xl bg-sk text-white dark:text-black">
+          <Icon name="play" className="size-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold sm:text-lg">Clips</span>
+          <span className="block text-sm leading-snug text-white/70">One sentence at a time. Swipe up, listen, say it.</span>
+        </span>
+        <span className="hidden shrink-0 rounded-full bg-white px-4 py-2 text-sm font-bold text-black sm:block">Start</span>
+        <Icon name="chevronRight" className="size-5 shrink-0 text-white/60 sm:hidden" />
+      </Link>
       <div className="mt-3 grid grid-cols-4 gap-2 sm:gap-3">
         {SHORTCUTS.map((item) => (
           <Link
