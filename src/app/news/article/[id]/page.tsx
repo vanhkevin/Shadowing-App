@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { LessonSkeleton } from "@/components/Skeleton";
+import { StudyTimer } from "@/components/StudyTimer";
 import { TechArticleReader } from "@/components/TechArticleReader";
 import { formatNewsDate } from "@/lib/news";
 import { getTechArticle } from "@/lib/tech-news";
@@ -13,6 +14,7 @@ export const metadata: Metadata = { title: "News · Shadowing English" };
 export default function TechArticlePage({ params }: PageProps<"/news/article/[id]">) {
   return (
     <AppShell active="/news">
+      <StudyTimer />
       <Suspense fallback={<LessonSkeleton />}>
         {params.then(({ id }) => (
           <Article id={id} />

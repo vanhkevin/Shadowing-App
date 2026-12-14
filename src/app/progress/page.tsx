@@ -4,8 +4,8 @@ import { AppShell } from "@/components/AppShell";
 import { PageHeader, PageMain } from "@/components/Page";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { ListSkeleton } from "@/components/Skeleton";
-import { StudyBadges, StudyCalendar, StudyTotals, WeekChart } from "@/components/StudyStats";
-import { getStreak, getStudyStats, getUserSettings } from "@/lib/user-data";
+import { StudyBadges, StudyCalendar, StudyTimeCard, StudyTotals, WeekChart } from "@/components/StudyStats";
+import { getMonthlyStudy, getStreak, getStudyStats, getUserSettings } from "@/lib/user-data";
 
 export const metadata: Metadata = { title: "Progress · Shadowing English" };
 
@@ -25,16 +25,18 @@ export default function ProgressPage() {
 }
 
 async function ProgressContent() {
-  const [stats, streak, settings] = await Promise.all([
+  const [stats, streak, settings, monthly] = await Promise.all([
     getStudyStats().catch(() => null),
     getStreak().catch(() => null),
     getUserSettings().catch(() => null),
+    getMonthlyStudy().catch(() => null),
   ]);
   if (!stats) return <SignInPrompt message="Sign in to see your progress." />;
   const goalMinutes = settings?.dailyGoalMinutes ?? DEFAULT_GOAL;
 
   return (
     <div className="mt-6 space-y-4">
+      {monthly && <StudyTimeCard study={monthly} />}
       <StudyTotals stats={stats} />
       <div className="grid gap-4 lg:grid-cols-2">
         <WeekChart stats={stats} goalMinutes={goalMinutes} />

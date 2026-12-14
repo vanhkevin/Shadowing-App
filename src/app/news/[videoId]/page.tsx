@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { NewsReader } from "@/components/NewsReader";
 import { LessonSkeleton } from "@/components/Skeleton";
+import { StudyTimer } from "@/components/StudyTimer";
 import { getCatalogVideo } from "@/lib/catalog";
 import { getLesson } from "@/lib/lessons";
 import { isHostedLesson } from "@/lib/media";
@@ -12,6 +13,7 @@ import { getLessonUserState } from "@/lib/user-data";
 export default function NewsStoryPage({ params }: PageProps<"/news/[videoId]">) {
   return (
     <AppShell active="/news">
+      <StudyTimer />
       <Suspense fallback={<LessonSkeleton />}>
         {params.then(({ videoId }) => (
           <Story videoId={videoId} />

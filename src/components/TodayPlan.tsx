@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { CourseHero } from "@/components/CourseHero";
 import { Icon, type IconName } from "@/components/Icon";
 import { ProgressRing } from "@/components/Progress";
+import { formatHours } from "@/components/StudyStats";
 import type { CollectionId } from "@/data/collections";
 import { getStoryOfTheDay } from "@/data/stories";
 import type { CourseMode } from "@/lib/course-mode";
@@ -88,6 +89,11 @@ export async function TodayPlan() {
                 ? `${minutesLeft} more ${minutesLeft === 1 ? "minute" : "minutes"} to reach your goal.`
                 : "Goal reached. Nice work."}
           </p>
+          {streak && (
+            <Link href="/progress" className="mt-1 inline-block text-sm font-semibold text-brand hover:underline">
+              This month: {formatHours(Math.floor(streak.monthSeconds / 60))}
+            </Link>
+          )}
         </div>
       </div>
       <ul className="stagger mt-3 space-y-1">

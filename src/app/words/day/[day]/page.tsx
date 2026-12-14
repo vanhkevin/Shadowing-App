@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { PageMain } from "@/components/Page";
 import { LessonPageSkeleton } from "@/components/Skeleton";
+import { StudyTimer } from "@/components/StudyTimer";
 import { VocabDayView } from "@/components/vocab/VocabDayView";
 import { PATH_DAYS, getPathDay, weekOfPathDay } from "@/data/vocab-path";
 import { getVocabPathState, getWordClips, withSimilarWords } from "@/lib/vocab-path";
@@ -18,6 +19,7 @@ export function generateStaticParams() {
 export default function VocabDayPage({ params }: PageProps<"/words/day/[day]">) {
   return (
     <AppShell active="/words">
+      <StudyTimer />
       <PageMain width="md">
         <Suspense fallback={<LessonPageSkeleton rows={4} />}>
           {params.then(({ day }) => (

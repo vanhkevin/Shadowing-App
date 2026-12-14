@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { LessonSkeleton } from "@/components/Skeleton";
 import { StoryReader } from "@/components/StoryReader";
+import { StudyTimer } from "@/components/StudyTimer";
 import { STORIES, getStory, toStoryListItem } from "@/data/stories";
 import { getStoryAudio } from "@/lib/story-audio";
 import { getLessonUserState } from "@/lib/user-data";
@@ -20,6 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/stories/[id]">): 
 export default function StoryPage({ params }: PageProps<"/stories/[id]">) {
   return (
     <AppShell active="/stories">
+      <StudyTimer />
       <Suspense fallback={<LessonSkeleton />}>
         {params.then(({ id }) => (
           <StoryContent id={id} />

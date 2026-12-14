@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SpeakIndex, toSceneCard } from "@/components/speak/SpeakIndex";
 import { TopicScreen } from "@/components/speak/TalkScreen";
+import { StudyTimer } from "@/components/StudyTimer";
 import { QUICK_TOPICS, getQuickNarration, getQuickNarrationId, getQuickTopic } from "@/data/quick-answers";
 import { getChatSlug, getTalkScene } from "@/data/talk-scenes";
 import { getLineNarration } from "@/lib/story-audio";
@@ -23,6 +24,7 @@ export default async function TopicPage({ params }: PageProps<"/speak/topics/[sl
   const narration = await getLineNarration(getQuickNarrationId(topic), getQuickNarration(topic));
   return (
     <SpeakIndex>
+      <StudyTimer />
       <TopicScreen topic={topic} narration={narration} chat={toSceneCard(chat)} />
     </SpeakIndex>
   );

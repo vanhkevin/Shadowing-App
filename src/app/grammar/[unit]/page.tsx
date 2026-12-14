@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { StudyTimer } from "@/components/StudyTimer";
 import { GrammarUnitView } from "@/components/grammar/GrammarUnitView";
 import { LessonPageSkeleton } from "@/components/Skeleton";
 import Link from "next/link";
@@ -18,6 +19,7 @@ export function generateStaticParams() {
 export default function GrammarUnitPage({ params }: PageProps<"/grammar/[unit]">) {
   return (
     <AppShell active="/grammar">
+      <StudyTimer />
       <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-10">
         <Suspense fallback={<LessonPageSkeleton rows={5} />}>
           {params.then(({ unit }) => (

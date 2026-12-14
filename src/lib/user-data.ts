@@ -152,6 +152,8 @@ export interface Streak {
   // Monday to Sunday of the current local week.
   week: { day: string; label: string; studied: boolean; isToday: boolean; isFuture: boolean }[];
   todaySeconds: number;
+  // This calendar month so far; recent covers 90 days, so the whole month is in it.
+  monthSeconds: number;
   goalMinutes: number;
 }
 
@@ -233,6 +235,7 @@ export async function getStreak(): Promise<Streak | null> {
     longest: summary.longest_streak,
     week,
     todaySeconds: summary.recent[today] ?? 0,
+    monthSeconds: Object.entries(summary.recent).reduce((sum, [day, seconds]) => (day.startsWith(today.slice(0, 7)) ? sum + seconds : sum), 0),
     goalMinutes: summary.goal_minutes ?? DEFAULT_GOAL_MINUTES,
   };
 }
@@ -358,6 +361,29 @@ export interface StudyStats {
   wordsMastered: number;
   // Oldest first; the last 12 weeks ending this week (Sunday), one entry per day.
   calendar: { day: string; minutes: number; isFuture: boolean }[];
+}
+
+export interface MonthlyStudy {
+  // Oldest first, the last 12 calendar months including this one; zero for months without study.
+  months: { month: string; seconds: number; days: number }[];
+  totalSeconds: number;
+  firstDay: string | null;
+}
+
+interface MonthlyStudyRow {
+  months: { month: string; seconds: number; days: number }[];
+  first_day: string | null;
+}
+
+// Study time per month (get_monthly_study, migration 037). null when signed out or not migrated yet.
+export async function getMonthlyStudy(): Promise<MonthlyStudy | null> {
+  const ctx = await getUserContext();
+  if (!ctx) return null;
+  const today = await getLocalToday();
+  const [{ data, error }, summary] = await Promise.all([ctx.supabase.rpc("get_monthly_study", { today, month_count: 12 }), getStudySummary()]);
+  if (error || !data) return null;
+  const row = data as MonthlyStudyRow;
+  return { months: row.months, totalSeconds: summary?.summary.total_seconds ?? 0, firstDay: row.first_day };
 }
 
 // A word counts as mastered once review spaces it three weeks apart.

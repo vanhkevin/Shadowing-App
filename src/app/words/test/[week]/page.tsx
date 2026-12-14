@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, PageMain } from "@/components/Page";
 import { ListSkeleton } from "@/components/Skeleton";
+import { StudyTimer } from "@/components/StudyTimer";
 import { VocabWeekTest } from "@/components/vocab/VocabWeekTest";
 import { PATH_WEEK_COUNT, getPathWeek } from "@/data/vocab-path";
 import { getVocabPathState, getWordClips } from "@/lib/vocab-path";
@@ -17,6 +18,7 @@ export function generateStaticParams() {
 export default function VocabTestPage({ params }: PageProps<"/words/test/[week]">) {
   return (
     <AppShell active="/words">
+      <StudyTimer />
       <PageMain width="sm">
         <Suspense fallback={<ListSkeleton rows={2} />}>
           {params.then(({ week }) => (

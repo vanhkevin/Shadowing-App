@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { LessonPageSkeleton } from "@/components/Skeleton";
+import { StudyTimer } from "@/components/StudyTimer";
 import { VocabTopicView } from "@/components/vocab/VocabTopicView";
 import { getGrammarUnit } from "@/data/grammar";
 import { VOCAB_COURSE_ID, VOCAB_TOPICS, getVocabNarration, getVocabNarrationId, getVocabTopic } from "@/data/vocabulary";
@@ -17,6 +18,7 @@ export function generateStaticParams() {
 export default function VocabTopicPage({ params }: PageProps<"/words/[topic]">) {
   return (
     <AppShell active="/words">
+      <StudyTimer />
       <main className="w-full max-w-3xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-10">
         <Suspense fallback={<LessonPageSkeleton rows={5} />}>
           {params.then(({ topic }) => (

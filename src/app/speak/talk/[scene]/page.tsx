@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { StudyTimer } from "@/components/StudyTimer";
 import { SpeakIndex, toSceneCard } from "@/components/speak/SpeakIndex";
 import { TalkScreen } from "@/components/speak/TalkScreen";
 import { TALK_SCENES } from "@/data/talk-scenes";
@@ -21,6 +22,7 @@ export default async function TalkPage({ params }: PageProps<"/speak/talk/[scene
   if (!scene) notFound();
   return (
     <SpeakIndex>
+      <StudyTimer />
       <TalkScreen scene={toSceneCard(scene)} />
     </SpeakIndex>
   );

@@ -1,5 +1,5 @@
 import { StatTile } from "@/components/StatTile";
-import type { StudyStats } from "@/lib/user-data";
+import type { MonthlyStudy, StudyStats } from "@/lib/user-data";
 
 interface Badge {
   label: string;
@@ -32,8 +32,89 @@ function getCellClass(minutes: number, goal: number, isFuture: boolean): string 
   return "bg-brand/30";
 }
 
-function formatHours(minutes: number): string {
+export function formatHours(minutes: number): string {
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+function formatMonth(month: string, style: "short" | "long"): string {
+  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: style, ...(style === "long" ? { year: "numeric" } : {}), timeZone: "UTC" });
+}
+
+// Hours studied in each of the last 12 months, this month first and largest.
+export function StudyTimeCard({ study }: { study: MonthlyStudy }) {
+  const months = study.months.map((m) => ({ ...m, minutes: Math.floor(m.seconds / 60) }));
+  const current = months.at(-1);
+  const previous = months.at(-2);
+  if (!current) return null;
+  const top = Math.max(60, ...months.map((m) => m.minutes)) * 1.1;
+  const perDay = current.days > 0 ? Math.round(current.minutes / current.days) : 0;
+  const since = study.firstDay ? formatMonth(study.firstDay.slice(0, 7), "long") : null;
+
+  return (
+    <section className="card p-5 sm:p-6" aria-labelledby="study-time-title">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div>
+          <h2 id="study-time-title" className="font-extrabold text-ink">
+            Study time
+          </h2>
+          <p className="text-sm text-muted">{formatMonth(current.month, "long").split(" ")[0]}</p>
+          <p className="mt-1 text-4xl font-extrabold tabular-nums text-ink">{formatHours(current.minutes)}</p>
+          <p className="mt-1 text-sm text-muted">
+            {current.days === 0
+              ? "No study yet this month."
+              : `${current.days} ${current.days === 1 ? "day" : "days"} · about ${perDay} min per study day`}
+          </p>
+        </div>
+        {previous && (
+          <p className="text-sm text-muted">
+            {formatMonth(previous.month, "long").split(" ")[0]}: <span className="font-bold text-ink">{formatHours(previous.minutes)}</span>
+          </p>
+        )}
+      </div>
+
+      <div className="relative mt-6 h-36">
+        <ol className="relative flex h-full items-end gap-1.5 sm:gap-2" aria-label="Study time per month, last 12 months">
+          {months.map((m, i) => {
+            const isCurrent = m === current;
+            // Tooltips of the outer bars open inwards so they stay on screen.
+            const tipSide = i < 3 ? "left-0" : i >= months.length - 4 ? "right-0" : "";
+            return (
+              <li
+                key={m.month}
+                tabIndex={0}
+                aria-label={`${formatMonth(m.month, "long")}: ${formatHours(m.minutes)}, ${m.days} days`}
+                className="group relative flex h-full flex-1 items-end justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <span
+                  className={`w-full max-w-10 rounded-t-[4px] ${m.minutes === 0 ? "bg-line" : isCurrent ? "bg-brand" : "bg-brand/45"}`}
+                  style={{ height: m.minutes > 0 ? `max(4px, ${(m.minutes / top) * 100}%)` : "2px" }}
+                />
+                <span
+                  className={`pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg bg-ink px-2 py-1 text-xs font-semibold text-cream group-hover:block group-focus:block ${tipSide}`}
+                >
+                  {formatMonth(m.month, "long")} · {formatHours(m.minutes)} · {m.days} {m.days === 1 ? "day" : "days"}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <ol className="mt-2 flex gap-1.5 text-center text-xs font-semibold text-muted sm:gap-2" aria-hidden="true">
+        {months.map((m) => (
+          <li key={m.month} className={`flex-1 ${m === current ? "text-ink" : ""}`}>
+            <span className="sm:hidden">{formatMonth(m.month, "short").charAt(0)}</span>
+            <span className="hidden sm:inline">{formatMonth(m.month, "short")}</span>
+          </li>
+        ))}
+      </ol>
+
+      {since && (
+        <p className="mt-4 border-t border-line pt-3 text-sm text-muted">
+          All time: <span className="font-bold text-ink">{formatHours(Math.floor(study.totalSeconds / 60))}</span> since {since}
+        </p>
+      )}
+    </section>
+  );
 }
 
 // The learner's totals as four tiles.

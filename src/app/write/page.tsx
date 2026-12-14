@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, PageMain } from "@/components/Page";
 import { ListSkeleton } from "@/components/Skeleton";
+import { StudyTimer } from "@/components/StudyTimer";
 import { WritingPractice } from "@/components/WritingPractice";
 import { getPromptIndexFor } from "@/data/writing-prompts";
 import { getLocalToday } from "@/lib/study-day";
@@ -15,6 +16,7 @@ const WORD_COUNT = 3;
 export default function WritePage() {
   return (
     <AppShell active="/write">
+      <StudyTimer />
       <PageMain width="xl">
         <PageHeader
           title="Writing"
