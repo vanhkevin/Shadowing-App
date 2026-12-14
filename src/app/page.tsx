@@ -43,10 +43,15 @@ async function HomeContent() {
         </Suspense>
       </div>
 
-      <div className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-start">
-        <Suspense fallback={<div className="card h-72 animate-pulse" />}>
-          <TodayPlan />
-        </Suspense>
+      {/* Only today's goal stays pinned: the whole column can be taller than the window, which left the
+          coach card stuck below the fold. The pinned part has a page-coloured band above and behind it so
+          the streak and coach cards scroll away under it cleanly. */}
+      <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+        <div className="lg:sticky lg:top-0 lg:z-10 lg:-mt-6 lg:bg-cream lg:pb-3 lg:pt-6">
+          <Suspense fallback={<div className="card h-72 animate-pulse" />}>
+            <TodayPlan />
+          </Suspense>
+        </div>
         <Suspense fallback={<div className="card h-28 animate-pulse" />}>
           <StreakSection />
         </Suspense>

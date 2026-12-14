@@ -135,7 +135,7 @@ export function ExploreLinks() {
         Explore
       </h2>
       {/* Dark like the Clips screen itself, so it reads as a different, lighter way to practise. */}
-      <Link href="/clips" className="pressable mt-3 flex items-center gap-4 rounded-3xl bg-black p-4 text-white sm:p-5">
+      <Link href="/clips" className="pressable mt-3 flex items-center gap-4 rounded-3xl bg-black p-4 text-white sm:p-5 dark:ring-1 dark:ring-white/15">
         <span className="sk-listen grid size-12 shrink-0 place-items-center rounded-2xl bg-sk text-white dark:text-black">
           <Icon name="play" className="size-6" />
         </span>
