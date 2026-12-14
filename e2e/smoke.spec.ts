@@ -596,6 +596,9 @@ test("a phrase notification opens the phrase's own card", async ({ page }) => {
 });
 
 test("the vocabulary path teaches a day's words, then checks them by ear and in writing", async ({ page }) => {
+  // About 45 clicks across two pages: ~18s on an idle machine, but past the 60s budget when the machine is
+  // busy (a full parallel run, a build next to it), which is what made it fail now and then.
+  test.slow();
   await openPage(page, "/words");
   await page.getByRole("region", { name: "Today" }).getByRole("link", { name: "Start" }).click();
   await expect(page).toHaveURL(/\/words\/day\/1$/);
