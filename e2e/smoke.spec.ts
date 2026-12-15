@@ -31,7 +31,7 @@ async function expectInViewport(page: Page, locator: ReturnType<Page["locator"]>
     .toBe(true);
 }
 
-const STATIC_PAGES = ["/", "/course", "/course/1", "/course/level-check", "/news", "/news?topic=voa", "/stories", "/placement", "/privacy", "/about", "/offline"];
+const STATIC_PAGES = ["/", "/course", "/course/level-check", "/news", "/news?topic=voa", "/stories", "/placement", "/privacy", "/about", "/offline"];
 
 for (const path of STATIC_PAGES) {
   test(`page ${path} loads`, async ({ page }) => {
@@ -162,23 +162,6 @@ test("shadowing can play straight through and pause when the learner wants", asy
   // The choice is remembered for the next lesson.
   await page.reload();
   await expect(page.getByRole("switch", { name: /Play through/ })).toBeChecked();
-});
-
-test("the course guide shows a timetable for the day", async ({ page }) => {
-  await openPage(page, "/course/2");
-  await page.getByRole("button", { name: "How to study" }).click();
-  const guide = page.getByRole("dialog", { name: "How to study this course" });
-  await expect(guide.getByText("8:00")).toBeVisible();
-  await expect(guide.getByText("This is the plan for day 2.", { exact: false })).toBeVisible();
-});
-
-test("the warm-up brings back sentences from days further back", async ({ page }) => {
-  await openPage(page, "/course/4");
-  await page.getByRole("region", { name: "Lesson parts" }).getByRole("button", { name: /^Warm up: earlier sentences/ }).click();
-  const screen = page.getByRole("dialog", { name: "Earlier sentences" });
-  await expect(screen.getByText("Earlier sentences · 1 of 5")).toBeVisible();
-  for (let i = 0; i < 4; i++) await screen.getByRole("button", { name: "Next" }).click();
-  await expect(screen.getByText(/^Week 1 · Day 1 · /)).toBeVisible();
 });
 
 test("quick answers ask a question out loud and time the answer", async ({ page }) => {
@@ -675,107 +658,19 @@ test("songs: a lesson tells the story, teaches phrases and checks them", async (
   await expect(page.getByRole("dialog", { name: "Quick answers" }).getByText("Wrong Pill · 1 of 2")).toBeVisible();
 });
 
-test("a course day offers quick answers on its video's topic", async ({ page }) => {
-  await openPage(page, "/course/2");
-  await page.getByRole("region", { name: "Lesson parts" }).getByRole("button", { name: /^Quick answers/ }).click();
-  await expect(page.getByRole("dialog", { name: "Quick answers" }).getByRole("button", { name: "Ask me" })).toBeVisible();
-});
-
-test("a course day is a path of steps, each opened on its own screen", async ({ page }) => {
-  await openPage(page, "/course/2");
-  const steps = page.getByRole("region", { name: "Lesson parts" });
-  // Five steps a day; the rest waits under "More if you have time".
-  await expect(steps.getByText("0/5")).toBeVisible();
-
-  // The warm-up is earlier videos, heard before they are read.
-  await steps.getByRole("button", { name: /^Warm up: earlier sentences/ }).click();
-  let screen = page.getByRole("dialog", { name: "Earlier sentences" });
-  await expect(screen.getByText(/^Yesterday · /)).toBeVisible();
-  await expect(screen.getByRole("button", { name: "Show the sentence" })).toBeVisible();
-  await screen.getByRole("button", { name: "Close" }).click();
-
-  // Words come one at a time, in their sentence from the video.
-  await steps.getByRole("button", { name: /^Before you watch: words from the video/ }).click();
-  screen = page.getByRole("dialog", { name: "Words from the video" });
-  await expect(screen.locator("mark")).toBeVisible();
-  // A sentence plays in a sheet above the screen, with a way into the full lesson at that moment.
-  await screen.getByRole("button", { name: "Hear it in the video" }).click();
-  const sheet = page.getByRole("dialog", { name: "From the video", exact: true });
-  await expect(sheet.locator('iframe[src*="youtube"]')).toBeAttached();
-  await expect(sheet.getByRole("link", { name: /Open the whole lesson/ })).toHaveAttribute("href", /^\/watch\/[^?]+\?mode=shadow&s=\d+&from=course-2/);
-  await sheet.getByRole("button", { name: "Close" }).click();
-  await screen.getByRole("button", { name: "Next" }).click();
-  await expect(screen.getByText(/· 2 of \d+/)).toBeVisible();
-  await screen.getByRole("button", { name: "Close" }).click();
-
-  // The main video, twice: text hidden, then with the text.
-  await steps.getByRole("button", { name: /^Watch it twice: / }).click();
-  screen = page.getByRole("dialog", { name: /^Watch it twice/ });
-  await expect(screen.getByRole("link", { name: /^1 Text hidden/ })).toHaveAttribute("href", /^\/watch\/[^?]+\?mode=watch&listen=1&from=course-2/);
-  await expect(screen.getByRole("link", { name: /^2 With the text/ })).toHaveAttribute("href", /^\/watch\/[^?]+\?mode=watch&from=course-2/);
-  await expect(screen.getByRole("button", { name: "I've watched it twice" })).toBeVisible();
-  await screen.getByRole("button", { name: "Close" }).click();
-
-  // Practice: hear a sentence, write it, see the words missed, then say it.
-  await steps.getByRole("button", { name: /^Practise 5 sentences/ }).click();
-  screen = page.getByRole("dialog", { name: "Practise the sentences" });
-  await expect(screen.getByText("Hear, write, say · 1 of 5")).toBeVisible();
-  await screen.getByRole("textbox", { name: "What you heard" }).fill("I think");
-  await screen.getByRole("button", { name: "Check" }).click();
-  await expect(screen.getByText(/% heard right|Perfect!/)).toBeVisible();
-  // What was missed is offered for Review; signed out, it asks to sign in.
-  await expect(screen.getByText(/^Sign in to practise “.+” again in Review\.$/)).toBeVisible();
-  await expect(screen.getByText("Now say it like the speaker: same rhythm, same stress.")).toBeVisible();
-  await screen.getByRole("button", { name: "Next sentence" }).click();
-  await expect(screen.getByText("Hear, write, say · 2 of 5")).toBeVisible();
-  await screen.getByRole("button", { name: "Close" }).click();
-
-  // The optional parts are in one place. Taking turns: the video says a line, you say the next.
-  await steps.getByRole("button", { name: /^More if you have time/ }).click();
-  const more = page.getByRole("dialog", { name: "More if you have time" });
-  await expect(more.getByRole("link", { name: /^Shadow the whole video/ })).toHaveAttribute("href", /mode=shadow&from=course-2/);
-  await more.getByRole("button", { name: /^Take turns with the speaker/ }).click();
-  screen = page.getByRole("dialog", { name: "Take turns with the speaker" });
-  await screen.getByRole("button", { name: "Start the conversation" }).click();
-  const conversation = screen.getByRole("list", { name: "Conversation" });
-  await expect(conversation.getByText("Video", { exact: true })).toBeVisible();
-  await screen.getByRole("button", { name: "Your turn" }).click();
-  await expect(conversation.getByText("You", { exact: true })).toBeVisible();
-  const hint = conversation.locator("li").nth(1).locator("p[lang=en]");
-  await expect(hint).toContainText("…");
-  await screen.getByRole("button", { name: "Show the line" }).click();
-  await expect(hint).not.toContainText("…");
-  // Closing it goes back to the list of extras.
-  await screen.getByRole("button", { name: "Close" }).click();
-  await more.getByRole("button", { name: "Back to the day" }).click();
-
-  await steps.getByRole("button", { name: /^Day test/ }).click();
-  await expect(page.getByText("Listen. Which sentence did you hear?")).toBeVisible();
-});
-
-test("a video with a guide shows its parts and a model to copy", async ({ page, context, baseURL }) => {
-  // Bob the Canadian, week 1 day 1: "How to Describe Yourself in English".
-  await context.addCookies([{ name: "collection", value: "bob", url: baseURL ?? "http://localhost:3000" }]);
-  await openPage(page, "/course/1");
-  await page.getByRole("button", { name: /^More if you have time/ }).click();
-  await page.getByRole("button", { name: /^The video on one page/ }).click();
-  await expect(page.getByText("Model: Introduce yourself")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Hear “I'm afraid of heights\.” in the video$/ })).toBeVisible();
-});
-
-test("the course goes on week after week, with review and free days", async ({ page }) => {
+test("the course is one video a day, each day opening its lesson", async ({ page }) => {
   await openPage(page, "/course");
-  await expect(page.getByText("Week 2", { exact: true })).toBeAttached();
+  await expect(page.getByText("Days 1–10", { exact: true })).toBeVisible();
+  const first = page.getByRole("link", { name: /^Day 1\b/ });
+  await expect(first).toHaveAttribute("href", /^\/watch\/[^?]+\?from=course-1$/);
+  await expect(page.getByRole("link", { name: /^Day 2\b/ })).toHaveAttribute("href", /^\/watch\/[^?]+\?from=course-2$/);
 
-  // Day 6 of every week hears the week's videos again; day 7 is free listening.
-  await openPage(page, "/course/6");
-  await expect(page.getByText("Week 1 · Day 6 of 7")).toBeVisible();
-  await expect(page.getByText(/^Hear it again, text hidden:/).first()).toBeVisible();
-
-  await openPage(page, "/course/8");
-  await expect(page.getByText("Week 2 · Day 1 of 7")).toBeVisible();
-  await page.getByRole("button", { name: /^Before you watch: words from the video/ }).click();
-  await expect(page.getByRole("dialog", { name: "Words from the video" }).locator("mark")).toBeVisible();
+  // Old day links go straight to the lesson, which leads back to the course and on to the next video.
+  await openPage(page, "/course/1");
+  await expect(page).toHaveURL(/\/watch\/[^?]+\?from=course-1$/);
+  await expect(page.getByText("Day 1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to the course" })).toHaveAttribute("href", "/course");
+  await expect(page.getByRole("link", { name: "Next video" })).toHaveAttribute("href", /^\/watch\/[^?]+\?from=course-2$/);
 });
 
 test("a grammar unit tells a story, shows the pattern in real videos and checks it", async ({ page }) => {
@@ -871,11 +766,6 @@ test("writing practice gives a topic and words to use, and checks only a real te
   await expect(page.locator("h2").first()).not.toHaveText(topic ?? "");
   await page.getByLabel("Your text").fill("Last weekend I stayed home with my family and we cooked dinner together.");
   await expect(check).toBeEnabled();
-});
-
-test("a course day can be marked done to move on", async ({ page }) => {
-  await openPage(page, "/course/1");
-  await expect(page.getByRole("button", { name: "Mark day as done" })).toBeVisible();
 });
 
 test("sidebar modules collapse and stay collapsed", async ({ page, isMobile }) => {

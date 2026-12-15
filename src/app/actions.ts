@@ -5,7 +5,6 @@ import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { COLLECTION_IDS } from "@/data/collections";
 import { COLLECTION_COOKIE } from "@/lib/collection";
-import { COURSE_MODE_COOKIE } from "@/lib/course-mode";
 import { getPathDay, getPathWord } from "@/data/vocab-path";
 import { VOCAB_PATH_ID } from "@/data/vocab-path-id";
 import { VOCAB_STEPS, getNextVocabStep, schedule } from "@/lib/srs";
@@ -591,24 +590,6 @@ export async function selectCollection(input: z.input<typeof CollectionSchema>):
       time_zone: await getTimeZone(),
       updated_at: new Date().toISOString(),
     });
-  }
-  revalidatePath("/", "layout");
-  return { ok: true };
-}
-
-const CourseModeSchema = z.object({ mode: z.enum(["full", "gentle"]) });
-
-// The A2 course plan (full or Gentle), remembered on this device and, when signed in, on the account.
-export async function setCourseMode(input: z.input<typeof CourseModeSchema>): Promise<ActionResult> {
-  const parsed = CourseModeSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "invalid" };
-  const cookieStore = await cookies();
-  cookieStore.set(COURSE_MODE_COOKIE, parsed.data.mode, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
-
-  const ctx = await getUserContext();
-  if (ctx) {
-    // Fails quietly until migration 017 adds the column; the cookie still applies on this device.
-    await ctx.supabase.from("user_settings").upsert({ user_id: ctx.user.id, course_mode: parsed.data.mode, updated_at: new Date().toISOString() });
   }
   revalidatePath("/", "layout");
   return { ok: true };

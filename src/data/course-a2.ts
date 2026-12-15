@@ -1,6 +1,5 @@
-// The A2 course ("Understand A2 English") and its Gentle plan. Week 1 is hand-picked here: five video days, then
-// a review day and a free day; later weeks are built from the collection (src/data/course-weeks.ts).
-// Each video day studies the words and sentences of its own video, so nothing here needs a paid service.
+// The A2 course ("Understand A2 English"). Its first videos are hand-picked here, five topic days of up to three
+// videos each; the rest of the course is built from the collection (src/lib/course-plan.ts).
 
 import type { CollectionId } from "./collections";
 
@@ -9,20 +8,6 @@ export const COURSE_ID = "speak-a2-7";
 // English Sponge keeps the original id so earlier progress still counts; other collections get their own.
 export function getCourseId(collection: CollectionId): string {
   return collection === "sponge" ? COURSE_ID : `${COURSE_ID}:${collection}`;
-}
-
-// "listen" is a rest day's video; "watch" is a video day's main video, heard twice.
-export type BlockKind = "review" | "words" | "watch" | "practice" | "quiz" | "quick" | "more" | "listen" | "free";
-
-export interface CourseBlock {
-  id: string;
-  kind: BlockKind;
-  title: string;
-  minutes: number;
-  isOptional?: boolean;
-  videoId?: string;
-  // "More if you have time": the day's other videos on the same topic.
-  extras?: { id: string; title: string }[];
 }
 
 export interface CoursePhrase {
@@ -366,70 +351,4 @@ const COLLECTION_DAY_VIDEOS: Partial<Record<Exclude<CollectionId, "sponge">, Rec
 // Week 1 has hand-picked videos for some collections; later weeks are built for one collection already.
 export function getDayVideos(day: CourseDay, collection: CollectionId): CourseDay["videos"] {
   return collection === "sponge" || day.day > 7 ? day.videos : (COLLECTION_DAY_VIDEOS[collection]?.[day.day] ?? day.videos);
-}
-
-// Passing it is what finishes a video day; it has the block id "quiz" so earlier progress still counts.
-export const DAY_TEST_TITLE = "Day test: hear, fill the gaps, and the video";
-
-// The last two days of every week: hear the week's videos again, then listen to anything for pleasure.
-export function getRestDayBlocks(day: CourseDay): CourseBlock[] {
-  if (day.kind === "review") {
-    return [
-      ...day.videos.map((video, i) => ({
-        id: `again-${i + 1}`,
-        kind: "listen" as const,
-        title: `Hear it again, text hidden: ${video.title}`,
-        minutes: 10,
-        videoId: video.id,
-      })),
-      { id: "review", kind: "review", title: "Review the words you saved", minutes: 10, isOptional: true },
-    ];
-  }
-  return [
-    { id: "free", kind: "free", title: "Listen to anything you enjoy for 20–30 minutes", minutes: 25 },
-    { id: "stories", kind: "free", title: "Or read today's story", minutes: 10, isOptional: true },
-  ];
-}
-
-// Comprehensible input in five steps, about 55 minutes: warm up on earlier sentences, learn the video's words, watch
-// it twice (text hidden, then with the text), practise five of its sentences (hear, write, say) and pass the day
-// test. Everything else waits in "More if you have time". The main video keeps the id "listen-1", so earlier
-// progress still counts.
-export function getVideoDayBlocks(
-  day: CourseDay,
-  [main, ...extras]: CourseDay["videos"],
-  { wordsTitle, isListenFirst = false }: { wordsTitle: string; isListenFirst?: boolean },
-): CourseBlock[] {
-  const words: CourseBlock = { id: "words", kind: "words", title: wordsTitle, minutes: 10 };
-  const watch: CourseBlock = {
-    id: "listen-1",
-    kind: "watch",
-    title: `Watch it twice: ${main.title}`,
-    minutes: 15,
-    videoId: main.id,
-  };
-  return [
-    ...(day.day > 1 ? [{ id: "review", kind: "review" as const, title: "Warm up: earlier sentences, by ear", minutes: 5 }] : []),
-    ...(isListenFirst ? [watch, words] : [words, watch]),
-    { id: "practice", kind: "practice", title: "Practise 5 sentences: hear, write, say", minutes: 15, videoId: main.id },
-    { id: "quiz", kind: "quiz", title: DAY_TEST_TITLE, minutes: 10 },
-    { id: "quick", kind: "quick", title: "Quick answers: speak without stopping to think", minutes: 5, isOptional: true },
-    { id: "more", kind: "more", title: "More if you have time", minutes: 15, isOptional: true, videoId: main.id, extras },
-  ];
-}
-
-export function getBlocks(day: CourseDay, collection: CollectionId = "sponge"): CourseBlock[] {
-  if (day.kind === "review" || day.kind === "free") return getRestDayBlocks(day);
-  return getVideoDayBlocks(day, getDayVideos(day, collection), { wordsTitle: "Before you watch: words from the video" });
-}
-
-// "Gentle" plan for A1 learners moving up to A2: the same days and steps with fewer words and questions, and slower
-// playback. Block ids match the full plan, so progress carries over.
-export const GENTLE_PHRASE_COUNT = 8;
-export const GENTLE_PROMPT_COUNT = 3;
-export const GENTLE_PLAYBACK_RATE = 0.75;
-
-export function getGentleBlocks(day: CourseDay, collection: CollectionId = "sponge"): CourseBlock[] {
-  if (day.kind === "review" || day.kind === "free") return getRestDayBlocks(day);
-  return getVideoDayBlocks(day, getDayVideos(day, collection), { wordsTitle: `Before you watch: ${GENTLE_PHRASE_COUNT} words from the video` });
 }

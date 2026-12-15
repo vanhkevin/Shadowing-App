@@ -6,7 +6,6 @@ import { ProgressRing } from "@/components/Progress";
 import { formatHours } from "@/components/StudyStats";
 import type { CollectionId } from "@/data/collections";
 import { getStoryOfTheDay } from "@/data/stories";
-import type { CourseMode } from "@/lib/course-mode";
 import { getCoursePlan, getPlanProgress } from "@/lib/course-plan";
 import { WORDS_PER_DAY } from "@/data/vocab-path";
 import { getVocabPathState } from "@/lib/vocab-path";
@@ -31,8 +30,8 @@ const SHORTCUTS: { href: string; skill: Skill; icon: IconName; label: string; de
 ];
 
 // The next course day: the one big thing to do first.
-export async function ContinueLesson({ collection, mode }: { collection: CollectionId; mode: CourseMode }) {
-  const plan = await getCoursePlan(collection, mode);
+export async function ContinueLesson({ collection }: { collection: CollectionId }) {
+  const plan = await getCoursePlan(collection);
   const progress = await getPlanProgress(plan);
   return <CourseHero plan={plan} progress={progress} />;
 }

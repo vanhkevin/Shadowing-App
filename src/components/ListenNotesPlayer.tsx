@@ -10,6 +10,7 @@ import { useYouTubePlayer } from "@/hooks/useYouTubePlayer";
 import type { VideoNote } from "@/lib/user-data";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getLessonTrail } from "@/lib/lesson-trail";
+import { CourseDayDone, type CourseDayInfo } from "@/components/course/CourseDayDone";
 
 interface ListenNotesPlayerProps {
   videoId: string;
@@ -17,6 +18,7 @@ interface ListenNotesPlayerProps {
   // null when signed out: notes are kept in this browser only.
   initialNotes: VideoNote[] | null;
   backHref: string;
+  courseDay?: CourseDayInfo | null;
 }
 
 const SKIP_S = 5;
@@ -45,7 +47,7 @@ function writeLocalNotes(videoId: string, notes: VideoNote[]) {
 
 // For videos without a stored transcript: listen with replay tools and write down what you hear,
 // each note pinned to the moment in the video so it can be replayed.
-export function ListenNotesPlayer({ videoId, title, initialNotes, backHref }: ListenNotesPlayerProps) {
+export function ListenNotesPlayer({ videoId, title, initialNotes, backHref, courseDay = null }: ListenNotesPlayerProps) {
   const { containerRef, isActivated, isReady, isPlaying, currentTime, play, pause, seekTo, setRate } = useYouTubePlayer(videoId, 0);
   const isSignedIn = initialNotes !== null;
   const [notes, setNotes] = useState<VideoNote[]>(initialNotes ?? []);
@@ -137,9 +139,11 @@ export function ListenNotesPlayer({ videoId, title, initialNotes, backHref }: Li
         <div className="min-w-0 flex-1">
           <Breadcrumbs items={getLessonTrail(backHref)} className="hidden lg:block" />
           <h1 className="truncate font-bold text-ink">{title}</h1>
-          <p className="truncate text-sm text-muted">
-            No subtitles yet · listen and take notes
-          </p>
+          {courseDay ? (
+            <CourseDayDone key={courseDay.videoId} info={courseDay} />
+          ) : (
+            <p className="truncate text-sm text-muted">No subtitles yet · listen and take notes</p>
+          )}
         </div>
       </header>
 

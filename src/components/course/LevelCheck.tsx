@@ -2,16 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { selectCollection, setCourseMode } from "@/app/actions";
+import { selectCollection } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 import type { CollectionId } from "@/data/collections";
-import type { CourseMode } from "@/lib/course-mode";
 import { LEVEL_CHECK_QUESTIONS } from "@/data/level-check";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
 import type { LineNarration } from "@/lib/story-audio";
 
 interface Result {
-  mode: CourseMode;
   collection: CollectionId | null;
   title: string;
   detail: string;
@@ -20,25 +18,22 @@ interface Result {
 function getResult(score: number): Result {
   if (score <= 2) {
     return {
-      mode: "gentle",
       collection: "sponge",
-      title: "Start with the Gentle plan and slow videos",
-      detail: "English Sponge speaks slowly and clearly. Take two real days for each course day if it feels like a lot.",
+      title: "Start with slow videos",
+      detail: "English Sponge speaks slowly and clearly. Watch each video as many times as you like before you mark it done.",
     };
   }
   if (score <= 4) {
     return {
-      mode: "gentle",
-      collection: "super-easy",
-      title: "Gentle plan with medium-speed videos",
-      detail: "You follow simple English well. Super Easy English gives you everyday conversations at a comfortable speed.",
+      collection: "bob",
+      title: "Start with medium-speed videos",
+      detail: "You follow simple English well. Bob the Canadian speaks clearly at almost normal speed, in everyday places.",
     };
   }
   return {
-    mode: "full",
     collection: null,
-    title: "You're ready for the full course",
-    detail: "Go for the full plan with your current videos. When it feels easy, try a natural-speed collection.",
+    title: "Keep your current videos",
+    detail: "You're ready for the course as it is. When it feels easy, try a natural-speed collection.",
   };
 }
 
@@ -55,7 +50,6 @@ export function LevelCheck({ narration }: { narration: LineNarration | null }) {
     const result = getResult(score);
     const handleApply = () =>
       startTransition(async () => {
-        await setCourseMode({ mode: result.mode });
         if (result.collection) await selectCollection({ collection: result.collection });
         router.push("/course");
       });
@@ -67,7 +61,7 @@ export function LevelCheck({ narration }: { narration: LineNarration | null }) {
         <p className="mt-1 text-2xl font-extrabold text-ink">{result.title}</p>
         <p className="mt-2 text-muted">{result.detail}</p>
         <button type="button" onClick={handleApply} disabled={isPending} className="btn-3d btn-brand mt-5 px-5 py-2.5">
-          {isPending ? "Saving..." : "Use this plan"}
+          {isPending ? "Saving..." : "Start the course"}
         </button>
       </section>
     );

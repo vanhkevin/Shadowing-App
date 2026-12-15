@@ -1,9 +1,9 @@
 // "Natural speed": the course for the natural-speed collections (BBC, Easy Street, Studio C). Learners at about
-// B1 get used to fast, real English by hearing each video cold first, then until all of it is clear. Week 1 is
-// hand-picked here; later weeks are built from the collection (src/data/course-weeks.ts).
+// B1 get used to fast, real English. Its first videos are hand-picked here; the rest of the course is built from
+// the collection (src/lib/course-plan.ts).
 
 import type { CollectionId } from "./collections";
-import { getRestDayBlocks, getVideoDayBlocks, type CourseBlock, type CourseDay } from "./course-a2";
+import type { CourseDay } from "./course-a2";
 
 export const COURSE_B1_ID = "natural-b1-7";
 
@@ -218,10 +218,4 @@ const COLLECTION_DAY_VIDEOS: Partial<Record<CollectionId, Record<number, CourseD
 
 export function getB1DayVideos(day: CourseDay, collection: CollectionId): CourseDay["videos"] {
   return day.day > 7 ? day.videos : (COLLECTION_DAY_VIDEOS[collection]?.[day.day] ?? day.videos);
-}
-
-// At B1 the main video is heard cold first, as real conversations are; its words and chunks come after.
-export function getB1Blocks(day: CourseDay, collection: CollectionId): CourseBlock[] {
-  if (day.kind === "review" || day.kind === "free") return getRestDayBlocks(day);
-  return getVideoDayBlocks(day, getB1DayVideos(day, collection), { wordsTitle: "Words and chunks from the video", isListenFirst: true });
 }

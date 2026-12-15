@@ -11,7 +11,6 @@ import { VideoLibrary } from "@/components/VideoLibrary";
 import type { CuratedVideo } from "@/data/curated";
 import { getCollectionCounts, getCollectionVideos } from "@/lib/catalog";
 import { getSelectedCollection } from "@/lib/collection";
-import { getCourseMode } from "@/lib/course-mode";
 import { getLibraryUserState, getStreak } from "@/lib/user-data";
 
 export default function HomePage() {
@@ -29,7 +28,7 @@ export default function HomePage() {
 }
 
 async function HomeContent() {
-  const [collection, counts, mode] = await Promise.all([getSelectedCollection().catch(() => null), getCollectionCounts(), getCourseMode()]);
+  const [collection, counts] = await Promise.all([getSelectedCollection().catch(() => null), getCollectionCounts()]);
   if (!collection) return <HomeOnboarding counts={counts} />;
   const videos = await getCollectionVideos(collection);
 
@@ -39,7 +38,7 @@ async function HomeContent() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-8">
       <div className="min-w-0 lg:col-start-1">
         <Suspense fallback={<div className="card h-56 animate-pulse" />}>
-          <ContinueLesson collection={collection} mode={mode} />
+          <ContinueLesson collection={collection} />
         </Suspense>
       </div>
 

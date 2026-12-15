@@ -1,69 +1,85 @@
-// The whole course for a collection: week 1 as hand-picked, then the weeks built from the collection. Progress is
-// stored per week (week 1 under the course's own id, so earlier progress still counts) with the day of that week.
+// The course for a collection: one video a day, the hand-picked first videos, then the rest of the collection.
+// A day is done when its video is marked done; progress is stored per video, so new videos never shift it.
 import type { CollectionId } from "@/data/collections";
-import type { CourseBlock, CourseDay } from "@/data/course-a2";
-import { buildLaterWeeks, completeWeekOne, dayInWeek, MIN_LATER_WEEK_VIDEOS, weekOf } from "@/data/course-weeks";
-import { getCourse, isCourseDayComplete, type Course } from "@/data/courses";
+import { MIN_LATER_WEEK_VIDEOS, OLD_STUDY_DAYS_PER_WEEK, pairLaterVideos } from "@/data/course-weeks";
+import { getCourse, type Course } from "@/data/courses";
 import { getCatalog, getVideoCollection } from "./catalog";
-import type { CourseMode } from "./course-mode";
 import { getCoursesProgress } from "./user-data";
+
+export interface CourseLesson {
+  day: number;
+  videoId: string;
+  title: string;
+  topic: string;
+}
 
 export interface CoursePlan {
   course: Course;
   collection: CollectionId;
-  days: CourseDay[];
-  weekCount: number;
+  lessons: CourseLesson[];
+  // Where the old week-based progress kept each week's main videos, to count them as done.
+  oldWeeks: string[][];
 }
 
-export function getProgressId(plan: Pick<CoursePlan, "course" | "collection">, day: number): string {
-  const week = weekOf(day);
-  const base = plan.course.getId(plan.collection);
-  return week === 1 ? base : `${base}:w${week}`;
-}
+// One row per finished video: course "<id>:done", day 1, block = the video id.
+const DONE_DAY = 1;
+export const getDoneCourseId = (plan: Pick<CoursePlan, "course" | "collection">) => `${plan.course.getId(plan.collection)}:done`;
+export const getDoneProgressKey = (plan: Pick<CoursePlan, "course" | "collection">) => ({ courseId: getDoneCourseId(plan), day: DONE_DAY });
 
-export const getProgressDay = dayInWeek;
-
-export async function getCoursePlan(collection: CollectionId, mode: CourseMode): Promise<CoursePlan> {
-  const course = getCourse(collection, mode);
-  const weekOneVideos = course.days.map((day) => course.getVideos(day, collection));
-  const usedIds = new Set(weekOneVideos.flat().map((v) => v.id));
-  const weekOne = completeWeekOne(course.days, weekOneVideos.map(([main]) => main));
+export async function getCoursePlan(collection: CollectionId): Promise<CoursePlan> {
+  const course = getCourse(collection);
+  const weekOne = course.days.map((day) => ({ day, videos: course.getVideos(day, collection) }));
+  const usedIds = new Set(weekOne.flatMap(({ videos }) => videos.map((v) => v.id)));
 
   const catalog = await getCatalog().catch(() => []);
   const isUsable = (id: CollectionId) => catalog.filter((v) => getVideoCollection(v) === id && v.hasTranscript !== false && !v.category);
   const own = isUsable(collection).filter((v) => !usedIds.has(v.videoId));
   const source = own.length >= MIN_LATER_WEEK_VIDEOS ? own : isUsable(course.fallbackCollection);
-  const days = [...weekOne, ...buildLaterWeeks(source, usedIds, course.startLevel)];
-  return { course, collection, days, weekCount: weekOf(days[days.length - 1].day) };
-}
+  const pairs = pairLaterVideos(source, usedIds, course.startLevel);
 
-export function getDay(plan: CoursePlan, day: number): CourseDay | undefined {
-  return plan.days.find((d) => d.day === day);
-}
+  const lessons: CourseLesson[] = [];
+  const seen = new Set<string>();
+  const add = (videoId: string, title: string, topic: string) => {
+    if (seen.has(videoId)) return;
+    seen.add(videoId);
+    lessons.push({ day: lessons.length + 1, videoId, title, topic });
+  };
+  for (const { day, videos } of weekOne) for (const v of videos) add(v.id, v.title, day.title);
+  for (const pair of pairs) for (const v of pair) if (v) add(v.videoId, v.title, v.topic);
 
-export function getDayBlocks(plan: CoursePlan, day: CourseDay): CourseBlock[] {
-  return plan.course.getBlocks(day, plan.collection);
-}
-
-// Finished blocks per course day, counted across weeks. null when signed out.
-export async function getPlanProgress(plan: CoursePlan): Promise<Record<number, string[]> | null> {
-  const ids = Array.from({ length: plan.weekCount }, (_, i) => getProgressId(plan, i * 7 + 1));
-  const byCourse = await getCoursesProgress(ids).catch(() => null);
-  if (!byCourse) return null;
-  const progress: Record<number, string[]> = {};
-  for (const day of plan.days) {
-    const finished = byCourse[getProgressId(plan, day.day)]?.[getProgressDay(day.day)];
-    if (finished) progress[day.day] = finished;
+  const oldWeeks = [weekOne.map(({ videos }) => videos[0]?.id ?? "")];
+  for (let start = 0; start < pairs.length; start += OLD_STUDY_DAYS_PER_WEEK) {
+    oldWeeks.push(pairs.slice(start, start + OLD_STUDY_DAYS_PER_WEEK).map(([main]) => main.videoId));
   }
-  return progress;
+  return { course, collection, lessons, oldWeeks };
 }
 
-export function isPlanDayComplete(plan: CoursePlan, day: CourseDay, progress: Record<number, string[]> | null): boolean {
-  if (!progress) return false;
-  return isCourseDayComplete(getDayBlocks(plan, day), new Set(progress[day.day] ?? []));
+export function getLesson(plan: CoursePlan, day: number): CourseLesson | undefined {
+  return plan.lessons[day - 1];
 }
 
-// The first day not finished yet: where a signed-in learner carries on.
-export function getCurrentDay(plan: CoursePlan, progress: Record<number, string[]> | null): CourseDay {
-  return plan.days.find((day) => !isPlanDayComplete(plan, day, progress)) ?? plan.days[plan.days.length - 1];
+// The ids of the finished videos. null when signed out.
+export async function getPlanProgress(plan: CoursePlan): Promise<Set<string> | null> {
+  const base = plan.course.getId(plan.collection);
+  const oldIds = plan.oldWeeks.map((_, i) => (i === 0 ? base : `${base}:w${i + 1}`));
+  const byCourse = await getCoursesProgress([getDoneCourseId(plan), ...oldIds]).catch(() => null);
+  if (!byCourse) return null;
+  const done = new Set(byCourse[getDoneCourseId(plan)]?.[DONE_DAY] ?? []);
+  // Old progress: a week day whose video was watched ("listen-1") counts as done.
+  plan.oldWeeks.forEach((videoIds, i) => {
+    const days = byCourse[oldIds[i]] ?? {};
+    videoIds.forEach((videoId, d) => {
+      if (days[d + 1]?.includes("listen-1")) done.add(videoId);
+    });
+  });
+  return done;
+}
+
+// The first video not finished yet: where a signed-in learner carries on.
+export function getCurrentLesson(plan: CoursePlan, progress: Set<string> | null): CourseLesson {
+  return plan.lessons.find((lesson) => !progress?.has(lesson.videoId)) ?? plan.lessons[plan.lessons.length - 1];
+}
+
+export function getLessonHref(lesson: CourseLesson): string {
+  return `/watch/${lesson.videoId}?from=course-${lesson.day}`;
 }

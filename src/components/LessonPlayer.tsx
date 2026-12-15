@@ -25,6 +25,7 @@ import { findActiveIndex, findActiveWord, type Lesson } from "@/lib/lesson";
 import { useRegisterNoteTarget } from "@/lib/note-target";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getLessonTrail } from "@/lib/lesson-trail";
+import { CourseDayDone, type CourseDayInfo } from "@/components/course/CourseDayDone";
 import { LessonFinishSheet } from "@/components/LessonFinishSheet";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25];
@@ -56,8 +57,9 @@ interface LessonPlayerProps {
   // Course "listen first" blocks hide the transcript for this visit without changing the saved preference.
   isListenFirst?: boolean;
   backHref?: string;
-  // Course links can open the lesson slower (the Gentle plan uses 0.75x).
+  // Links can open the lesson slower (?rate=0.75).
   initialRate?: number;
+  courseDay?: CourseDayInfo | null;
 }
 
 export function LessonPlayer({
@@ -69,6 +71,7 @@ export function LessonPlayer({
   isListenFirst = false,
   backHref = "/",
   initialRate = 1,
+  courseDay = null,
 }: LessonPlayerProps) {
   const { user } = useAuth();
   const { lookup, openWord, sheetProps } = useWordLookup(lesson.videoId, initialSavedWords);
@@ -379,7 +382,7 @@ export function LessonPlayer({
           {/* Desktop only: on phones the back button is enough and the video keeps the space. */}
           <Breadcrumbs items={getLessonTrail(backHref)} className="hidden lg:block" />
           <h1 className="truncate font-bold text-ink">{lesson.title}</h1>
-          <p className="truncate text-sm text-muted">{lesson.author}</p>
+          {courseDay ? <CourseDayDone key={courseDay.videoId} info={courseDay} /> : <p className="truncate text-sm text-muted">{lesson.author}</p>}
         </div>
         {/* Phones get the modes as a compact menu so the header stays one row and the video sits higher. */}
         <select

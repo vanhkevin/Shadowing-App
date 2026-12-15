@@ -13,7 +13,7 @@ export default function LevelCheckPage() {
   return (
     <AppShell active="/course">
       <PageMain width="sm">
-        <PageHeader title="2-minute level check" parents={[{ label: "Course", href: "/course" }]} tagline="Listen to 5 short sentences. We'll suggest a plan and a video speed." />
+        <PageHeader title="2-minute level check" parents={[{ label: "Course", href: "/course" }]} tagline="Listen to 5 short sentences. We'll suggest videos at the right speed." />
         <div className="mt-6">
           <Suspense fallback={<ListSkeleton rows={3} />}>
             <LevelCheckWithVoice />
