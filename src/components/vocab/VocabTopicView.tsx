@@ -6,7 +6,7 @@ import { savePhrasesToReview, setCourseBlockDone } from "@/app/actions";
 import { Icon } from "@/components/Icon";
 import { ChoiceQuiz, type ChoiceQuestion } from "@/components/lesson/ChoiceQuiz";
 import { LessonPath, type LessonStage } from "@/components/lesson/LessonPath";
-import { LessonNotes } from "@/components/LessonNotes";
+import { NoteTarget } from "@/components/notes/NoteTarget";
 import { useAuth } from "@/hooks/useAuth";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
 import { useUrlParam } from "@/hooks/useUrlParam";
@@ -144,7 +144,7 @@ export function VocabTopicView({ topic, narration, isSignedIn, passed, nextHref 
 
       <div className="flex flex-col gap-2">{saveButton}</div>
 
-      <LessonNotes lessonKey={`vocab:${topic.slug}`} title={`Vocabulary: ${topic.title}`} href={`/words/${topic.slug}`} />
+      <NoteTarget lessonKey={`vocab:${topic.slug}`} title={`Vocabulary: ${topic.title}`} href={`/words/${topic.slug}`} />
 
       {nextHref && (
         <div className="flex justify-end">

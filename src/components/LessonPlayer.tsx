@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { recordProgress } from "@/app/actions";
 import { ClozePanel } from "@/components/ClozePanel";
 import { DictationPanel } from "@/components/DictationPanel";
@@ -22,9 +22,9 @@ import { useMediaSession } from "@/hooks/useMediaSession";
 import { useWordLookup } from "@/hooks/useWordLookup";
 import { useYouTubePlayer } from "@/hooks/useYouTubePlayer";
 import { findActiveIndex, findActiveWord, type Lesson } from "@/lib/lesson";
+import { useRegisterNoteTarget } from "@/lib/note-target";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getLessonTrail } from "@/lib/lesson-trail";
-import { LessonNotes } from "@/components/LessonNotes";
 import { LessonFinishSheet } from "@/components/LessonFinishSheet";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25];
@@ -99,7 +99,7 @@ export function LessonPlayer({
   // reaching its last sentence's end in Watch (once per visit).
   const [finishedMode, setFinishedMode] = useState<Mode | null>(null);
   const [isWatchEndDismissed, setIsWatchEndDismissed] = useState(false);
-  const [panel, setPanel] = useState<"transcript" | "summary" | "notes">("transcript");
+  const [panel, setPanel] = useState<"transcript" | "summary">("transcript");
   const [isFollowPaused, setIsFollowPaused] = useState(false);
   const rowRefs = useRef(new Map<number, HTMLDivElement>());
   const transcriptRef = useRef<HTMLDivElement>(null);
@@ -109,6 +109,24 @@ export function LessonPlayer({
   const isPlayThrough = mode === "shadow" && prefs.shadowPlayThrough;
   const highlightIndex = isPractice ? practiceIndex : activeIndex;
   const currentIndex = isPractice ? practiceIndex : Math.max(activeIndex, 0);
+
+  // The floating notes button writes about this video and can quote the time and sentence on screen.
+  const noteStateRef = useRef({ time: 0, sentence: null as string | null });
+  useEffect(() => {
+    noteStateRef.current = { time: currentTime, sentence: sentences[currentIndex]?.text ?? null };
+  }, [currentTime, currentIndex, sentences]);
+  const noteMedia = useMemo(
+    () => ({
+      getTime: () => noteStateRef.current.time,
+      getSentence: () => noteStateRef.current.sentence,
+      seekTo: (seconds: number) => {
+        seekTo(seconds);
+        play();
+      },
+    }),
+    [seekTo, play],
+  );
+  useRegisterNoteTarget({ lessonKey: `watch:${lesson.videoId}`, title: lesson.title, href: `/watch/${lesson.videoId}`, media: noteMedia });
   const isMasked = (i: number) =>
     (mode === "dictation" || mode === "cloze" || (mode === "watch" && isHideText)) && !revealed.has(i);
 
@@ -465,18 +483,17 @@ export function LessonPlayer({
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
           <div role="tablist" aria-label="Lesson panel" className="flex rounded-xl border border-line bg-surface p-0.5">
-            {(["transcript", "summary", "notes"] as const).map((p) => (
+            {(["transcript", "summary"] as const).map((p) => (
               <button
                 key={p}
                 type="button"
                 role="tab"
                 aria-selected={panel === p}
                 onClick={() => setPanel(p)}
-                className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold capitalize transition-colors ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold capitalize transition-colors ${
                   panel === p ? "bg-brand text-on-brand" : "text-muted hover:text-ink"
                 }`}
               >
-                {p === "notes" && <Icon name="note" className="size-3.5" />}
                 {p}
               </button>
             ))}
@@ -499,9 +516,7 @@ export function LessonPlayer({
             </button>
           )}
         </div>
-        {panel === "notes" ? (
-          <LessonNotes lessonKey={`watch:${lesson.videoId}`} title={lesson.title} href={`/watch/${lesson.videoId}`} />
-        ) : panel === "summary" ? (
+        {panel === "summary" ? (
           <SummaryPanel lesson={lesson} onPlaySentence={replaySentence} />
         ) : (
           <>

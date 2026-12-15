@@ -621,7 +621,7 @@ export async function recordSignOut(): Promise<void> {
   await recordSignInEvent({ event: "sign_out", userId: ctx.user.id, email: ctx.user.email, headers: await headers() });
 }
 
-const LessonKeySchema = z.string().regex(/^(watch|news|course|grammar|vocab|story|tech):[A-Za-z0-9_:.-]{1,70}$/);
+const LessonKeySchema = z.string().regex(/^(watch|news|course|grammar|vocab|story|tech|song|general):[A-Za-z0-9_:.-]{1,70}$/);
 
 export async function getLessonNote(input: { lessonKey: string }): Promise<{ ok: true; content: string } | { ok: false; error: "signed-out" | "invalid" | "failed" }> {
   const parsed = LessonKeySchema.safeParse(input.lessonKey);

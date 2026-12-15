@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { CardDeck } from "@/components/lesson/CardDeck";
 import { ChoiceQuiz, type ChoiceQuestion } from "@/components/lesson/ChoiceQuiz";
 import { LessonPath, type LessonStage } from "@/components/lesson/LessonPath";
-import { LessonNotes } from "@/components/LessonNotes";
+import { NoteTarget } from "@/components/notes/NoteTarget";
 import { QuickAnswers } from "@/components/speak/LazyQuickAnswers";
 import { SongLyrics } from "@/components/songs/SongLyrics";
 import { SONG_STAGES, type Song, type SongStage } from "@/data/songs";
@@ -194,7 +194,7 @@ export function SongView({ song, courseId, narration, isSignedIn, passed, nextHr
         <div className="mt-4 flex flex-col gap-2">{saveButton}</div>
       </section>
 
-      <LessonNotes lessonKey={`song:${song.slug}`} title={`Song: ${song.title}`} href={`/songs/${song.slug}`} />
+      <NoteTarget lessonKey={`song:${song.slug}`} title={`Song: ${song.title}`} href={`/songs/${song.slug}`} />
 
       {nextHref && (
         <div className="flex justify-end">

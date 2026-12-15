@@ -12,7 +12,7 @@ import { useWordLookup } from "@/hooks/useWordLookup";
 import { getArticleHref, getTopicHref } from "@/lib/news";
 import { speak } from "@/lib/speech";
 import type { TechArticle } from "@/lib/tech-news";
-import { LessonNotes } from "@/components/LessonNotes";
+import { NoteTarget } from "@/components/notes/NoteTarget";
 
 interface TechArticleReaderProps {
   article: TechArticle;
@@ -132,7 +132,7 @@ export function TechArticleReader({ article, dateLabel, initialSavedWords, initi
       </div>
 
       {article.disclosure && <p className="mt-8 text-xs italic text-muted">{article.disclosure}</p>}
-      <LessonNotes lessonKey={`tech:${article.id}`} title={article.title} href={getArticleHref(article.id)} className="mt-10" />
+      <NoteTarget lessonKey={`tech:${article.id}`} title={article.title} href={getArticleHref(article.id)} />
 
       {/* The page counter The Conversation requires for republished articles. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- a 1x1 counter must load as they serve it */}

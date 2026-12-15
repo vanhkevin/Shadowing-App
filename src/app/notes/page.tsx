@@ -17,6 +17,8 @@ const KIND_LABELS: Record<string, string> = {
   vocab: "Vocabulary",
   story: "Story",
   tech: "News article",
+  song: "Song",
+  general: "General",
 };
 
 export default function NotesPage() {

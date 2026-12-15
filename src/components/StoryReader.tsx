@@ -15,7 +15,7 @@ import { findActiveIndex } from "@/lib/lesson";
 import { speak, type Accent } from "@/lib/speech";
 import type { StoryAudio } from "@/lib/story-audio";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { LessonNotes } from "@/components/LessonNotes";
+import { NoteTarget } from "@/components/notes/NoteTarget";
 
 interface StoryReaderProps {
   story: Story;
@@ -225,7 +225,7 @@ export function StoryReader({ story, initialSavedWords, initialIsFavorite, allSt
       )}
       <div ref={endRef} aria-hidden="true" className="h-px" />
 
-      <LessonNotes lessonKey={`story:${story.id}`} title={story.title} href={`/stories/${story.id}`} className="mt-10" />
+      <NoteTarget lessonKey={`story:${story.id}`} title={story.title} href={`/stories/${story.id}`} />
 
       <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-30 px-4 md:bottom-6">
         <div className="mx-auto flex max-w-md items-center gap-2 card p-2 shadow-lg">

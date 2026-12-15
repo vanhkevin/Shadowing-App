@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { Suspense } from "react";
+import { FloatingNotes } from "@/components/notes/FloatingNotes";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { TimeZoneSync } from "@/components/TimeZoneSync";
 import { PageCounter } from "@/hooks/useLeave";
@@ -46,6 +47,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         {children}
         <TimeZoneSync />
+        {/* It reads the URL, so it waits outside the prerendered shell. */}
+        <Suspense fallback={null}>
+          <FloatingNotes />
+        </Suspense>
         <Suspense fallback={null}>
           <PageCounter />
         </Suspense>

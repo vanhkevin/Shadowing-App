@@ -24,7 +24,7 @@ import { useWordLookup } from "@/hooks/useWordLookup";
 import { speak } from "@/lib/speech";
 import { buildDayTest, getPassScore } from "@/lib/day-test";
 import type { DayGuide, DayStudy, StudySentence, WarmUpSentence } from "@/lib/video-study";
-import { LessonNotes } from "@/components/LessonNotes";
+import { NoteTarget } from "@/components/notes/NoteTarget";
 import { QuickAnswers } from "@/components/speak/LazyQuickAnswers";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
 import type { QuickTopic } from "@/data/quick-answers";
@@ -547,9 +547,7 @@ export function CourseDayView({
         )}
       </aside>
 
-      <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-          <LessonNotes lessonKey={`course:${courseId}:${progressDay}`} title={`Day ${day.day}: ${day.title}`} href={`/course/${day.day}`} />
-      </div>
+      <NoteTarget lessonKey={`course:${courseId}:${progressDay}`} title={`Day ${day.day}: ${day.title}`} href={`/course/${day.day}`} />
 
       {open && EXTRA_SCREENS.includes(open) ? renderExtra(open as ExtraScreen) : openBlock ? renderScreen(openBlock) : sheets}
     </div>

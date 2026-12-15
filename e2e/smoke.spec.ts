@@ -844,9 +844,18 @@ test("a vocabulary topic is a path of parts that open on a focus screen", async 
   await expect(page.getByRole("dialog", { name: "Mai has a coffee" }).getByText("Choose what Mai says next.")).toBeVisible();
 });
 
-test("lessons have a notes section and My notes asks to sign in", async ({ page }) => {
+test("the floating notes button opens a note for the lesson on screen and asks to sign in", async ({ page }) => {
   await openPage(page, "/grammar/past-simple");
-  await expect(page.getByRole("region", { name: "My notes" }).getByRole("button", { name: "Sign in" })).toBeVisible();
+  await page.getByRole("button", { name: "Notes for Grammar: Telling a story: the past simple" }).click();
+  const notes = page.getByRole("dialog", { name: "Notes" });
+  await expect(notes.getByText("Grammar: Telling a story: the past simple")).toBeVisible();
+  await expect(notes.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(notes).toHaveCount(0);
+  // Pages that are not a lesson write to General notes.
+  await openPage(page, "/");
+  await page.keyboard.press("n");
+  await expect(page.getByRole("dialog", { name: "Notes" }).getByText("General notes")).toBeVisible();
   await openPage(page, "/notes");
   await expect(page.getByRole("heading", { name: "My notes" })).toBeVisible();
 });

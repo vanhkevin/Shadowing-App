@@ -35,6 +35,7 @@ const PATHS = {
   grid: "M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z",
   bookmark: "M6 4h12v16l-6-4-6 4z",
   download: "M12 4v11m-4-4 4 4 4-4M5 20h14",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
   calendar: "M5 6h14v14H5zM8 3v4m8-4v4M5 11h14",
   utensils: "M6 3v6a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17 3c-2 1.5-3 4-3 6.5 0 2 1 3.5 3 3.5zm0 10v8",
   coffee: "M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3m4-3v3",
