@@ -433,7 +433,9 @@ export function LessonPlayer({
       {/* Listening comes first: on phones, while watching, the video and the sentence being spoken
           take more of the screen than the transcript list. */}
       <div className={`flex flex-col lg:flex-none lg:px-6 lg:pt-6 ${mode === "watch" && !isHideText ? "min-h-0 flex-[3]" : "shrink-0"}`}>
-        <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-black lg:rounded-3xl lg:shadow-[0_4px_0_0_var(--color-line)]">
+        {/* Desktop: the video is as wide as the column only while it still leaves room for the sentence and the
+            controls, so on short wide windows the sentence never runs under the controls. */}
+        <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-black lg:mx-auto lg:max-w-[calc((100dvh-23rem)*16/9)] lg:rounded-3xl lg:shadow-[0_4px_0_0_var(--color-line)]">
           {lesson.media ? (
             <button
               type="button"
