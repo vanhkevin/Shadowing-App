@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Icon } from "@/components/Icon";
 import { useAuth } from "@/hooks/useAuth";
 import type { useLessonNote } from "@/hooks/useLessonNote";
@@ -10,6 +10,8 @@ import type { NoteTarget } from "@/lib/note-target";
 
 const TIMESTAMP = /\[(\d{1,2}):(\d{2})\]/g;
 const BACK_SECONDS = 5;
+// Pause-while-typing resumes the video once the learner has stopped typing for this long.
+const RESUME_AFTER_MS = 1500;
 
 function getTodayHeading(): string {
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -23,9 +25,20 @@ interface NoteEditorProps {
   isJournal?: boolean;
   autoFocus?: boolean;
   onLeave?: () => void;
-  isPlaying?: boolean;
-  onTogglePlay?: () => void;
+  player?: NotePlayer;
   onTypingChange?: (isTyping: boolean) => void;
+  // Phones with the keyboard open: one slim row of icon tools, and the note takes the rest of the room.
+  isCompact?: boolean;
+}
+
+export interface NotePlayer {
+  isPlaying: boolean;
+  play: () => void;
+  pause: () => void;
+  speed: number;
+  onToggleSlow: () => void;
+  isPauseWhileTyping: boolean;
+  onTogglePauseWhileTyping: () => void;
 }
 
 // The note itself: tools to quote the video, the text, links to the times in it, and whether it is saved.
@@ -35,14 +48,24 @@ export function NoteEditor({
   isJournal = false,
   autoFocus = false,
   onLeave,
-  isPlaying = false,
-  onTogglePlay,
+  player,
   onTypingChange,
+  isCompact = false,
 }: NoteEditorProps) {
   const { signInWithGoogle } = useAuth();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   // The date heading added when the journal was opened today, removed again if nothing is written under it.
   const addedHeadingRef = useRef<string | null>(null);
+  // Pause-while-typing: set when typing paused the video, so only that pause is undone.
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isPausedByTypingRef = useRef(false);
+
+  const cancelResume = () => {
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = null;
+    isPausedByTypingRef.current = false;
+  };
+  useEffect(() => () => cancelResume(), []);
 
   if (note.loadState === "loading") return <div className="mt-3 min-h-24 flex-1 animate-pulse rounded-2xl bg-cream" />;
   if (note.loadState === "failed") return <p className="mt-3 text-sm text-red-600">Couldn&apos;t load your note. Please try again later.</p>;
@@ -92,6 +115,29 @@ export function NoteEditor({
     moveCursor(at + piece.length);
   };
 
+  const handleChange = (value: string) => {
+    note.setContent(value);
+    if (!isJournal || !player?.isPauseWhileTyping) return;
+    if (player.isPlaying) {
+      player.pause();
+      isPausedByTypingRef.current = true;
+    }
+    if (!isPausedByTypingRef.current) return;
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = setTimeout(() => {
+      isPausedByTypingRef.current = false;
+      resumeTimerRef.current = null;
+      player.play();
+    }, RESUME_AFTER_MS);
+  };
+
+  const handleTogglePlay = () => {
+    if (!player) return;
+    cancelResume();
+    if (player.isPlaying) player.pause();
+    else player.play();
+  };
+
   const handleFocus = () => {
     onTypingChange?.(true);
     const next = withTodayHeading(note.content);
@@ -102,6 +148,7 @@ export function NoteEditor({
 
   const handleBlur = () => {
     onTypingChange?.(false);
+    cancelResume();
     const heading = addedHeadingRef.current;
     if (heading && note.content.trimEnd().endsWith(heading)) {
       note.setContent(note.content.trimEnd().slice(0, -heading.length).trimEnd());
@@ -116,9 +163,104 @@ export function NoteEditor({
   const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
   const toolClass = "flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-bold text-ink hover:bg-cream";
 
+  const iconToolClass = "flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink active:bg-cream";
+  const pillToolClass = "h-9 shrink-0 rounded-full border px-3 text-xs font-bold";
+
+  const autoPauseButton = player && isJournal && (
+    <button
+      type="button"
+      onPointerDown={keepFocus}
+      onClick={() => {
+        cancelResume();
+        player.onTogglePauseWhileTyping();
+      }}
+      aria-pressed={player.isPauseWhileTyping}
+      title="Pause the video while you type"
+      className={`${isCompact ? "h-9" : "py-1.5"} shrink-0 rounded-full border px-3 text-xs font-bold ${player.isPauseWhileTyping ? "border-brand bg-brand-soft text-brand" : "border-line bg-surface text-muted"}`}
+    >
+      Auto-pause
+    </button>
+  );
+
   return (
     <>
-      {media && (
+      {media && isCompact && (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onPointerDown={keepFocus}
+            onClick={() => {
+              cancelResume();
+              media.seekTo(Math.max(0, media.getTime() - BACK_SECONDS));
+            }}
+            aria-label={`Replay the last ${BACK_SECONDS} seconds`}
+            className="flex h-9 shrink-0 items-center gap-0.5 rounded-full border border-line bg-surface pl-2 pr-3 text-xs font-bold text-ink active:bg-cream"
+          >
+            <Icon name="chevronLeft" className="size-3.5" />
+            {BACK_SECONDS}s
+          </button>
+          {player && (
+            <button
+              type="button"
+              onPointerDown={keepFocus}
+              onClick={handleTogglePlay}
+              aria-label={player.isPlaying ? "Pause" : "Play"}
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-cream"
+            >
+              <Icon name={player.isPlaying ? "pause" : "play"} className="size-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onPointerDown={keepFocus}
+            onClick={() => insert(`[${formatTime(media.getTime())}]`)}
+            aria-label="Add time"
+            className={iconToolClass}
+          >
+            <Icon name="clock" className="size-4" />
+          </button>
+          {!isJournal && (
+            <button
+              type="button"
+              onPointerDown={keepFocus}
+              onClick={() => {
+                const sentence = media.getSentence();
+                if (sentence) insert(`"${sentence}"`);
+              }}
+              aria-label="Add sentence"
+              className={iconToolClass}
+            >
+              <Icon name="chat" className="size-4" />
+            </button>
+          )}
+          {player && (
+            <button
+              type="button"
+              onPointerDown={keepFocus}
+              onClick={player.onToggleSlow}
+              aria-label="Playback speed"
+              className={`${pillToolClass} border-line bg-surface tabular-nums text-ink`}
+            >
+              {player.speed}x
+            </button>
+          )}
+          {autoPauseButton}
+          <button
+            type="button"
+            onPointerDown={keepFocus}
+            onClick={() => void note.save()}
+            aria-label={note.status}
+            title={note.status}
+            className="ml-auto flex size-9 shrink-0 items-center justify-center"
+          >
+            <span
+              className={`size-2.5 rounded-full ${note.hasError ? "bg-red-600" : note.status === "Saved" ? "bg-brand" : "bg-line"}`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      )}
+      {media && !isCompact && (
         <div className="mt-3 flex flex-wrap gap-2">
           {isJournal && (
             <button
@@ -135,12 +277,13 @@ export function NoteEditor({
             <Icon name="clock" className="size-3.5" />
             Add time
           </button>
-          {onTogglePlay && (
-            <button type="button" onPointerDown={keepFocus} onClick={onTogglePlay} className={toolClass}>
-              <Icon name={isPlaying ? "pause" : "play"} className="size-3.5" />
-              {isPlaying ? "Pause" : "Play"}
+          {player && (
+            <button type="button" onPointerDown={keepFocus} onClick={handleTogglePlay} className={toolClass}>
+              <Icon name={player.isPlaying ? "pause" : "play"} className="size-3.5" />
+              {player.isPlaying ? "Pause" : "Play"}
             </button>
           )}
+          {autoPauseButton}
           {!isJournal && (
             <button
               type="button"
@@ -160,7 +303,7 @@ export function NoteEditor({
       <textarea
         ref={textareaRef}
         value={note.content}
-        onChange={(event) => note.setContent(event.target.value)}
+        onChange={(event) => handleChange(event.target.value)}
         onFocus={handleFocus}
         onBlur={handleBlur}
         aria-label={isJournal ? "What you heard" : "Note"}
@@ -172,9 +315,9 @@ export function NoteEditor({
             ? "Write down what you hear, word for word or just the idea. Each day starts under its own date."
             : "New words, useful phrases, anything you want to remember…"
         }
-        className="mt-3 block min-h-24 w-full flex-1 resize-none rounded-2xl border border-line bg-cream px-4 py-3 text-base leading-relaxed text-ink outline-none placeholder:text-muted focus:border-brand"
+        className={`${isCompact ? "mt-2 min-h-12 py-2" : "mt-3 min-h-24 py-3"} block w-full flex-1 resize-none rounded-2xl border border-line bg-cream px-4 text-base leading-relaxed text-ink outline-none placeholder:text-muted focus:border-brand`}
       />
-      {stamps.length > 0 && media && (
+      {stamps.length > 0 && media && !isCompact && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-semibold text-muted">Jump to</span>
           {stamps.map((seconds) => (
@@ -189,7 +332,7 @@ export function NoteEditor({
           ))}
         </div>
       )}
-      <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+      <div className={`${isCompact ? "hidden" : "flex"} mt-2 items-center justify-between gap-2 text-xs`}>
         <button type="button" onClick={() => void note.save()} className={note.hasError ? "font-semibold text-red-600" : "text-muted"}>
           {note.status}
         </button>

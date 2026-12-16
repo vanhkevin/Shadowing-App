@@ -12,10 +12,19 @@ export interface LessonPrefs {
   showTranslation: boolean;
   // Shadowing plays the video straight through; the learner pauses when they want to repeat a line.
   shadowPlayThrough: boolean;
+  // Journal: typing pauses the video, which plays on again once the learner stops typing.
+  pauseWhileTyping: boolean;
 }
 
 const STORAGE_KEY = "lesson-prefs";
-const DEFAULTS: LessonPrefs = { textSize: "md", hideText: false, autoScroll: true, showTranslation: true, shadowPlayThrough: false };
+const DEFAULTS: LessonPrefs = {
+  textSize: "md",
+  hideText: false,
+  autoScroll: true,
+  showTranslation: true,
+  shadowPlayThrough: false,
+  pauseWhileTyping: true,
+};
 
 // Per-device reading preferences; a convenience only, so storage failures fall back to defaults.
 export function useLessonPrefs() {

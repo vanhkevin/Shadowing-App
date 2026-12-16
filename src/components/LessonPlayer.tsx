@@ -315,11 +315,12 @@ export function LessonPlayer({
     setLoopIndex(loopIndex === null ? Math.max(activeIndex, 0) : null);
   };
 
-  const handleSpeedChange = () => {
-    const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+  const changeSpeed = (next: number) => {
     setSpeed(next);
     setRate(next);
   };
+  const handleSpeedChange = () => changeSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]);
+  const handleToggleSlow = () => changeSpeed(speed === 1 ? 0.75 : 1);
 
   const handleWordClick = (token: string, sentence: string) => {
     if (openWord(token, sentence)) pause();
@@ -585,7 +586,7 @@ export function LessonPlayer({
       </div>
 
       {isNoteShown && (
-        <div className={`${isCompact ? "py-2 [&_textarea]:min-h-12" : "py-3"} flex min-h-0 flex-[2] flex-col bg-cream px-5 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:border-l lg:border-line lg:bg-surface lg:px-6`}>
+        <div className={`${isCompact ? "py-2" : "py-3"} flex min-h-0 flex-[2] flex-col bg-cream px-5 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:border-l lg:border-line lg:bg-surface lg:px-6`}>
           {isCompact ? null : mode === "journal" ? (
             <div>
               <h2 className="font-extrabold text-ink">Journal</h2>
@@ -598,9 +599,17 @@ export function LessonPlayer({
             note={note}
             media={noteMedia}
             isJournal={mode === "journal"}
-            isPlaying={isPlaying}
-            onTogglePlay={isPlaying ? pause : play}
+            player={{
+              isPlaying,
+              play,
+              pause,
+              speed,
+              onToggleSlow: handleToggleSlow,
+              isPauseWhileTyping: prefs.pauseWhileTyping,
+              onTogglePauseWhileTyping: () => updatePrefs({ pauseWhileTyping: !prefs.pauseWhileTyping }),
+            }}
             onTypingChange={setIsTyping}
+            isCompact={isCompact}
           />
         </div>
       )}
