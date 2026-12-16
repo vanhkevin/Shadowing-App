@@ -25,10 +25,20 @@ interface NoteEditorProps {
   onLeave?: () => void;
   isPlaying?: boolean;
   onTogglePlay?: () => void;
+  onTypingChange?: (isTyping: boolean) => void;
 }
 
 // The note itself: tools to quote the video, the text, links to the times in it, and whether it is saved.
-export function NoteEditor({ note, media, isJournal = false, autoFocus = false, onLeave, isPlaying = false, onTogglePlay }: NoteEditorProps) {
+export function NoteEditor({
+  note,
+  media,
+  isJournal = false,
+  autoFocus = false,
+  onLeave,
+  isPlaying = false,
+  onTogglePlay,
+  onTypingChange,
+}: NoteEditorProps) {
   const { signInWithGoogle } = useAuth();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   // The date heading added when the journal was opened today, removed again if nothing is written under it.
@@ -83,6 +93,7 @@ export function NoteEditor({ note, media, isJournal = false, autoFocus = false, 
   };
 
   const handleFocus = () => {
+    onTypingChange?.(true);
     const next = withTodayHeading(note.content);
     if (next === note.content) return;
     note.setContent(next);
@@ -90,6 +101,7 @@ export function NoteEditor({ note, media, isJournal = false, autoFocus = false, 
   };
 
   const handleBlur = () => {
+    onTypingChange?.(false);
     const heading = addedHeadingRef.current;
     if (heading && note.content.trimEnd().endsWith(heading)) {
       note.setContent(note.content.trimEnd().slice(0, -heading.length).trimEnd());

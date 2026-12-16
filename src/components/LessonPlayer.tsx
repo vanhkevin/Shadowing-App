@@ -28,6 +28,7 @@ import { CourseDayDone, type CourseDayInfo } from "@/components/course/CourseDay
 import { LessonFinishSheet } from "@/components/LessonFinishSheet";
 import { NoteEditor } from "@/components/notes/NoteEditor";
 import { useLessonNote } from "@/hooks/useLessonNote";
+import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25];
 // Progress is saved at most this often while the learner moves through sentences.
@@ -134,6 +135,10 @@ export function LessonPlayer({
   );
   const note = useLessonNote({ lessonKey: `watch:${lesson.videoId}`, title: lesson.title, href: `/watch/${lesson.videoId}` });
   const isNoteShown = mode === "journal" || panel === "notes";
+  // Phones, while writing in the note: only the video, the note tools and the note fit above the keyboard.
+  const [isTyping, setIsTyping] = useState(false);
+  const typingArea = useKeyboardViewport(isTyping && isNoteShown);
+  const isCompact = typingArea !== null;
   const isMasked = (i: number) =>
     (mode === "dictation" || mode === "cloze" || (mode === "watch" && isHideText)) && !revealed.has(i);
 
@@ -395,9 +400,12 @@ export function LessonPlayer({
   }, []);
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-7xl flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:grid-rows-[auto_auto_1fr]">
+    <div
+      className={`${isCompact ? "pt-[env(safe-area-inset-top)]" : ""} mx-auto flex h-dvh w-full max-w-7xl flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:grid-rows-[auto_auto_1fr]`}
+      style={typingArea ? { position: "fixed", insetInline: 0, top: typingArea.top, height: typingArea.height } : undefined}
+    >
       <StudyTimer isBusy={isPlaying} />
-      <header className="relative flex items-center gap-2 border-b border-line bg-cream px-3 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] sm:px-4 lg:col-span-2 lg:flex-nowrap lg:gap-3 lg:px-6 lg:py-3">
+      <header className={`${isCompact ? "hidden" : "flex"} relative items-center gap-2 border-b border-line bg-cream px-3 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] sm:px-4 lg:col-span-2 lg:flex-nowrap lg:gap-3 lg:px-6 lg:py-3`}>
         <Link href={backHref} aria-label={backHref === "/" ? "Back to home" : "Back to the course"} className="btn-3d size-10 shrink-0 rounded-full">
           <Icon name="back" />
         </Link>
@@ -577,8 +585,8 @@ export function LessonPlayer({
       </div>
 
       {isNoteShown && (
-        <div className="flex min-h-0 flex-[2] flex-col bg-cream px-5 py-3 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:border-l lg:border-line lg:bg-surface lg:px-6">
-          {mode === "journal" ? (
+        <div className={`${isCompact ? "py-2 [&_textarea]:min-h-12" : "py-3"} flex min-h-0 flex-[2] flex-col bg-cream px-5 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:border-l lg:border-line lg:bg-surface lg:px-6`}>
+          {isCompact ? null : mode === "journal" ? (
             <div>
               <h2 className="font-extrabold text-ink">Journal</h2>
               <p className="text-sm text-muted">The text is hidden. Write down what you hear; each day goes under its own date.</p>
@@ -592,11 +600,12 @@ export function LessonPlayer({
             isJournal={mode === "journal"}
             isPlaying={isPlaying}
             onTogglePlay={isPlaying ? pause : play}
+            onTypingChange={setIsTyping}
           />
         </div>
       )}
 
-      <div className="shrink-0 border-t border-line bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3.5 lg:col-start-1 lg:row-start-3 lg:self-start lg:border-0 lg:bg-transparent lg:px-6 lg:pt-5">
+      <div className={`${isCompact ? "hidden" : ""} shrink-0 border-t border-line bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3.5 lg:col-start-1 lg:row-start-3 lg:self-start lg:border-0 lg:bg-transparent lg:px-6 lg:pt-5`}>
         {mode === "shadow" && (
           <ShadowingPanel
             key={practiceIndex}
