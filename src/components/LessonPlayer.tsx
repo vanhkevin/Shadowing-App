@@ -586,7 +586,13 @@ export function LessonPlayer({
           ) : (
             <div className="flex">{panelTabs}</div>
           )}
-          <NoteEditor note={note} media={noteMedia} isJournal={mode === "journal"} />
+          <NoteEditor
+            note={note}
+            media={noteMedia}
+            isJournal={mode === "journal"}
+            isPlaying={isPlaying}
+            onTogglePlay={isPlaying ? pause : play}
+          />
         </div>
       )}
 

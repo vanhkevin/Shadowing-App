@@ -23,10 +23,12 @@ interface NoteEditorProps {
   isJournal?: boolean;
   autoFocus?: boolean;
   onLeave?: () => void;
+  isPlaying?: boolean;
+  onTogglePlay?: () => void;
 }
 
 // The note itself: tools to quote the video, the text, links to the times in it, and whether it is saved.
-export function NoteEditor({ note, media, isJournal = false, autoFocus = false, onLeave }: NoteEditorProps) {
+export function NoteEditor({ note, media, isJournal = false, autoFocus = false, onLeave, isPlaying = false, onTogglePlay }: NoteEditorProps) {
   const { signInWithGoogle } = useAuth();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   // The date heading added when the journal was opened today, removed again if nothing is written under it.
@@ -121,6 +123,12 @@ export function NoteEditor({ note, media, isJournal = false, autoFocus = false, 
             <Icon name="clock" className="size-3.5" />
             Add time
           </button>
+          {onTogglePlay && (
+            <button type="button" onPointerDown={keepFocus} onClick={onTogglePlay} className={toolClass}>
+              <Icon name={isPlaying ? "pause" : "play"} className="size-3.5" />
+              {isPlaying ? "Pause" : "Play"}
+            </button>
+          )}
           {!isJournal && (
             <button
               type="button"
