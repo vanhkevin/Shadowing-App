@@ -755,6 +755,19 @@ test("the floating notes button opens a note for the lesson on screen and asks t
   await expect(page.getByRole("heading", { name: "My notes" })).toBeVisible();
 });
 
+test("a video lesson keeps notes in a tab and a dated journal as a mode, without the floating button", async ({ page, isMobile }) => {
+  await openPage(page, "/watch/ovl9kM46r10");
+  await expect(page.getByRole("button", { name: /^Notes for / })).toHaveCount(0);
+  await page.getByRole("tab", { name: "notes" }).click();
+  await expect(page.getByText("Sign in to keep notes for every lesson, on all your devices.")).toBeVisible();
+  await expect(page.getByTestId("transcript")).toBeHidden();
+  if (isMobile) await page.getByRole("combobox", { name: "Lesson mode" }).selectOption("journal");
+  else await page.getByRole("button", { name: "Journal", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Journal" })).toBeVisible();
+  await expect(page.getByText("Sign in to keep a dated journal of what you hear in every video.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play", exact: true }).last()).toBeVisible();
+});
+
 test("writing practice gives a topic and words to use, and checks only a real text", async ({ page }) => {
   await openPage(page, "/write");
   await expect(page.getByRole("heading", { name: "Writing" })).toBeVisible();

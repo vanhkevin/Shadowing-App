@@ -1,21 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Icon } from "@/components/Icon";
-import { useAuth } from "@/hooks/useAuth";
+import { NoteEditor } from "@/components/notes/NoteEditor";
 import { useLessonNote } from "@/hooks/useLessonNote";
-import { formatTime } from "@/lib/lesson";
 import { GENERAL_NOTE, useNoteTarget, type NoteTarget } from "@/lib/note-target";
 
-// Full-screen or staff pages where a floating button would only get in the way.
-const HIDDEN_ON = ["/clips", "/admin", "/auth", "/placement", "/share-card"];
+// Full-screen or staff pages where a floating button would only get in the way. Video lessons have notes of
+// their own: a Notes tab and the Journal mode.
+const HIDDEN_ON = ["/clips", "/admin", "/auth", "/placement", "/share-card", "/watch"];
 const POSITION_KEY = "notes-button";
 const DRAG_THRESHOLD_PX = 6;
 const BUTTON_PX = 56;
 const EDGE_GAP_PX = 16;
-const TIMESTAMP = /\[(\d{1,2}):(\d{2})\]/g;
 
 interface ButtonPosition {
   side: "left" | "right";
@@ -152,30 +150,6 @@ interface NotesPanelProps {
 }
 
 function NotesPanel({ target, note, side, onClose }: NotesPanelProps) {
-  const { signInWithGoogle } = useAuth();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const { media } = target;
-
-  // Puts text where the cursor is and keeps typing after it.
-  const insert = (text: string) => {
-    const box = textareaRef.current;
-    const value = note.content;
-    const at = box ? box.selectionStart : value.length;
-    const before = value.slice(0, at);
-    const after = value.slice(at);
-    // A new line, unless the current one is empty or holds only a time, so "[3:24] "sentence"" stays together.
-    const lastLine = before.split("\n").pop() ?? "";
-    const needsBreak = lastLine.trim() !== "" && !/^\[\d{1,2}:\d{2}\]\s*$/.test(lastLine);
-    const piece = `${needsBreak ? "\n" : ""}${text} `;
-    note.setContent(before + piece + after);
-    requestAnimationFrame(() => {
-      box?.focus();
-      box?.setSelectionRange(at + piece.length, at + piece.length);
-    });
-  };
-
-  const stamps = media ? [...new Set([...note.content.matchAll(TIMESTAMP)].map((m) => Number(m[1]) * 60 + Number(m[2])))].slice(0, 8) : [];
-
   return (
     <section
       role="dialog"
@@ -198,80 +172,7 @@ function NotesPanel({ target, note, side, onClose }: NotesPanelProps) {
           <Icon name="close" className="size-5" />
         </button>
       </header>
-
-      {note.loadState === "loading" && <div className="mt-3 flex-1 animate-pulse rounded-2xl bg-cream" />}
-      {note.loadState === "failed" && <p className="mt-3 text-sm text-red-600">Couldn&apos;t load your note. Please try again later.</p>}
-      {note.loadState === "signed-out" && (
-        <div className="mt-3 rounded-2xl bg-cream p-3">
-          <p className="text-sm text-muted">Sign in to keep notes for every lesson, on all your devices.</p>
-          <button type="button" onClick={signInWithGoogle} className="btn-3d btn-brand mt-3 px-4 py-2 text-sm">
-            Sign in
-          </button>
-        </div>
-      )}
-
-      {note.loadState === "ready" && (
-        <>
-          {media && (
-            <div className="mt-3 flex gap-2">
-              <button
-                type="button"
-                onClick={() => insert(`[${formatTime(media.getTime())}]`)}
-                className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-bold text-ink hover:bg-cream"
-              >
-                <Icon name="clock" className="size-3.5" />
-                Add time
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const sentence = media.getSentence();
-                  if (sentence) insert(`"${sentence}"`);
-                }}
-                className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-bold text-ink hover:bg-cream"
-              >
-                <Icon name="chat" className="size-3.5" />
-                Add sentence
-              </button>
-            </div>
-          )}
-          <textarea
-            ref={textareaRef}
-            value={note.content}
-            onChange={(event) => note.setContent(event.target.value)}
-            onBlur={() => void note.save()}
-            aria-label="Note"
-            lang="en"
-            maxLength={20000}
-            autoFocus
-            placeholder="New words, useful phrases, anything you want to remember…"
-            className="mt-3 block min-h-0 w-full flex-1 resize-none rounded-2xl border border-line bg-cream px-4 py-3 text-base leading-relaxed text-ink outline-none placeholder:text-muted focus:border-brand"
-          />
-          {stamps.length > 0 && media && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-semibold text-muted">Jump to</span>
-              {stamps.map((seconds) => (
-                <button
-                  key={seconds}
-                  type="button"
-                  onClick={() => media.seekTo(seconds)}
-                  className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold tabular-nums text-brand hover:bg-brand hover:text-on-brand"
-                >
-                  {formatTime(seconds)}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-            <button type="button" onClick={() => void note.save()} className={note.hasError ? "font-semibold text-red-600" : "text-muted"}>
-              {note.status}
-            </button>
-            <Link href="/notes" onClick={onClose} className="text-sm font-semibold text-brand hover:text-brand-dark">
-              All my notes →
-            </Link>
-          </div>
-        </>
-      )}
+      <NoteEditor note={note} media={target.media} autoFocus onLeave={onClose} />
     </section>
   );
 }

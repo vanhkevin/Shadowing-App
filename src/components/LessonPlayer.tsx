@@ -22,11 +22,12 @@ import { useMediaSession } from "@/hooks/useMediaSession";
 import { useWordLookup } from "@/hooks/useWordLookup";
 import { useYouTubePlayer } from "@/hooks/useYouTubePlayer";
 import { findActiveIndex, findActiveWord, type Lesson } from "@/lib/lesson";
-import { useRegisterNoteTarget } from "@/lib/note-target";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getLessonTrail } from "@/lib/lesson-trail";
 import { CourseDayDone, type CourseDayInfo } from "@/components/course/CourseDayDone";
 import { LessonFinishSheet } from "@/components/LessonFinishSheet";
+import { NoteEditor } from "@/components/notes/NoteEditor";
+import { useLessonNote } from "@/hooks/useLessonNote";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25];
 // Progress is saved at most this often while the learner moves through sentences.
@@ -38,7 +39,7 @@ const TEXT_SIZE_CLASS: Record<TextSize, string> = {
   lg: "text-[20px] leading-relaxed",
 };
 
-type Mode = "watch" | "shadow" | "dictation" | "cloze";
+type Mode = "watch" | "shadow" | "dictation" | "cloze" | "journal";
 
 // Each mode wears the colour of the skill it trains.
 const MODES: { mode: Mode; label: string; skill: string }[] = [
@@ -46,6 +47,7 @@ const MODES: { mode: Mode; label: string; skill: string }[] = [
   { mode: "shadow", label: "Shadowing", skill: "sk-speak" },
   { mode: "dictation", label: "Dictation", skill: "sk-write" },
   { mode: "cloze", label: "Cloze", skill: "sk-words" },
+  { mode: "journal", label: "Journal", skill: "sk-review" },
 ];
 
 interface LessonPlayerProps {
@@ -102,18 +104,19 @@ export function LessonPlayer({
   // reaching its last sentence's end in Watch (once per visit).
   const [finishedMode, setFinishedMode] = useState<Mode | null>(null);
   const [isWatchEndDismissed, setIsWatchEndDismissed] = useState(false);
-  const [panel, setPanel] = useState<"transcript" | "summary">("transcript");
+  const [panel, setPanel] = useState<"transcript" | "summary" | "notes">("transcript");
   const [isFollowPaused, setIsFollowPaused] = useState(false);
   const rowRefs = useRef(new Map<number, HTMLDivElement>());
   const transcriptRef = useRef<HTMLDivElement>(null);
 
   const activeIndex = findActiveIndex(sentences, currentTime);
-  const isPractice = mode !== "watch";
+  // Watch and Journal play the video freely; the practice modes stop at the end of each sentence.
+  const isPractice = mode !== "watch" && mode !== "journal";
   const isPlayThrough = mode === "shadow" && prefs.shadowPlayThrough;
   const highlightIndex = isPractice ? practiceIndex : activeIndex;
   const currentIndex = isPractice ? practiceIndex : Math.max(activeIndex, 0);
 
-  // The floating notes button writes about this video and can quote the time and sentence on screen.
+  // The lesson's note, shared by the Notes tab and the Journal mode; it can quote the time and sentence on screen.
   const noteStateRef = useRef({ time: 0, sentence: null as string | null });
   useEffect(() => {
     noteStateRef.current = { time: currentTime, sentence: sentences[currentIndex]?.text ?? null };
@@ -129,7 +132,8 @@ export function LessonPlayer({
     }),
     [seekTo, play],
   );
-  useRegisterNoteTarget({ lessonKey: `watch:${lesson.videoId}`, title: lesson.title, href: `/watch/${lesson.videoId}`, media: noteMedia });
+  const note = useLessonNote({ lessonKey: `watch:${lesson.videoId}`, title: lesson.title, href: `/watch/${lesson.videoId}` });
+  const isNoteShown = mode === "journal" || panel === "notes";
   const isMasked = (i: number) =>
     (mode === "dictation" || mode === "cloze" || (mode === "watch" && isHideText)) && !revealed.has(i);
 
@@ -284,7 +288,7 @@ export function LessonPlayer({
     setMode(next);
     setLoopIndex(null);
     setRevealed(new Set());
-    if (next !== "watch") {
+    if (next !== "watch" && next !== "journal") {
       setPracticeIndex(Math.max(activeIndex, 0));
       pause();
     }
@@ -353,6 +357,25 @@ export function LessonPlayer({
       }
     };
   });
+  const panelTabs = (
+    <div role="tablist" aria-label="Lesson panel" className="flex rounded-xl border border-line bg-surface p-0.5">
+      {(["transcript", "summary", "notes"] as const).map((p) => (
+        <button
+          key={p}
+          type="button"
+          role="tab"
+          aria-selected={panel === p}
+          onClick={() => setPanel(p)}
+          className={`rounded-lg px-3 py-1.5 text-xs font-bold capitalize transition-colors ${
+            panel === p ? "bg-brand text-on-brand" : "text-muted hover:text-ink"
+          }`}
+        >
+          {p}
+        </button>
+      ))}
+    </div>
+  );
+
   useMediaSession({
     title: lesson.media ? (isHideText ? lesson.title : (sentences[currentIndex]?.text ?? lesson.title)) : null,
     artist: lesson.title,
@@ -431,8 +454,8 @@ export function LessonPlayer({
       </header>
 
       {/* Listening comes first: on phones, while watching, the video and the sentence being spoken
-          take more of the screen than the transcript list. */}
-      <div className={`flex flex-col lg:flex-none lg:px-6 lg:pt-6 ${mode === "watch" && !isHideText ? "min-h-0 flex-[3]" : "shrink-0"}`}>
+          take more of the screen than the transcript list; with the notes open, the notes get that room. */}
+      <div className={`flex flex-col lg:flex-none lg:px-6 lg:pt-6 ${mode === "watch" && !isHideText && !isNoteShown ? "min-h-0 flex-[3]" : "shrink-0"}`}>
         {/* Desktop: the video is as wide as the column only while it still leaves room for the sentence and the
             controls, so on short wide windows the sentence never runs under the controls. */}
         <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-black lg:mx-auto lg:max-w-[calc((100dvh-23rem)*16/9)] lg:rounded-3xl lg:shadow-[0_4px_0_0_var(--color-line)]">
@@ -484,25 +507,10 @@ export function LessonPlayer({
         onPointerDown={handleTranscriptPointerDown}
         ref={transcriptRef}
         data-testid="transcript"
-        className="relative min-h-0 flex-[2] overflow-y-auto overscroll-contain bg-cream px-3 py-3 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:border-l lg:border-line lg:bg-surface lg:px-4"
+        className={`${isNoteShown ? "hidden" : ""} relative min-h-0 flex-[2] overflow-y-auto overscroll-contain bg-cream px-3 py-3 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:border-l lg:border-line lg:bg-surface lg:px-4`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
-          <div role="tablist" aria-label="Lesson panel" className="flex rounded-xl border border-line bg-surface p-0.5">
-            {(["transcript", "summary"] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                role="tab"
-                aria-selected={panel === p}
-                onClick={() => setPanel(p)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold capitalize transition-colors ${
-                  panel === p ? "bg-brand text-on-brand" : "text-muted hover:text-ink"
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
+          {panelTabs}
           {panel === "transcript" && (
             <p className="text-xs font-bold uppercase tracking-wide text-muted">
               Sentence {currentIndex + 1} / {sentences.length}
@@ -568,6 +576,20 @@ export function LessonPlayer({
         )}
       </div>
 
+      {isNoteShown && (
+        <div className="flex min-h-0 flex-[2] flex-col bg-cream px-5 py-3 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:border-l lg:border-line lg:bg-surface lg:px-6">
+          {mode === "journal" ? (
+            <div>
+              <h2 className="font-extrabold text-ink">Journal</h2>
+              <p className="text-sm text-muted">The text is hidden. Write down what you hear; each day goes under its own date.</p>
+            </div>
+          ) : (
+            <div className="flex">{panelTabs}</div>
+          )}
+          <NoteEditor note={note} media={noteMedia} isJournal={mode === "journal"} />
+        </div>
+      )}
+
       <div className="shrink-0 border-t border-line bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3.5 lg:col-start-1 lg:row-start-3 lg:self-start lg:border-0 lg:bg-transparent lg:px-6 lg:pt-5">
         {mode === "shadow" && (
           <ShadowingPanel
@@ -614,7 +636,7 @@ export function LessonPlayer({
             onReveal={revealCurrent}
           />
         )}
-        {mode === "watch" && (
+        {(mode === "watch" || mode === "journal") && (
           <div className="grid grid-cols-5 gap-2 lg:max-w-xl">
             <button type="button" className="btn-3d py-3" onClick={() => goToSentence(currentIndex - 1)} aria-label="Previous sentence">
               <Icon name="prev" />

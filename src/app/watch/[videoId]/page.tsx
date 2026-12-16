@@ -14,7 +14,7 @@ import { getLesson, type LessonResult } from "@/lib/lessons";
 import { getLessonUserState, getVideoNotes } from "@/lib/user-data";
 import { isValidVideoId } from "@/lib/youtube-url";
 
-const MODES = ["watch", "shadow", "dictation", "cloze"] as const;
+const MODES = ["watch", "shadow", "dictation", "cloze", "journal"] as const;
 type StartMode = (typeof MODES)[number];
 
 interface LessonOptions {
