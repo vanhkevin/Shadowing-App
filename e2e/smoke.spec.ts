@@ -830,3 +830,17 @@ test("inside a lesson, another course day or speaking topic is one tap away", as
   await expect(page).toHaveURL(/\/speak\/talk\/cafe/);
   await expect(page.getByRole("button", { name: /Ordering coffee: switch/ })).toBeVisible();
 });
+
+test("a news article keeps its notes beside it on desktop and behind a tab on phones", async ({ page }, testInfo) => {
+  await page.goto("/news");
+  await page.locator('a[href^="/news/article/"]').first().click();
+  await page.waitForURL(/\/news\/article\//);
+  const notes = page.getByRole("complementary", { name: "My notes" });
+  if (testInfo.project.name === "phone") {
+    await expect(notes).toBeHidden();
+    await page.getByRole("tab", { name: /My notes/ }).click();
+    await expect(page.locator("article div[lang=en]")).toBeHidden();
+  }
+  await expect(notes.getByText(/Sign in to keep notes/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Notes for / })).toHaveCount(0);
+});

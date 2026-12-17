@@ -29,6 +29,9 @@ interface NoteEditorProps {
   onTypingChange?: (isTyping: boolean) => void;
   // Phones with the keyboard open: one slim row of icon tools, and the note takes the rest of the room.
   isCompact?: boolean;
+  // Reading: the text selected in the page, quoted into the note by "Add quote". Undefined hides the tool.
+  quoteText?: string | null;
+  placeholder?: string;
 }
 
 export interface NotePlayer {
@@ -51,6 +54,8 @@ export function NoteEditor({
   player,
   onTypingChange,
   isCompact = false,
+  quoteText,
+  placeholder,
 }: NoteEditorProps) {
   const { signInWithGoogle } = useAuth();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -260,6 +265,23 @@ export function NoteEditor({
           </button>
         </div>
       )}
+      {quoteText !== undefined && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onPointerDown={keepFocus}
+            onClick={() => quoteText && insert(`"${quoteText}"`)}
+            disabled={!quoteText}
+            className={`${toolClass} disabled:opacity-50`}
+          >
+            <Icon name="chat" className="size-3.5" />
+            Add quote
+          </button>
+          <span className="min-w-0 flex-1 truncate text-xs text-muted">
+            {quoteText ? `“${quoteText}”` : "Select text in the article to quote it."}
+          </span>
+        </div>
+      )}
       {media && !isCompact && (
         <div className="mt-3 flex flex-wrap gap-2">
           {isJournal && (
@@ -311,9 +333,10 @@ export function NoteEditor({
         maxLength={20000}
         autoFocus={autoFocus}
         placeholder={
-          isJournal
+          placeholder ??
+          (isJournal
             ? "Write down what you hear, word for word or just the idea. Each day starts under its own date."
-            : "New words, useful phrases, anything you want to remember…"
+            : "New words, useful phrases, anything you want to remember…")
         }
         className={`${isCompact ? "mt-2 min-h-12 py-2" : "mt-3 min-h-24 py-3"} block w-full flex-1 resize-none rounded-2xl border border-line bg-cream px-4 text-base leading-relaxed text-ink outline-none placeholder:text-muted focus:border-brand`}
       />
