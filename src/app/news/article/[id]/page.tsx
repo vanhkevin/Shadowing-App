@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "News · Shadowing English" };
 
 export default function TechArticlePage({ params }: PageProps<"/news/article/[id]">) {
   return (
-    <AppShell active="/news">
+    <AppShell active="/read">
       <StudyTimer />
       <Suspense fallback={<LessonSkeleton />}>
         {params.then(({ id }) => (

@@ -18,6 +18,7 @@ const KIND_LABELS: Record<string, string> = {
   story: "Story",
   tech: "News article",
   song: "Song",
+  read: "Daily read",
   general: "General",
 };
 

@@ -8,6 +8,7 @@ import { ListSkeleton } from "@/components/Skeleton";
 import { VideoCard } from "@/components/VideoCard";
 import { CollectionSwitcher } from "@/components/CollectionSwitcher";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { getRead } from "@/data/reads";
 import { getStory, getStoryLabel } from "@/data/stories";
 import { getCatalog, getCollectionCounts, getVideoCollection } from "@/lib/catalog";
 import { getSelectedCollection } from "@/lib/collection";
@@ -42,6 +43,7 @@ async function FavoritesList() {
   ]);
   if (!favorites) return <SignInPrompt message="Sign in to keep your favorites in one place." />;
   const stories = favorites.filter((f) => getFavoriteHref(f.videoId).startsWith("/stories/"));
+  const reads = favorites.filter((f) => getFavoriteHref(f.videoId).startsWith("/read/"));
   const news = favorites.filter((f) => getFavoriteHref(f.videoId).startsWith("/news/"));
   const videos = favorites.filter((f) => getFavoriteHref(f.videoId).startsWith("/watch/"));
   // Favorites from other collections are kept but hidden; pasted videos (not in any collection) always show.
@@ -90,6 +92,9 @@ async function FavoritesList() {
             label: f.videoId.startsWith("tc-") ? "Article" : (catalog.find((v) => v.videoId === f.videoId)?.category ?? "News"),
           }))}
         />
+      )}
+      {reads.length > 0 && (
+        <ReadingSection title="Daily read" items={reads.map((f) => ({ favorite: f, label: getRead(f.videoId)?.topic ?? "Daily read" }))} />
       )}
       {stories.length > 0 && (
         <ReadingSection

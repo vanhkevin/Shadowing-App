@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { SavedWordCard } from "@/components/SavedWordCard";
 import { ShowMore } from "@/components/ShowMore";
+import { getFavoriteHref } from "@/lib/media";
 import type { SavedWord } from "@/lib/user-data";
 
 interface WordListViewProps {
@@ -152,7 +153,7 @@ export function WordListView({ words, masteredInterval, lessonTitles }: WordList
                   </span>
                 </span>
                 {group.videoId && (
-                  <Link href={group.videoId.startsWith("story-") ? `/stories/${group.videoId}` : group.videoId.startsWith("tc-") ? `/news/article/${group.videoId}` : `/watch/${group.videoId}`} className="shrink-0 text-sm font-semibold text-brand hover:text-brand-dark">
+                  <Link href={getFavoriteHref(group.videoId)} className="shrink-0 text-sm font-semibold text-brand hover:text-brand-dark">
                     Open lesson
                   </Link>
                 )}

@@ -5,6 +5,7 @@ import { PageHeader, PageMain } from "@/components/Page";
 import { ArticleList } from "@/components/ArticleList";
 import { NewsList, VOA_TAB } from "@/components/NewsList";
 import { PageNav } from "@/components/PageNav";
+import { ReadingTabs } from "@/components/reading/ReadingTabs";
 import { ListSkeleton } from "@/components/Skeleton";
 import { getNewsVideos } from "@/lib/catalog";
 import { NEWS_LEVELS, NEWS_TOPICS, formatNewsDate, getTopicHref, isNewsLevel, isNewsTopic, isUpToLevel, type NewsLevel, type NewsTopic } from "@/lib/news";
@@ -17,12 +18,13 @@ type Tab = NewsTopic | typeof VOA_TAB | null;
 
 export default function NewsPage({ searchParams }: PageProps<"/news">) {
   return (
-    <AppShell active="/news">
+    <AppShell active="/read">
       <PageMain width="xl">
         <PageHeader
           title="News"
           info={<p>New articles every morning from The Conversation, written by researchers for everyone. They are real English, so each one shows an estimated level. Read along, listen, and tap any word for its meaning.</p>}
         />
+        <ReadingTabs current="news" />
         <Suspense fallback={<ListSkeleton />}>
           {searchParams.then((sp) => {
             const topic = typeof sp.topic === "string" ? sp.topic : "";

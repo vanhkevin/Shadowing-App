@@ -1,3 +1,4 @@
+import { READS } from "@/data/reads";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, PageMain } from "@/components/Page";
@@ -43,6 +44,6 @@ async function WordList() {
     const owner = w.videoId ? collectionOf.get(w.videoId) : undefined;
     return !collection || !owner || owner === collection;
   });
-  const lessonTitles = Object.fromEntries([...catalog.map((v) => [v.videoId, v.title]), ...STORIES.map((s) => [s.id, s.title])]);
+  const lessonTitles = Object.fromEntries([...catalog.map((v) => [v.videoId, v.title]), ...STORIES.map((s) => [s.id, s.title]), ...READS.map((r) => [r.id, r.title])]);
   return <WordListView words={visible} masteredInterval={MASTERED_INTERVAL_DAYS} lessonTitles={lessonTitles} />;
 }

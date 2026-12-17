@@ -42,7 +42,7 @@ function subscribe(listener: () => void) {
 // accountPins: what the account holds, or null when signed out (or not known yet), which keeps the device's pins.
 export function usePinnedNav(accountPins: string[] | null): string[] {
   const current = useSyncExternalStore(subscribe, readPins, () => EMPTY);
-  const accountKey = accountPins?.join("|") ?? null;
+  const accountKey = accountPins?.filter((href) => PINNABLE_HREFS.includes(href)).join("|") ?? null;
   useEffect(() => {
     if (accountKey === null) return;
     isSignedIn = true;

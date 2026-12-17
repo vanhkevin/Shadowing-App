@@ -12,7 +12,7 @@ import { getLessonUserState } from "@/lib/user-data";
 
 export default function NewsStoryPage({ params }: PageProps<"/news/[videoId]">) {
   return (
-    <AppShell active="/news">
+    <AppShell active="/read">
       <StudyTimer />
       <Suspense fallback={<LessonSkeleton />}>
         {params.then(({ videoId }) => (

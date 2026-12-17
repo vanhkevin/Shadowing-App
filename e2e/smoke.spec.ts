@@ -56,7 +56,7 @@ test("the phone's More tab reaches every sidebar page", async ({ page, isMobile 
   for (const name of ["Home", "Course", "Speak", "Words"]) await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
   await tabs.getByRole("button", { name: "More" }).click();
   const sheet = page.getByRole("dialog", { name: "More" });
-  for (const name of ["Daily stories", "News", "Songs", "Grammar", "Review", "My words", "Search phrases", "Favorites", "Offline lessons", "Account", "About", "Privacy"]) {
+  for (const name of ["Daily stories", "Daily read", "Songs", "Grammar", "Review", "My words", "Search phrases", "Favorites", "Offline lessons", "Account", "About", "Privacy"]) {
     await expect(sheet.getByRole("link", { name })).toBeVisible();
   }
   await sheet.getByRole("link", { name: "Favorites" }).click();
@@ -853,22 +853,48 @@ test("pinned pages go to the top of the sidebar and become the first phone tabs"
     const sheet = page.getByRole("dialog", { name: "More" });
     await sheet.getByRole("button", { name: "Edit" }).click();
     const editor = page.getByRole("dialog", { name: "Pin your tabs" });
-    await editor.getByRole("button", { name: "News" }).click();
-    await expect(editor.getByRole("button", { name: "News" })).toHaveAttribute("aria-pressed", "true");
+    await editor.getByRole("button", { name: "Daily read" }).click();
+    await expect(editor.getByRole("button", { name: "Daily read" })).toHaveAttribute("aria-pressed", "true");
     await editor.getByRole("button", { name: "Close" }).click();
-    await expect(tabs.getByRole("link").first()).toHaveText("News");
+    await expect(tabs.getByRole("link").first()).toHaveText("Read");
     await page.reload();
-    await expect(tabs.getByRole("link").first()).toHaveText("News");
+    await expect(tabs.getByRole("link").first()).toHaveText("Read");
     await expect(tabs.getByRole("link", { name: "Words" })).toHaveCount(0);
   } else {
     const sidebar = page.locator("aside nav");
-    await sidebar.getByRole("link", { name: "News" }).hover();
-    await sidebar.getByRole("button", { name: "Pin News to the top" }).click();
+    await sidebar.getByRole("link", { name: "Daily read" }).hover();
+    await sidebar.getByRole("button", { name: "Pin Daily read to the top" }).click();
     await expect(sidebar.getByRole("button", { name: "Pinned" })).toBeVisible();
     await page.reload();
     await expect(sidebar.getByRole("button", { name: "Pinned" })).toBeVisible();
-    await sidebar.getByRole("link", { name: "News" }).hover();
-    await sidebar.getByRole("button", { name: "Unpin News" }).click();
+    await sidebar.getByRole("link", { name: "Daily read" }).hover();
+    await sidebar.getByRole("button", { name: "Unpin Daily read" }).click();
     await expect(sidebar.getByRole("button", { name: "Pinned" })).toHaveCount(0);
   }
+});
+
+test("a daily read can be checked, finished and answered in my notes", async ({ page }) => {
+  await page.goto("/read");
+  await expect(page.getByRole("navigation", { name: "Reading" }).getByRole("link", { name: "Daily read" })).toHaveAttribute("aria-current", "page");
+  const today = page.getByRole("link", { name: /Today.s read · Day 1/ });
+  await expect(today).toBeVisible();
+  await page.getByRole("navigation", { name: "Topics" }).getByRole("button", { name: "Cooking" }).click();
+  await expect(page.getByRole("link", { name: /Pho, ramen, pasta/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Ship of Theseus/ })).toHaveCount(0);
+  await today.click();
+  await page.waitForURL(/\/read\/read-000001$/);
+  const check = page.getByRole("region", { name: "Check your understanding" });
+  await expect(check.locator("li")).toHaveCount(3);
+  for (const item of await check.locator("li").all()) {
+    const option = item.getByRole("button").first();
+    await expect(async () => {
+      await option.click();
+      await expect(option).toBeDisabled({ timeout: 1000 });
+    }).toPass();
+  }
+  await expect(page.getByText("Done", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Answer in my notes" }).click();
+  await expect(page.getByRole("complementary", { name: "My notes" }).getByText(/Sign in to keep notes/)).toBeVisible();
+  await page.goto("/read");
+  await expect(page.getByRole("link", { name: /Today.s read · Day 2/ })).toBeVisible();
 });

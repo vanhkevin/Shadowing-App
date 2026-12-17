@@ -24,7 +24,7 @@ interface Task {
 
 const SHORTCUTS: { href: string; skill: Skill; icon: IconName; label: string; detail: string }[] = [
   { href: "/stories", skill: "listen", icon: "chat", label: "Stories", detail: "Short daily stories" },
-  { href: "/news", skill: "listen", icon: "news", label: "News", detail: "Easy English news" },
+  { href: "/read", skill: "listen", icon: "news", label: "Daily read", detail: "One deep read a day" },
   { href: "/songs", skill: "listen", icon: "music", label: "Songs", detail: "Learn with music" },
   { href: "/grammar", skill: "words", icon: "book", label: "Grammar", detail: "Short units" },
 ];

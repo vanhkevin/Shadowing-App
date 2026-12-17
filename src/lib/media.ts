@@ -26,6 +26,7 @@ export function getFavoriteHref(id: string): string {
   if (isHostedLesson(id)) return `/news/${id}`;
   if (/^tc-\d{8}$/.test(id)) return `/news/article/${id}`;
   if (/^story-\d{5}$/.test(id)) return `/stories/${id}`;
+  if (/^read-\d{6}$/.test(id)) return `/read/${id}`;
   return `/watch/${id}`;
 }
 

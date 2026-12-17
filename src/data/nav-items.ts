@@ -17,7 +17,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Clips", shortLabel: "Clips", icon: "play", href: "/clips", skill: "sk-listen" },
   { label: "Songs", shortLabel: "Songs", icon: "music", href: "/songs", skill: "sk-listen" },
   { label: "Daily stories", shortLabel: "Stories", icon: "chat", href: "/stories", skill: "sk-listen" },
-  { label: "News", shortLabel: "News", icon: "news", href: "/news", skill: "sk-listen" },
+  { label: "Daily read", shortLabel: "Read", icon: "news", href: "/read", skill: "sk-listen" },
   { label: "Grammar", shortLabel: "Grammar", icon: "book", href: "/grammar", skill: "sk-words" },
   { label: "Review", shortLabel: "Review", icon: "repeat", href: "/review", skill: "sk-review" },
   { label: "Writing", shortLabel: "Write", icon: "pen", href: "/write", skill: "sk-write" },
@@ -32,7 +32,7 @@ export const NAV_ITEMS: NavItem[] = [
 // The sidebar's modules. Search is a button beside the logo on desktop, so it is in none of them.
 export const NAV_GROUPS: { label: string; hrefs: string[] }[] = [
   { label: "Learn", hrefs: ["/", "/course", "/clips", "/speak", "/words", "/write"] },
-  { label: "Explore", hrefs: ["/stories", "/news", "/songs", "/grammar"] },
+  { label: "Explore", hrefs: ["/stories", "/read", "/songs", "/grammar"] },
   { label: "Me", hrefs: ["/review", "/progress", "/vocabulary", "/notes", "/favorites", "/offline"] },
 ];
 
