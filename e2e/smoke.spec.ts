@@ -517,7 +517,7 @@ test("quick questions are kept, continued and looked back at, and a topic opens 
 
   await menu.getByRole("button", { name: /^Chat with Emma/ }).click();
   const chat = page.getByRole("dialog", { name: "Talk with Emma" });
-  await expect(chat.getByText("Family & Friends")).toBeVisible();
+  await expect(chat.locator("p", { hasText: "Family & Friends" })).toBeVisible();
   await expect(chat.getByRole("button", { name: "Start talking" })).toBeVisible();
   await chat.getByRole("button", { name: "Close" }).click();
   await expect(menu.getByRole("button", { name: /^Chat with Emma/ })).toBeVisible();
@@ -808,4 +808,25 @@ test("clips show one whole sentence per screen with a quick check every few card
   const first = page.locator("section[data-index='0'] p.text-2xl");
   await expect(first).toHaveText(/^["']?[A-Z].*[.!?]["']?$/);
   await expect(page.getByText("Quick check").first()).toBeAttached();
+});
+
+test("inside a lesson, another course day or speaking topic is one tap away", async ({ page }) => {
+  await page.goto("/course");
+  await page.getByRole("link", { name: /Day 2/ }).first().click();
+  await expect(page).toHaveURL(/from=course-2/);
+  await page.getByRole("button", { name: /Day 2, pick another day/ }).click();
+  const days = page.getByRole("dialog", { name: "Course days" });
+  await days.getByRole("link", { name: "Day 3" }).click();
+  await expect(page).toHaveURL(/from=course-3/);
+  await page.getByRole("button", { name: /Day 3, pick another day/ }).click();
+  await page.getByRole("dialog", { name: "Course days" }).getByRole("listitem").nth(5).getByRole("link").click();
+  await expect(page).toHaveURL(/from=course-6/);
+
+  await page.goto("/speak/topics/yourself");
+  await page.getByRole("button", { name: /switch to another situation or topic/ }).click();
+  const picker = page.getByRole("dialog", { name: "Switch to" });
+  await expect(picker.getByRole("button", { name: /Talking About Yourself/ })).toHaveAttribute("aria-current", "page");
+  await picker.getByRole("button", { name: /Ordering coffee/ }).click();
+  await expect(page).toHaveURL(/\/speak\/talk\/cafe/);
+  await expect(page.getByRole("button", { name: /Ordering coffee: switch/ })).toBeVisible();
 });

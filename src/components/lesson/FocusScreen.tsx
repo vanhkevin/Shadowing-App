@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icon";
+
+export interface FocusHeaderState {
+  title: string;
+  progress?: number;
+}
+
+// Something a section puts at the right of every focus screen's top bar, e.g. Speaking's switch to another topic.
+export const FocusHeaderContext = createContext<((state: FocusHeaderState) => ReactNode) | null>(null);
 
 interface FocusScreenProps {
   title: string;
@@ -19,6 +27,7 @@ interface FocusScreenProps {
 // One part of a lesson on the whole screen: a close button and a progress bar at the top, one card or
 // question in the middle, and the action at the bottom where the thumb is.
 export function FocusScreen({ title, progress, onClose, children, footer, isWide = false }: FocusScreenProps) {
+  const renderHeaderAction = useContext(FocusHeaderContext);
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -41,7 +50,8 @@ export function FocusScreen({ title, progress, onClose, children, footer, isWide
           <Icon name="close" className="size-6" />
         </button>
         {progress === undefined ? (
-          <p className="min-w-0 flex-1 truncate font-extrabold text-ink">{title}</p>
+          // With a header action (e.g. Speaking's switch, which names what is open) the title would show twice.
+          <p className={`min-w-0 flex-1 truncate font-extrabold text-ink ${renderHeaderAction ? "sr-only" : ""}`}>{title}</p>
         ) : (
         <div
           role="progressbar"
@@ -54,6 +64,7 @@ export function FocusScreen({ title, progress, onClose, children, footer, isWide
           <div className="h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${Math.min(1, Math.max(0, progress)) * 100}%` }} />
         </div>
         )}
+        {renderHeaderAction?.({ title, progress })}
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className={`mx-auto w-full px-4 pb-6 pt-2 ${isWide ? "max-w-2xl lg:max-w-5xl" : "max-w-2xl"}`}>{children}</div>

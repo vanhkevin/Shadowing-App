@@ -64,8 +64,24 @@ async function getCourseDayInfo(videoId: string, day: number | null): Promise<Co
   if (lesson?.videoId !== videoId) return null;
   const progress = await getPlanProgress(plan);
   const next = getCourseLesson(plan, day + 1);
+  const previous = getCourseLesson(plan, day - 1);
   const { courseId, day: progressDay } = getDoneProgressKey(plan);
-  return { day, courseId, progressDay, videoId, isDone: progress ? progress.has(videoId) : null, nextHref: next ? getLessonHref(next) : null };
+  return {
+    day,
+    courseId,
+    progressDay,
+    videoId,
+    isDone: progress ? progress.has(videoId) : null,
+    nextHref: next ? getLessonHref(next) : null,
+    previousHref: previous ? getLessonHref(previous) : null,
+    days: plan.lessons.map((item) => ({
+      day: item.day,
+      title: item.title,
+      topic: item.topic,
+      href: getLessonHref(item),
+      isDone: progress?.has(item.videoId) ?? false,
+    })),
+  };
 }
 
 async function LessonLoader({ videoId, options }: { videoId: string; options: LessonOptions }) {
