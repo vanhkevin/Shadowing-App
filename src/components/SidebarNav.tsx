@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
+import { MAX_PINS } from "@/data/nav-items";
+import { canPin, togglePin, usePinnedNav } from "@/lib/pinned-nav";
 
 export interface SidebarItem {
   label: string;
@@ -22,7 +24,11 @@ interface SidebarNavProps {
   active: string;
   // A count beside an item, by href (saved words due on Review). Zero shows nothing.
   badges?: Record<string, number>;
+  // The account's pins; null when signed out or not known yet, which keeps the device's.
+  accountPins?: string[] | null;
 }
+
+const PINNED_LABEL = "Pinned";
 
 export function CountBadge({ count, label }: { count: number; label: string }) {
   if (count <= 0) return null;
@@ -36,10 +42,19 @@ export function CountBadge({ count, label }: { count: number; label: string }) {
 
 const STORAGE_KEY = "sidebar-collapsed";
 
-// The sidebar's modules, each collapsible. Choices are remembered on this device, and the current page's module
-// always stays open so the learner can see where they are.
-export function SidebarNav({ groups, active, badges = {} }: SidebarNavProps) {
+// The sidebar's modules, each collapsible, under the pages the learner pinned. Choices are remembered on this device,
+// and the current page's module always stays open so the learner can see where they are.
+export function SidebarNav({ groups, active, badges = {}, accountPins = null }: SidebarNavProps) {
   const [collapsed, setCollapsed] = useState<string[]>([]);
+  const pins = usePinnedNav(accountPins);
+  const allItems = groups.flatMap((group) => group.items);
+  const pinnedItems = pins.flatMap((href) => allItems.filter((item) => item.href === href));
+  const shownGroups = [
+    ...(pinnedItems.length > 0 ? [{ label: PINNED_LABEL, items: pinnedItems }] : []),
+    ...groups
+      .map((group) => ({ ...group, items: group.items.filter((item) => !pins.includes(item.href)) }))
+      .filter((group) => group.items.length > 0),
+  ];
 
   useEffect(() => {
     try {
@@ -63,7 +78,7 @@ export function SidebarNav({ groups, active, badges = {} }: SidebarNavProps) {
 
   return (
     <>
-      {groups.map((group) => {
+      {shownGroups.map((group) => {
         const hasActive = group.items.some((item) => item.href === active);
         const isOpen = hasActive || !collapsed.includes(group.label);
         return (
@@ -82,19 +97,33 @@ export function SidebarNav({ groups, active, badges = {} }: SidebarNavProps) {
               <div className="flex flex-col gap-1">
                 {group.items.map((item) => {
                   const isActive = item.href === active;
+                  const isPinned = pins.includes(item.href);
+                  const isPinnable = isPinned || pins.length < MAX_PINS;
                   return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-current={isActive ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-2xl px-4 py-3 font-semibold transition-colors ${
-                        isActive ? "bg-brand-soft text-brand" : "text-ink/80 hover:bg-cream hover:text-ink"
-                      }`}
-                    >
-                      <Icon name={item.icon} className={`size-5 ${isActive && item.skill ? `${item.skill} text-sk` : ""}`} />
-                      {item.label}
-                      <CountBadge count={badges[item.href] ?? 0} label="due" />
-                    </Link>
+                    <div key={item.href} className="group/item relative">
+                      <Link
+                        href={item.href}
+                        aria-current={isActive ? "page" : undefined}
+                        className={`flex items-center gap-3 rounded-2xl py-3 pl-4 pr-11 font-semibold transition-colors ${
+                          isActive ? "bg-brand-soft text-brand" : "text-ink/80 hover:bg-cream hover:text-ink"
+                        }`}
+                      >
+                        <Icon name={item.icon} className={`size-5 ${isActive && item.skill ? `${item.skill} text-sk` : ""}`} />
+                        {item.label}
+                        <CountBadge count={badges[item.href] ?? 0} label="due" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => canPin(item.href) && togglePin(item.href)}
+                        disabled={!isPinnable}
+                        aria-pressed={isPinned}
+                        aria-label={isPinned ? `Unpin ${item.label}` : `Pin ${item.label} to the top`}
+                        title={isPinnable ? (isPinned ? "Unpin" : "Pin to the top") : `You can pin up to ${MAX_PINS}`}
+                        className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted transition-opacity hover:bg-surface hover:text-ink focus-visible:opacity-100 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted opacity-0 group-hover/item:opacity-100 pointer-coarse:opacity-100"
+                      >
+                        <Icon name="pinned" className={`size-4 ${isPinned ? "rotate-0" : "-rotate-45"}`} />
+                      </button>
+                    </div>
                   );
                 })}
               </div>

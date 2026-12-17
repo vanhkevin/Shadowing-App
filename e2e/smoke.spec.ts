@@ -844,3 +844,31 @@ test("a news article keeps its notes beside it on desktop and behind a tab on ph
   await expect(notes.getByText(/Sign in to keep notes/)).toBeVisible();
   await expect(page.getByRole("button", { name: /^Notes for / })).toHaveCount(0);
 });
+
+test("pinned pages go to the top of the sidebar and become the first phone tabs", async ({ page }, testInfo) => {
+  await page.goto("/");
+  if (testInfo.project.name === "phone") {
+    const tabs = page.getByRole("navigation", { name: "Main" });
+    await tabs.getByRole("button", { name: "More" }).click();
+    const sheet = page.getByRole("dialog", { name: "More" });
+    await sheet.getByRole("button", { name: "Edit" }).click();
+    const editor = page.getByRole("dialog", { name: "Pin your tabs" });
+    await editor.getByRole("button", { name: "News" }).click();
+    await expect(editor.getByRole("button", { name: "News" })).toHaveAttribute("aria-pressed", "true");
+    await editor.getByRole("button", { name: "Close" }).click();
+    await expect(tabs.getByRole("link").first()).toHaveText("News");
+    await page.reload();
+    await expect(tabs.getByRole("link").first()).toHaveText("News");
+    await expect(tabs.getByRole("link", { name: "Words" })).toHaveCount(0);
+  } else {
+    const sidebar = page.locator("aside nav");
+    await sidebar.getByRole("link", { name: "News" }).hover();
+    await sidebar.getByRole("button", { name: "Pin News to the top" }).click();
+    await expect(sidebar.getByRole("button", { name: "Pinned" })).toBeVisible();
+    await page.reload();
+    await expect(sidebar.getByRole("button", { name: "Pinned" })).toBeVisible();
+    await sidebar.getByRole("link", { name: "News" }).hover();
+    await sidebar.getByRole("button", { name: "Unpin News" }).click();
+    await expect(sidebar.getByRole("button", { name: "Pinned" })).toHaveCount(0);
+  }
+});

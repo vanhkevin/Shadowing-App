@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { COLLECTION_IDS } from "@/data/collections";
+import { MAX_PINS, PINNABLE_HREFS } from "@/data/nav-items";
 import { COLLECTION_COOKIE } from "@/lib/collection";
 import { getPathDay, getPathWord } from "@/data/vocab-path";
 import { VOCAB_PATH_ID } from "@/data/vocab-path-id";
@@ -544,6 +545,25 @@ export async function updateSettings(input: z.input<typeof SettingsSchema>): Pro
   revalidatePath("/");
   revalidatePath("/account");
   return { ok: true };
+}
+
+const PinnedNavSchema = z.object({
+  hrefs: z
+    .array(z.enum(PINNABLE_HREFS))
+    .max(MAX_PINS)
+    .refine((hrefs) => new Set(hrefs).size === hrefs.length),
+});
+
+// The pages pinned to the top of the sidebar and to the phone tab bar.
+export async function setPinnedNav(input: z.input<typeof PinnedNavSchema>): Promise<ActionResult> {
+  const parsed = PinnedNavSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  const ctx = await getUserContext();
+  if (!ctx) return { ok: false, error: "signed-out" };
+  const { error } = await ctx.supabase
+    .from("user_settings")
+    .upsert({ user_id: ctx.user.id, pinned_nav: parsed.data.hrefs, updated_at: new Date().toISOString() });
+  return error ? { ok: false, error: "failed" } : { ok: true };
 }
 
 const PushSubscriptionSchema = z.object({

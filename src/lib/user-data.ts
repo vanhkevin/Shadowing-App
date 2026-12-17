@@ -184,6 +184,16 @@ export async function getUserSettings(): Promise<UserSettings | null> {
   };
 }
 
+// The pages pinned to the top of the navigation, in pin order. null when signed out or not readable (before
+// migration 038), so the device's own pins are kept.
+export const getPinnedNav = cache(async (): Promise<string[] | null> => {
+  const ctx = await getUserContext();
+  if (!ctx) return null;
+  const { data, error } = await ctx.supabase.from("user_settings").select("pinned_nav").maybeSingle();
+  if (error) return null;
+  return (data as { pinned_nav: string[] } | null)?.pinned_nav ?? [];
+});
+
 const WEEKDAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 
 function addDays(day: string, delta: number): string {

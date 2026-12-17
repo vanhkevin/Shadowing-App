@@ -6,6 +6,7 @@ const PATHS = {
   book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21a2 2 0 0 1 2-2h13",
   heart: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
   plus: "M12 5v14M5 12h14",
+  pinned: "M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7",
   back: "M15 5l-7 7 7 7",
   play: "M8 5v14l11-7z",
   pause: "M8 5v14M16 5v14",
