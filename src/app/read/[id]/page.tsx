@@ -6,7 +6,7 @@ import { DailyReadReader } from "@/components/reading/DailyReadReader";
 import { LessonSkeleton } from "@/components/Skeleton";
 import { StudyTimer } from "@/components/StudyTimer";
 import { READS, getRead, getReadMinutes, toReadListItem } from "@/data/reads";
-import { getLessonUserState } from "@/lib/user-data";
+import { getLessonUserState, getReadsDone } from "@/lib/user-data";
 
 export function generateStaticParams() {
   return READS.map((read) => ({ id: read.id }));
@@ -35,7 +35,10 @@ async function ReadContent({ id }: { id: string }) {
   if (!read) notFound();
   const index = READS.indexOf(read);
   const next = READS[index + 1];
-  const userState = await getLessonUserState(id).catch(() => ({ isFavorite: false, savedWords: [] as string[] }));
+  const [userState, accountDone] = await Promise.all([
+    getLessonUserState(id).catch(() => ({ isFavorite: false, savedWords: [] as string[] })),
+    getReadsDone().catch(() => null),
+  ]);
   return (
     <DailyReadReader
       read={read}
@@ -44,6 +47,7 @@ async function ReadContent({ id }: { id: string }) {
       next={next ? toReadListItem(next) : null}
       initialSavedWords={userState.savedWords}
       initialIsFavorite={userState.isFavorite}
+      accountDone={accountDone}
     />
   );
 }

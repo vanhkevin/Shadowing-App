@@ -194,6 +194,15 @@ export const getPinnedNav = cache(async (): Promise<string[] | null> => {
   return (data as { pinned_nav: string[] } | null)?.pinned_nav ?? [];
 });
 
+// Null when signed out or the read fails, so the reader keeps this device's progress.
+export const getReadsDone = cache(async (): Promise<string[] | null> => {
+  const ctx = await getUserContext();
+  if (!ctx) return null;
+  const { data, error } = await ctx.supabase.from("reads_done").select("read_id");
+  if (error) return null;
+  return ((data ?? []) as { read_id: string }[]).map((row) => row.read_id);
+});
+
 const WEEKDAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 
 function addDays(day: string, delta: number): string {

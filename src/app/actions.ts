@@ -566,6 +566,18 @@ export async function setPinnedNav(input: z.input<typeof PinnedNavSchema>): Prom
   return error ? { ok: false, error: "failed" } : { ok: true };
 }
 
+const ReadsDoneSchema = z.object({ ids: z.array(z.string().regex(/^read-\d{6}$/)).min(1).max(500) });
+
+export async function markReadsDone(input: z.input<typeof ReadsDoneSchema>): Promise<ActionResult> {
+  const parsed = ReadsDoneSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  const ctx = await getUserContext();
+  if (!ctx) return { ok: false, error: "signed-out" };
+  const rows = [...new Set(parsed.data.ids)].map((readId) => ({ user_id: ctx.user.id, read_id: readId }));
+  const { error } = await ctx.supabase.from("reads_done").upsert(rows, { onConflict: "user_id,read_id", ignoreDuplicates: true });
+  return error ? { ok: false, error: "failed" } : { ok: true };
+}
+
 const PushSubscriptionSchema = z.object({
   endpoint: z.url().max(1000).startsWith("https://"),
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),

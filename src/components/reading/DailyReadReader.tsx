@@ -16,11 +16,12 @@ interface DailyReadReaderProps {
   next: ReadListItem | null;
   initialSavedWords: string[];
   initialIsFavorite: boolean;
+  accountDone: string[] | null;
 }
 
 // One daily read: the text with its note, then its key words, one grammar point, a short check and a question to
 // answer in the note. Finishing the check marks the read as done.
-export function DailyReadReader({ read, day, minutes, next, initialSavedWords, initialIsFavorite }: DailyReadReaderProps) {
+export function DailyReadReader({ read, day, minutes, next, initialSavedWords, initialIsFavorite, accountDone }: DailyReadReaderProps) {
   return (
     <ArticleLayout
       id={read.id}
@@ -41,13 +42,21 @@ export function DailyReadReader({ read, day, minutes, next, initialSavedWords, i
           <p className="mt-2 text-muted">{read.summary}</p>
         </>
       }
-      renderAfter={(notes) => <ReadExtras read={read} next={next} notes={notes} />}
+      renderAfter={(notes) => <ReadExtras read={read} next={next} notes={notes} accountDone={accountDone} />}
     />
   );
 }
 
-function ReadExtras({ read, next, notes }: { read: DailyRead; next: ReadListItem | null; notes: ArticleNotes }) {
-  const done = useReadsDone();
+interface ReadExtrasProps {
+  read: DailyRead;
+  next: ReadListItem | null;
+  notes: ArticleNotes;
+  accountDone: string[] | null;
+}
+
+function ReadExtras({ read, next, notes, accountDone }: ReadExtrasProps) {
+  const done = useReadsDone(accountDone);
+  const isSignedIn = accountDone !== null;
   const isDone = done.has(read.id);
   const [picks, setPicks] = useState<(number | null)[]>(() => read.questions.map(() => null));
   const isChecked = picks.every((pick) => pick !== null);
@@ -56,7 +65,7 @@ function ReadExtras({ read, next, notes }: { read: DailyRead; next: ReadListItem
     if (picks[question] !== null) return;
     const nextPicks = picks.map((pick, i) => (i === question ? option : pick));
     setPicks(nextPicks);
-    if (nextPicks.every((pick) => pick !== null)) markReadDone(read.id);
+    if (nextPicks.every((pick) => pick !== null)) markReadDone(read.id, isSignedIn);
   };
 
   const handleThink = () => {
@@ -156,7 +165,7 @@ function ReadExtras({ read, next, notes }: { read: DailyRead; next: ReadListItem
             Done
           </span>
         ) : (
-          <button type="button" onClick={() => markReadDone(read.id)} className="btn-3d px-4 py-2.5 text-sm">
+          <button type="button" onClick={() => markReadDone(read.id, isSignedIn)} className="btn-3d px-4 py-2.5 text-sm">
             Mark as read
           </button>
         )}

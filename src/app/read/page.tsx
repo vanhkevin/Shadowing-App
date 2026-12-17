@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader, PageMain } from "@/components/Page";
 import { ReadList } from "@/components/reading/ReadList";
 import { ReadingTabs } from "@/components/reading/ReadingTabs";
 import { READS, toReadListItem } from "@/data/reads";
+import { getReadsDone } from "@/lib/user-data";
+
+const READ_ITEMS = READS.map(toReadListItem);
 
 export const metadata: Metadata = { title: "Daily read · Shadowing English" };
 
@@ -23,8 +27,15 @@ export default function ReadPage() {
           }
         />
         <ReadingTabs current="read" />
-        <ReadList reads={READS.map(toReadListItem)} />
+        <Suspense fallback={<ReadList reads={READ_ITEMS} accountDone={null} />}>
+          <AccountReadList />
+        </Suspense>
       </PageMain>
     </AppShell>
   );
+}
+
+async function AccountReadList() {
+  const accountDone = await getReadsDone().catch(() => null);
+  return <ReadList reads={READ_ITEMS} accountDone={accountDone} />;
 }

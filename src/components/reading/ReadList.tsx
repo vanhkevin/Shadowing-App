@@ -7,8 +7,8 @@ import { READ_TOPICS, getReadHref, type ReadListItem, type ReadTopic } from "@/d
 import { pickTodayRead, useReadsDone } from "@/lib/read-progress";
 
 // Today's read at the top (the first one not finished), then every read, filterable by topic.
-export function ReadList({ reads }: { reads: ReadListItem[] }) {
-  const done = useReadsDone();
+export function ReadList({ reads, accountDone }: { reads: ReadListItem[]; accountDone: string[] | null }) {
+  const done = useReadsDone(accountDone);
   const [topic, setTopic] = useState<ReadTopic | null>(null);
   const today = pickTodayRead(reads, done);
   const doneCount = reads.filter((read) => done.has(read.id)).length;
