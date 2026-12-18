@@ -68,6 +68,7 @@ export const READS_5: DailyRead[] = [
     sources: [
       { title: "Knuth (1974), Structured Programming with go to Statements", href: "https://doi.org/10.1145/356635.356640" },
       { title: "Program optimization (overview)", href: "https://en.wikipedia.org/wiki/Program_optimization" },
+      { title: "Profiling: measuring where a program spends its time", href: "https://en.wikipedia.org/wiki/Profiling_(computer_programming)" },
     ],
   },
   {
@@ -140,6 +141,10 @@ export const READS_5: DailyRead[] = [
     sources: [
       { title: "Martin Fowler: Technical Debt", href: "https://martinfowler.com/bliki/TechnicalDebt.html" },
       { title: "Technical debt (overview)", href: "https://en.wikipedia.org/wiki/Technical_debt" },
+      {
+        title: "Ward Cunningham (1992), The WyCash Portfolio Management System (where the debt metaphor began)",
+        href: "http://c2.com/doc/oopsla92.html",
+      },
     ],
   },
   {
@@ -212,6 +217,7 @@ export const READS_5: DailyRead[] = [
     sources: [
       { title: "Rubber duck debugging", href: "https://en.wikipedia.org/wiki/Rubber_duck_debugging" },
       { title: "Chi et al. (1989), Self-explanations: how students study and use examples", href: "https://doi.org/10.1207/s15516709cog1302_1" },
+      { title: "The Pragmatic Programmer (book)", href: "https://en.wikipedia.org/wiki/The_Pragmatic_Programmer" },
     ],
   },
   {
@@ -284,6 +290,7 @@ export const READS_5: DailyRead[] = [
     sources: [
       { title: "Diffie & Hellman (1976), New Directions in Cryptography", href: "https://doi.org/10.1109/TIT.1976.1055638" },
       { title: "Public-key cryptography (overview)", href: "https://en.wikipedia.org/wiki/Public-key_cryptography" },
+      { title: "RSA (cryptosystem)", href: "https://en.wikipedia.org/wiki/RSA_(cryptosystem)" },
     ],
   },
   {
@@ -351,6 +358,7 @@ export const READS_5: DailyRead[] = [
     sources: [
       { title: "WannaCry ransomware attack (overview)", href: "https://en.wikipedia.org/wiki/WannaCry_ransomware_attack" },
       { title: "Ransomware (overview)", href: "https://en.wikipedia.org/wiki/Ransomware" },
+      { title: "Backup, including the 3-2-1 rule", href: "https://en.wikipedia.org/wiki/Backup" },
     ],
   },
   {
@@ -423,6 +431,7 @@ export const READS_5: DailyRead[] = [
     sources: [
       { title: "Content delivery network (overview)", href: "https://en.wikipedia.org/wiki/Content_delivery_network" },
       { title: "Latency numbers every programmer should know", href: "https://gist.github.com/jboner/2841832" },
+      { title: "Grace Hopper, including her nanosecond wires", href: "https://en.wikipedia.org/wiki/Grace_Hopper" },
     ],
   },
   {
@@ -648,6 +657,7 @@ export const READS_5: DailyRead[] = [
     sources: [
       { title: "Stanford Encyclopedia of Philosophy: The Rule of Law", href: "https://plato.stanford.edu/entries/rule-of-law/" },
       { title: "Magna Carta (overview)", href: "https://en.wikipedia.org/wiki/Magna_Carta" },
+      { title: "Rule of law (overview)", href: "https://en.wikipedia.org/wiki/Rule_of_law" },
     ],
   },
   {

@@ -149,6 +149,7 @@ export const READS_4: DailyRead[] = [
     sources: [
       { title: "Wilson et al. (2014), Just think: the challenges of the disengaged mind (Science)", href: "https://doi.org/10.1126/science.1250830" },
       { title: "Blaise Pascal, Pensées (Project Gutenberg)", href: "https://www.gutenberg.org/ebooks/18269" },
+      { title: "Stanford Encyclopedia of Philosophy: Blaise Pascal", href: "https://plato.stanford.edu/entries/pascal/" },
     ],
   },
   {
@@ -290,6 +291,7 @@ export const READS_4: DailyRead[] = [
     sources: [
       { title: "Stanford Encyclopedia of Philosophy: Original Position", href: "https://plato.stanford.edu/entries/original-position/" },
       { title: "Stanford Encyclopedia of Philosophy: John Rawls", href: "https://plato.stanford.edu/entries/rawls/" },
+      { title: "A Theory of Justice (overview)", href: "https://en.wikipedia.org/wiki/A_Theory_of_Justice" },
     ],
   },
   {
@@ -362,6 +364,7 @@ export const READS_4: DailyRead[] = [
     sources: [
       { title: "Stanford Encyclopedia of Philosophy: Confucius", href: "https://plato.stanford.edu/entries/confucius/" },
       { title: "The Analects, Book 13 (Zi Lu), Chinese and English (ctext.org)", href: "https://ctext.org/analects/zi-lu" },
+      { title: "Rectification of names", href: "https://en.wikipedia.org/wiki/Rectification_of_names" },
     ],
   },
   {
@@ -433,6 +436,7 @@ export const READS_4: DailyRead[] = [
     sources: [
       { title: "Buolamwini & Gebru (2018), Gender Shades", href: "https://proceedings.mlr.press/v81/buolamwini18a.html" },
       { title: "Algorithmic bias (overview, including the Amazon case)", href: "https://en.wikipedia.org/wiki/Algorithmic_bias" },
+      { title: "Gender Shades project site", href: "http://gendershades.org/" },
     ],
   },
   {
@@ -504,6 +508,7 @@ export const READS_4: DailyRead[] = [
         href: "https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/",
       },
       { title: "Reward hacking (overview)", href: "https://en.wikipedia.org/wiki/Reward_hacking" },
+      { title: "OpenAI (2016), Faulty reward functions in the wild (the boat race)", href: "https://openai.com/index/faulty-reward-functions/" },
     ],
   },
   {
@@ -653,6 +658,7 @@ export const READS_4: DailyRead[] = [
     sources: [
       { title: "Richard Sutton (2019), The Bitter Lesson", href: "http://www.incompleteideas.net/IncIdeas/BitterLesson.html" },
       { title: "AlphaGo: learning and search beat the best human players", href: "https://en.wikipedia.org/wiki/AlphaGo" },
+      { title: "Deep Blue (chess computer)", href: "https://en.wikipedia.org/wiki/Deep_Blue_(chess_computer)" },
     ],
   },
   {
@@ -725,6 +731,7 @@ export const READS_4: DailyRead[] = [
     sources: [
       { title: "Martin Fowler: Two Hard Things", href: "https://martinfowler.com/bliki/TwoHardThings.html" },
       { title: "Naming conventions in programming", href: "https://en.wikipedia.org/wiki/Naming_convention_(programming)" },
+      { title: "IAU definition of planet (why Pluto changed groups)", href: "https://en.wikipedia.org/wiki/IAU_definition_of_planet" },
     ],
   },
 ];

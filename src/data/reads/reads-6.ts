@@ -144,6 +144,7 @@ export const READS_6: DailyRead[] = [
     sources: [
       { title: "Maillard reaction (overview)", href: "https://en.wikipedia.org/wiki/Maillard_reaction" },
       { title: "Caramelization", href: "https://en.wikipedia.org/wiki/Caramelization" },
+      { title: "Louis Camille Maillard", href: "https://en.wikipedia.org/wiki/Louis_Camille_Maillard" },
     ],
   },
   {
@@ -212,6 +213,7 @@ export const READS_6: DailyRead[] = [
     sources: [
       { title: "Salt March (overview)", href: "https://en.wikipedia.org/wiki/Salt_March" },
       { title: "History of salt", href: "https://en.wikipedia.org/wiki/History_of_salt" },
+      { title: "Salt: A World History (Mark Kurlansky)", href: "https://en.wikipedia.org/wiki/Salt:_A_World_History" },
     ],
   },
   {
@@ -429,6 +431,7 @@ export const READS_6: DailyRead[] = [
     sources: [
       { title: "4′33″ (overview)", href: "https://en.wikipedia.org/wiki/4%E2%80%B233%E2%80%B3" },
       { title: "Anechoic chamber", href: "https://en.wikipedia.org/wiki/Anechoic_chamber" },
+      { title: "John Cage", href: "https://en.wikipedia.org/wiki/John_Cage" },
     ],
   },
   {
@@ -577,6 +580,7 @@ export const READS_6: DailyRead[] = [
         href: "https://doi.org/10.1037/0033-295X.100.3.363",
       },
       { title: "Macnamara et al. (2014), Deliberate practice and performance: a meta-analysis", href: "https://doi.org/10.1177/0956797614535810" },
+      { title: "Practice as a learning method", href: "https://en.wikipedia.org/wiki/Practice_(learning_method)" },
     ],
   },
   {
@@ -725,6 +729,7 @@ export const READS_6: DailyRead[] = [
         href: "https://doi.org/10.5665/SLEEP.1132",
       },
       { title: "Sleep and learning (overview)", href: "https://en.wikipedia.org/wiki/Sleep_and_learning" },
+      { title: "Sleep and memory", href: "https://en.wikipedia.org/wiki/Sleep_and_memory" },
     ],
   },
 ];
