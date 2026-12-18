@@ -3,13 +3,16 @@
 import { READS_1 } from "./reads-1";
 import { READS_2 } from "./reads-2";
 import { READS_3 } from "./reads-3";
+import { READS_4 } from "./reads-4";
+import { READS_5 } from "./reads-5";
+import { READS_6 } from "./reads-6";
 import { READ_IMAGES, type ReadImage } from "./images";
 import type { DailyRead } from "./types";
 
 export * from "./types";
 export type { ReadImage } from "./images";
 
-export const READS: DailyRead[] = [...READS_1, ...READS_2, ...READS_3];
+export const READS: DailyRead[] = [...READS_1, ...READS_2, ...READS_3, ...READS_4, ...READS_5, ...READS_6];
 
 export function getRead(id: string): DailyRead | undefined {
   return READS.find((read) => read.id === id);
