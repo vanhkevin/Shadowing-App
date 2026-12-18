@@ -883,6 +883,7 @@ test("a daily read can be checked, finished and answered in my notes", async ({ 
   await expect(page.getByRole("link", { name: /Ship of Theseus/ })).toHaveCount(0);
   await today.click();
   await page.waitForURL(/\/read\/read-000001$/);
+  await expect(page.getByRole("button", { name: /^Notes for / })).toHaveCount(0);
   const check = page.getByRole("region", { name: "Check your understanding" });
   await expect(check.locator("li")).toHaveCount(3);
   for (const item of await check.locator("li").all()) {

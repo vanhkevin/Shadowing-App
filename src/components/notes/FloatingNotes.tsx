@@ -9,7 +9,7 @@ import { GENERAL_NOTE, useNoteTarget, type NoteTarget } from "@/lib/note-target"
 
 // Full-screen or staff pages where a floating button would only get in the way. Video lessons have notes of
 // their own: a Notes tab and the Journal mode.
-const HIDDEN_ON = ["/clips", "/admin", "/auth", "/placement", "/share-card", "/watch", "/news/article"];
+const HIDDEN_ON = ["/clips", "/admin", "/auth", "/placement", "/share-card", "/watch", "/news/article", "/read"];
 const POSITION_KEY = "notes-button";
 const DRAG_THRESHOLD_PX = 6;
 const BUTTON_PX = 56;
