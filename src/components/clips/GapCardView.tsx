@@ -16,7 +16,7 @@ export function GapCardView({ card }: GapCardViewProps) {
   return (
     <div className="sk-words">
       <p className="text-sm font-bold uppercase tracking-wide text-sk">Quick check</p>
-      <p className="mt-1 text-white/70">Which word did you hear?</p>
+      <p className="mt-1 text-white/70">{card.prompt ?? "Which word did you hear?"}</p>
       <p className="mt-5 text-2xl font-bold leading-snug sm:text-3xl">
         {card.before}
         <span

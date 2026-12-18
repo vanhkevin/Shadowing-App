@@ -801,6 +801,18 @@ test("clips show one whole sentence per screen with a quick check every few card
   await expect(page.getByText("Quick check").first()).toBeAttached();
 });
 
+test("phrase clips play a phrase with its chat and ask which phrase fits", async ({ page }) => {
+  await openPage(page, "/clips");
+  await page.getByRole("link", { name: "Phrases", exact: true }).click();
+  await expect(page).toHaveURL(/\/clips\/phrases$/);
+  await expect(page.getByRole("link", { name: "Phrases", exact: true })).toHaveAttribute("aria-current", "page");
+  const first = page.locator("section[data-index='0']");
+  await expect(first.getByText("Tap to start")).toBeVisible();
+  await expect(first.getByText(/^Phrase · /)).toBeVisible();
+  await expect(first.locator("audio")).toHaveAttribute("src", /\/phrases\/phrase-\d{3}\.mp3$/);
+  await expect(page.getByText("Which phrase fits?").first()).toBeAttached();
+});
+
 test("inside a lesson, another course day or speaking topic is one tap away", async ({ page }) => {
   await page.goto("/course");
   await page.getByRole("link", { name: /Day 2/ }).first().click();

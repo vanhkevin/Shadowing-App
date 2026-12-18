@@ -1,3 +1,4 @@
+import { PHRASES, PHRASE_THEMES, getPhraseAudioUrl, getPhraseSegments, type Phrase, type PhraseSegment } from "@/data/phrases";
 import { getCatalog } from "./catalog";
 import { shuffle } from "./day-test";
 import { getStoredLesson } from "./lessons";
@@ -17,17 +18,32 @@ export interface Clip {
   translation?: string;
 }
 
+// A self-made clip: a phrase said on its own and then in a short chat, over a photo of its theme.
+export interface PhraseClip {
+  kind: "phrase";
+  id: string;
+  phrase: Phrase;
+  themeTitle: string;
+  image: string;
+  imageAlt: string;
+  credit: string;
+  audioUrl: string;
+  segments: PhraseSegment[];
+}
+
 // A quick "which word did you hear?" card about a clip shown a few cards earlier.
 export interface GapCard {
   kind: "gap";
   id: string;
+  // The question above the sentence; "Which word did you hear?" when not set.
+  prompt?: string;
   before: string;
   after: string;
   answer: string;
   options: string[];
 }
 
-export type FeedItem = Clip | GapCard;
+export type FeedItem = Clip | GapCard | PhraseClip;
 
 const VIDEOS_PER_FEED = 20;
 const CLIPS_PER_VIDEO = 2;
@@ -170,6 +186,64 @@ export async function getClipFeed(seed = Math.floor(Math.random() * 100000)): Pr
     if ((i + 1) % GAP_EVERY !== 0) return;
     // Asks about a clip from the middle of the last few, not the one just heard.
     const gap = buildGap(ordered[i - 2], pool, seed + i);
+    if (gap) feed.push(gap);
+  });
+  return feed;
+}
+
+const PHRASES_PER_FEED = 30;
+
+// Which phrase fits the gap in a chat line heard a few cards earlier; the other choices are phrases from the feed.
+function buildPhraseGap(clip: PhraseClip, others: PhraseClip[], seed: number): GapCard | null {
+  const target = clip.phrase.phrase.toLowerCase();
+  const line = clip.phrase.lines.find((l) => l.text.toLowerCase().includes(target));
+  if (!line) return null;
+  const at = line.text.toLowerCase().indexOf(target);
+  const answer = line.text.slice(at, at + target.length);
+  const distractors = shuffle(
+    others.filter((o) => o.id !== clip.id && o.phrase.theme !== clip.phrase.theme),
+    seed,
+  )
+    .slice(0, 2)
+    .map((o) => o.phrase.phrase);
+  if (distractors.length < 2) return null;
+  return {
+    kind: "gap",
+    id: `gap-${clip.id}`,
+    prompt: "Which phrase fits?",
+    before: line.text.slice(0, at),
+    after: line.text.slice(at + target.length),
+    answer,
+    options: shuffle([answer, ...distractors], seed + 1),
+  };
+}
+
+// A random mix of the phrase clips, with a "which phrase fits?" card after every few. Static data: no AI, no database.
+export function getPhraseFeed(seed = Math.floor(Math.random() * 100000)): FeedItem[] {
+  const clips: PhraseClip[] = shuffle(
+    PHRASES.filter((phrase) => getPhraseSegments(phrase.id).length > 0),
+    seed,
+  )
+    .slice(0, PHRASES_PER_FEED)
+    .map((phrase) => {
+      const theme = PHRASE_THEMES.find((t) => t.id === phrase.theme) ?? PHRASE_THEMES[0];
+      return {
+        kind: "phrase",
+        id: phrase.id,
+        phrase,
+        themeTitle: theme.title,
+        image: theme.image,
+        imageAlt: theme.imageAlt,
+        credit: theme.credit,
+        audioUrl: getPhraseAudioUrl(phrase.id),
+        segments: getPhraseSegments(phrase.id),
+      };
+    });
+  const feed: FeedItem[] = [];
+  clips.forEach((clip, i) => {
+    feed.push(clip);
+    if ((i + 1) % GAP_EVERY !== 0) return;
+    const gap = buildPhraseGap(clips[i - 2], clips, seed + i);
     if (gap) feed.push(gap);
   });
   return feed;

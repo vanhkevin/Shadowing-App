@@ -10,7 +10,7 @@ async function Feed() {
   // A new mix on every visit.
   await connection();
   const items = await getClipFeed();
-  return <ClipsFeed items={items} />;
+  return <ClipsFeed items={items} mode="videos" />;
 }
 
 export default function ClipsPage() {
