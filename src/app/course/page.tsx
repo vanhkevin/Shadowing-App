@@ -63,6 +63,16 @@ async function CourseWithProgress() {
         </div>
         <div className="min-w-0 space-y-3 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
           <CourseProgress plan={plan} progress={progress} />
+          <Link href="/course/30-days" className="card pressable sk-listen flex items-center gap-4 p-4">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sk-soft text-sk">
+              <Icon name="calendar" className="size-6" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold text-ink">30-day plan</span>
+              <span className="block text-sm text-muted">Each day: one video, one speaking task and one daily read.</span>
+            </span>
+            <Icon name="chevronRight" className="size-5 shrink-0 text-muted" />
+          </Link>
           <Link href="/course/small-talk" className="card pressable sk-speak flex items-center gap-4 p-4">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sk-soft text-sk">
               <Icon name="chat" className="size-6" />
