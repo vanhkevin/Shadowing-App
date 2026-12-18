@@ -146,6 +146,7 @@ export const READS_3: DailyRead[] = [
         title: "Hove & Risen (2009), It's all in the timing: interpersonal synchrony increases affiliation",
         href: "https://doi.org/10.1521/soco.2009.27.6.949",
       },
+      { title: "Snowball (cockatoo)", href: "https://en.wikipedia.org/wiki/Snowball_(cockatoo)" },
     ],
   },
   {
@@ -214,6 +215,7 @@ export const READS_3: DailyRead[] = [
     sources: [
       { title: "Aristotle, Nicomachean Ethics (Project Gutenberg)", href: "https://www.gutenberg.org/ebooks/8438" },
       { title: "Stanford Encyclopedia of Philosophy: Aristotle's Ethics", href: "https://plato.stanford.edu/entries/aristotle-ethics/" },
+      { title: "Eudaimonia", href: "https://en.wikipedia.org/wiki/Eudaimonia" },
     ],
   },
   {
@@ -288,6 +290,7 @@ export const READS_3: DailyRead[] = [
         href: "https://doi.org/10.1037/0096-3445.130.4.701",
       },
       { title: "Brooks (2014), Get excited: reappraising pre-performance anxiety as excitement", href: "https://doi.org/10.1037/a0035325" },
+      { title: "Choking under pressure", href: "https://en.wikipedia.org/wiki/Choking_under_pressure" },
     ],
   },
   {
@@ -587,6 +590,7 @@ export const READS_3: DailyRead[] = [
     sources: [
       { title: "John Stuart Mill, On Liberty (Project Gutenberg)", href: "https://www.gutenberg.org/ebooks/34901" },
       { title: "Stanford Encyclopedia of Philosophy: Freedom of Speech", href: "https://plato.stanford.edu/entries/freedom-speech/" },
+      { title: "Harm principle", href: "https://en.wikipedia.org/wiki/Harm_principle" },
     ],
   },
   {

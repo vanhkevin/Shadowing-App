@@ -71,6 +71,7 @@ export const READS_2: DailyRead[] = [
     sources: [
       { title: "Stanford Encyclopedia of Philosophy: Democracy", href: "https://plato.stanford.edu/entries/democracy/" },
       { title: "Karl Popper, The Open Society and Its Enemies (overview)", href: "https://en.wikipedia.org/wiki/The_Open_Society_and_Its_Enemies" },
+      { title: "Peaceful transition of power", href: "https://en.wikipedia.org/wiki/Peaceful_transition_of_power" },
     ],
   },
   {
@@ -143,6 +144,7 @@ export const READS_2: DailyRead[] = [
     sources: [
       { title: "Kalai et al. (2025), Why Language Models Hallucinate", href: "https://arxiv.org/abs/2509.04664" },
       { title: "Mata v. Avianca, Inc. (the fake-cases court case)", href: "https://en.wikipedia.org/wiki/Mata_v._Avianca,_Inc." },
+      { title: "Hallucination (artificial intelligence)", href: "https://en.wikipedia.org/wiki/Hallucination_(artificial_intelligence)" },
     ],
   },
   {
@@ -357,6 +359,7 @@ export const READS_2: DailyRead[] = [
         title: "Cialdini et al. (1976), Basking in reflected glory: three (football) field studies",
         href: "https://doi.org/10.1037/0022-3514.34.3.366",
       },
+      { title: "Basking in reflected glory", href: "https://en.wikipedia.org/wiki/Basking_in_reflected_glory" },
     ],
   },
   {
@@ -425,6 +428,7 @@ export const READS_2: DailyRead[] = [
     sources: [
       { title: "Stanford Encyclopedia of Philosophy: Karl Popper", href: "https://plato.stanford.edu/entries/popper/" },
       { title: "The Debugging Book: tools and techniques for debugging", href: "https://www.debuggingbook.org/" },
+      { title: "Software bug, including the 1947 moth", href: "https://en.wikipedia.org/wiki/Software_bug" },
     ],
   },
   {
@@ -493,6 +497,7 @@ export const READS_2: DailyRead[] = [
     sources: [
       { title: "Plato, The Republic (Project Gutenberg)", href: "https://www.gutenberg.org/ebooks/1497" },
       { title: "Stanford Encyclopedia of Philosophy: Plato", href: "https://plato.stanford.edu/entries/plato/" },
+      { title: "Allegory of the cave (overview)", href: "https://en.wikipedia.org/wiki/Allegory_of_the_cave" },
     ],
   },
   {
@@ -571,6 +576,7 @@ export const READS_2: DailyRead[] = [
         href: "https://doi.org/10.1016/j.cmet.2019.05.008",
       },
       { title: "Evolutionary mismatch (overview)", href: "https://en.wikipedia.org/wiki/Evolutionary_mismatch" },
+      { title: "Ultra-processed food", href: "https://en.wikipedia.org/wiki/Ultra-processed_food" },
     ],
   },
   {
@@ -715,6 +721,7 @@ export const READS_2: DailyRead[] = [
     sources: [
       { title: "James Madison, The Federalist No. 51 (Avalon Project, Yale)", href: "https://avalon.law.yale.edu/18th_century/fed51.asp" },
       { title: "Stanford Encyclopedia of Philosophy: Montesquieu", href: "https://plato.stanford.edu/entries/montesquieu/" },
+      { title: "Separation of powers", href: "https://en.wikipedia.org/wiki/Separation_of_powers" },
     ],
   },
 ];

@@ -146,6 +146,7 @@ export const READS_1: DailyRead[] = [
         href: "https://developers.google.com/machine-learning/crash-course/overfitting",
       },
       { title: "Stanford Encyclopedia of Philosophy: The Problem of Induction", href: "https://plato.stanford.edu/entries/induction-problem/" },
+      { title: "Overfitting (overview)", href: "https://en.wikipedia.org/wiki/Overfitting" },
     ],
   },
   {
@@ -223,6 +224,7 @@ export const READS_1: DailyRead[] = [
         title: "Stanford Encyclopedia of Philosophy: Computational Complexity Theory",
         href: "https://plato.stanford.edu/entries/computational-complexity/",
       },
+      { title: "Big O notation: describing how work grows", href: "https://en.wikipedia.org/wiki/Big_O_notation" },
     ],
   },
   {
@@ -296,6 +298,7 @@ export const READS_1: DailyRead[] = [
         href: "https://en.wikipedia.org/wiki/Catching_Fire:_How_Cooking_Made_Us_Human",
       },
       { title: "Berna et al. (2012), evidence of fire in Wonderwerk Cave (PNAS)", href: "https://doi.org/10.1073/pnas.1117620109" },
+      { title: "Control of fire by early humans", href: "https://en.wikipedia.org/wiki/Control_of_fire_by_early_humans" },
     ],
   },
   {
@@ -378,6 +381,7 @@ export const READS_1: DailyRead[] = [
     sources: [
       { title: "Stanford Encyclopedia of Philosophy: Personal Identity", href: "https://plato.stanford.edu/entries/identity-personal/" },
       { title: "Ship of Theseus (overview)", href: "https://en.wikipedia.org/wiki/Ship_of_Theseus" },
+      { title: "Derek Parfit, Reasons and Persons (overview)", href: "https://en.wikipedia.org/wiki/Reasons_and_Persons" },
     ],
   },
   {
@@ -601,6 +605,7 @@ export const READS_1: DailyRead[] = [
     sources: [
       { title: "Salimpoor et al. (2011), dopamine release during anticipation and peak emotion in music", href: "https://doi.org/10.1038/nn.2726" },
       { title: "David Huron, author of Sweet Anticipation", href: "https://en.wikipedia.org/wiki/David_Huron" },
+      { title: "Leonard B. Meyer, author of Emotion and Meaning in Music", href: "https://en.wikipedia.org/wiki/Leonard_B._Meyer" },
     ],
   },
   {
