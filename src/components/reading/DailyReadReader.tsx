@@ -86,6 +86,35 @@ function ReadExtras({ read, next, notes, accountDone }: ReadExtrasProps) {
 
   return (
     <div className="mt-10 space-y-6">
+      <section aria-labelledby="try-this" className="rounded-3xl border-2 border-accent bg-accent-soft p-5">
+        <h2 id="try-this" className="flex items-center gap-2 font-extrabold text-accent">
+          <Icon name="check" className="size-5" />
+          Try this
+        </h2>
+        <p className="mt-2 text-lg text-ink">{read.apply}</p>
+      </section>
+
+      <section aria-labelledby="read-more">
+        <h2 id="read-more" className="font-extrabold text-ink">
+          Read more
+        </h2>
+        <ul className="mt-2 space-y-1.5">
+          {read.sources.map((source) => (
+            <li key={source.href}>
+              <a
+                href={source.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-start gap-1.5 font-semibold text-brand underline-offset-2 hover:underline"
+              >
+                <Icon name="chevronRight" className="mt-1 size-4 shrink-0" />
+                {source.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section aria-labelledby="key-words" className="card p-5">
         <h2 id="key-words" className="font-extrabold text-ink">
           Key words

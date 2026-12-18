@@ -870,8 +870,8 @@ test("a daily read can be checked, finished and answered in my notes", async ({ 
   const today = page.getByRole("link", { name: /Today.s read · Day 1/ });
   await expect(today).toBeVisible();
   await page.getByRole("navigation", { name: "Topics" }).getByRole("button", { name: "Cooking" }).click();
-  await expect(page.getByRole("link", { name: /Pho, ramen, pasta/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Ship of Theseus/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Fermentation: humanity/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /ship of Theseus/i })).toHaveCount(0);
   await today.click();
   await page.waitForURL(/\/read\/read-000001$/);
   await expect(page.getByRole("button", { name: /^Notes for / })).toHaveCount(0);

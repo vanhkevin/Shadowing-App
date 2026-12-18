@@ -16,6 +16,12 @@ export interface ReadQuestion {
   answer: 0 | 1 | 2;
 }
 
+export interface ReadSource {
+  // e.g. "Stanford Encyclopedia of Philosophy: Socrates".
+  title: string;
+  href: string;
+}
+
 export interface DailyRead {
   // 11 characters like YouTube ids, so saved words, notes and favorites use the same storage.
   id: string;
@@ -28,4 +34,8 @@ export interface DailyRead {
   questions: ReadQuestion[];
   // Goes into the learner's note, to answer in their own words.
   think: string;
+  // One small thing to do with the idea today.
+  apply: string;
+  // Where to read more: the sources the read is built on.
+  sources: ReadSource[];
 }

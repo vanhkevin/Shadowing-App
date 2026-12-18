@@ -11,7 +11,8 @@ interface PhotoFigureProps {
 
 // A photo with its caption and the credit its licence asks for, linked to the file's page.
 export function PhotoFigure({ image, caption, isPriority = false, className = "" }: PhotoFigureProps) {
-  const isPortrait = image.height > image.width;
+  // Portrait and small photos keep their own size instead of stretching across the column.
+  const isNarrow = image.height > image.width || image.width < 700;
   return (
     <figure className={className}>
       <Image
@@ -21,7 +22,7 @@ export function PhotoFigure({ image, caption, isPriority = false, className = ""
         height={image.height}
         priority={isPriority}
         sizes="(min-width: 1024px) 720px, 100vw"
-        className={`rounded-2xl bg-line ${isPortrait ? "mx-auto max-h-[28rem] w-auto" : "w-full"}`}
+        className={`rounded-2xl bg-line ${isNarrow ? "mx-auto max-h-[28rem] w-auto max-w-full" : "w-full"}`}
       />
       <figcaption className="mt-1.5 text-xs leading-snug text-muted">
         {caption && <span className="text-ink">{caption} </span>}
