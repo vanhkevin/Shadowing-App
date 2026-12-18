@@ -4,6 +4,9 @@ import { TALK_SCENES } from "./talk-scenes";
 
 export const PLAN_DAYS = 30;
 export const PLAN_GROUP_SIZE = 10;
+// Speaking ticks live in course_progress: one row per day, under this course id and block.
+export const PLAN_COURSE_ID = "plan-30";
+export const PLAN_SPEAK_BLOCK = "speak";
 
 export interface SpeakTask {
   kind: string;

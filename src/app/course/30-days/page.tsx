@@ -5,11 +5,11 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { CourseSkeleton } from "@/components/Skeleton";
 import { ThirtyDayPlan, type PlanDay } from "@/components/course/ThirtyDayPlan";
 import { DEFAULT_COLLECTION } from "@/data/collections";
-import { PLAN_DAYS, SPEAK_TASKS } from "@/data/course-30-days";
+import { PLAN_COURSE_ID, PLAN_DAYS, PLAN_SPEAK_BLOCK, SPEAK_TASKS } from "@/data/course-30-days";
 import { READS, getReadHref } from "@/data/reads";
 import { getSelectedCollection } from "@/lib/collection";
 import { getCoursePlan, getLessonHref, getPlanProgress } from "@/lib/course-plan";
-import { getReadsDone } from "@/lib/user-data";
+import { getCourseProgress, getReadsDone } from "@/lib/user-data";
 
 export const metadata: Metadata = { title: "30-day plan · Shadowing English" };
 
@@ -35,7 +35,16 @@ export default function ThirtyDayPlanPage() {
 async function PlanWithProgress() {
   const collection = (await getSelectedCollection().catch(() => null)) ?? DEFAULT_COLLECTION;
   const plan = await getCoursePlan(collection);
-  const [videosDone, accountReadsDone] = await Promise.all([getPlanProgress(plan), getReadsDone().catch(() => null)]);
+  const [videosDone, accountReadsDone, speakProgress] = await Promise.all([
+    getPlanProgress(plan),
+    getReadsDone().catch(() => null),
+    getCourseProgress(PLAN_COURSE_ID).catch(() => null),
+  ]);
+  const accountSpeakDone = speakProgress
+    ? Object.entries(speakProgress)
+        .filter(([, blocks]) => blocks.includes(PLAN_SPEAK_BLOCK))
+        .map(([day]) => Number(day))
+    : null;
   const days: PlanDay[] = Array.from({ length: PLAN_DAYS }, (_, i) => {
     const lesson = plan.lessons[i];
     const read = READS[i];
@@ -46,5 +55,5 @@ async function PlanWithProgress() {
       read: { id: read.id, title: read.title, href: getReadHref(read.id) },
     };
   });
-  return <ThirtyDayPlan days={days} accountReadsDone={accountReadsDone} isSignedIn={videosDone !== null} />;
+  return <ThirtyDayPlan days={days} accountReadsDone={accountReadsDone} accountSpeakDone={accountSpeakDone} />;
 }

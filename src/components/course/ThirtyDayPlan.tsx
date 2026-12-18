@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { setCourseBlockDone } from "@/app/actions";
 import { Icon, type IconName } from "@/components/Icon";
 import { ProgressBar } from "@/components/Progress";
-import { PLAN_GROUP_SIZE, type SpeakTask } from "@/data/course-30-days";
+import { PLAN_COURSE_ID, PLAN_GROUP_SIZE, PLAN_SPEAK_BLOCK, type SpeakTask } from "@/data/course-30-days";
 import { useReadsDone } from "@/lib/read-progress";
 
 export interface PlanDay {
@@ -18,10 +19,12 @@ interface ThirtyDayPlanProps {
   days: PlanDay[];
   // The reads saved to the account; null when signed out.
   accountReadsDone: string[] | null;
-  isSignedIn: boolean;
+  // The days whose speaking task is ticked on the account; null when signed out.
+  accountSpeakDone: number[] | null;
 }
 
-// Speaking has no "done" of its own, so the plan keeps its own ticks on this device.
+// Speaking has no "done" of its own, so the plan keeps its own ticks: on the account when signed in, otherwise on
+// this device. Ticks made while signed out move to the account at the next signed-in visit.
 const SPEAK_KEY = "plan-30-speak-done";
 const SPEAK_EVENT = "plan-30-speak-change";
 const NONE: readonly number[] = [];
@@ -56,20 +59,49 @@ function subscribeSpeakDone(onChange: () => void): () => void {
   };
 }
 
-function toggleSpeakDone(day: number): void {
-  const done = readSpeakDone();
-  const next = done.includes(day) ? done.filter((d) => d !== day) : [...done, day];
+function writeSpeakDone(days: readonly number[]): void {
   try {
-    localStorage.setItem(SPEAK_KEY, JSON.stringify(next));
+    localStorage.setItem(SPEAK_KEY, JSON.stringify(days));
     window.dispatchEvent(new Event(SPEAK_EVENT));
   } catch {
     // Private mode: nothing is remembered on this device.
   }
 }
 
-export function ThirtyDayPlan({ days, accountReadsDone, isSignedIn }: ThirtyDayPlanProps) {
+const saveSpeakDone = async (day: number, isDone: boolean) =>
+  (await setCourseBlockDone({ courseId: PLAN_COURSE_ID, day, blockId: PLAN_SPEAK_BLOCK, isDone })).ok;
+
+export function ThirtyDayPlan({ days, accountReadsDone, accountSpeakDone }: ThirtyDayPlanProps) {
+  const isSignedIn = accountSpeakDone !== null;
   const readsDone = useReadsDone(accountReadsDone);
-  const speakDone = useSyncExternalStore(subscribeSpeakDone, readSpeakDone, () => NONE);
+  const localSpeakDone = useSyncExternalStore(subscribeSpeakDone, readSpeakDone, () => NONE);
+  const [accountDays, setAccountDays] = useState<readonly number[]>(accountSpeakDone ?? NONE);
+  // Signed in, ticks still on this device show too until they reach the account.
+  const speakDone = isSignedIn ? [...new Set([...accountDays, ...localSpeakDone])] : localSpeakDone;
+
+  useEffect(() => {
+    if (!accountSpeakDone) return;
+    const missing = readSpeakDone().filter((day) => !accountSpeakDone.includes(day));
+    if (missing.length === 0) return;
+    void (async () => {
+      const results = await Promise.all(missing.map((day) => saveSpeakDone(day, true)));
+      const saved = missing.filter((_, i) => results[i]);
+      setAccountDays((current) => [...new Set([...current, ...saved])]);
+      writeSpeakDone(readSpeakDone().filter((day) => !saved.includes(day)));
+    })();
+  }, [accountSpeakDone]);
+
+  const toggleSpeakDone = async (day: number) => {
+    const isDone = !speakDone.includes(day);
+    const next = isDone ? [...speakDone, day] : speakDone.filter((d) => d !== day);
+    if (!isSignedIn) {
+      writeSpeakDone(next);
+      return;
+    }
+    setAccountDays(next);
+    if (!isDone && localSpeakDone.includes(day)) writeSpeakDone(localSpeakDone.filter((d) => d !== day));
+    if (!(await saveSpeakDone(day, isDone))) setAccountDays((current) => (isDone ? current.filter((d) => d !== day) : [...current, day]));
+  };
 
   const getTicks = (day: PlanDay) => ({
     watch: day.watch?.isDone ?? false,
@@ -87,7 +119,7 @@ export function ThirtyDayPlan({ days, accountReadsDone, isSignedIn }: ThirtyDayP
     <>
       <section className="card sk-listen mt-6 p-4 sm:p-5">
         <ProgressBar value={doneCount} max={days.length} label={`${doneCount} of ${days.length} days done`} />
-        {!isSignedIn && <p className="mt-2 text-sm text-muted">Sign in to tick off the videos you watch.</p>}
+        {!isSignedIn && <p className="mt-2 text-sm text-muted">Sign in to tick off the videos you watch and keep your ticks on every device.</p>}
       </section>
       <div className="mt-4 space-y-3">
         {groups.map((group) => {
@@ -106,7 +138,14 @@ export function ThirtyDayPlan({ days, accountReadsDone, isSignedIn }: ThirtyDayP
               </summary>
               <ol className="space-y-2 px-2 pb-3">
                 {group.map((day) => (
-                  <DayCard key={day.day} day={day} ticks={getTicks(day)} isDone={isDayDone(day)} isCurrent={day.day === current.day} />
+                  <DayCard
+                    key={day.day}
+                    day={day}
+                    ticks={getTicks(day)}
+                    isDone={isDayDone(day)}
+                    isCurrent={day.day === current.day}
+                    onToggleSpeak={() => void toggleSpeakDone(day.day)}
+                  />
                 ))}
               </ol>
             </details>
@@ -122,9 +161,10 @@ interface DayCardProps {
   ticks: { watch: boolean; speak: boolean; read: boolean };
   isDone: boolean;
   isCurrent: boolean;
+  onToggleSpeak: () => void;
 }
 
-function DayCard({ day, ticks, isDone, isCurrent }: DayCardProps) {
+function DayCard({ day, ticks, isDone, isCurrent, onToggleSpeak }: DayCardProps) {
   return (
     <li className={`rounded-2xl p-3 ${isCurrent ? "bg-brand-soft/60 ring-1 ring-brand/30" : ""}`}>
       <p className="mb-1 flex items-center gap-2 px-1 font-extrabold text-ink">
@@ -153,7 +193,7 @@ function DayCard({ day, ticks, isDone, isCurrent }: DayCardProps) {
           title={day.speak.title}
           href={day.speak.href}
           isDone={ticks.speak}
-          onToggle={() => toggleSpeakDone(day.day)}
+          onToggle={onToggleSpeak}
         />
         <TaskRow skill="sk-words" icon="news" kind="Daily read" title={day.read.title} href={day.read.href} isDone={ticks.read} />
       </ul>
