@@ -13,10 +13,8 @@ import { useWordLookup } from "@/hooks/useWordLookup";
 
 const MAX_QUOTE_CHARS = 500;
 
-export interface ArticleBlock {
-  type: "p" | "h" | "li";
-  text: string;
-}
+// A figure sits between paragraphs; it is not read aloud.
+export type ArticleBlock = { type: "p" | "h" | "li"; text: string } | { type: "figure"; figure: ReactNode };
 
 export interface ArticleNotes {
   note: ReturnType<typeof useLessonNote>;
@@ -46,7 +44,7 @@ export function ArticleLayout({ id, initialSavedWords, note: noteTarget, header,
   const [quoteText, setQuoteText] = useState<string | null>(null);
   const note = useLessonNote(noteTarget);
 
-  const shownBlocks = blocks.map((block) => ({ ...block, sentences: splitSentences(block.text) }));
+  const shownBlocks = blocks.map((block) => ({ ...block, sentences: block.type === "figure" ? [] : splitSentences(block.text) }));
   const sentences = shownBlocks.flatMap((block) => block.sentences);
   const { active, isPlaying, rate, playFrom, stop, cycleRate } = useSentenceSpeech(sentences);
 
@@ -121,6 +119,13 @@ export function ArticleLayout({ id, initialSavedWords, note: noteTarget, header,
           style={{ fontSize: READER_SIZES[prefs.sizeIndex], lineHeight: READER_SPACINGS[prefs.spacing] }}
         >
           {shownBlocks.map((block, i) => {
+            if (block.type === "figure") {
+              return (
+                <div key={i} className="py-2">
+                  {block.figure}
+                </div>
+              );
+            }
             if (block.type === "h") {
               return (
                 <h2 key={i} className="pt-2 font-extrabold">

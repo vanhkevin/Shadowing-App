@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
@@ -17,23 +18,34 @@ export function ReadList({ reads, accountDone }: { reads: ReadListItem[]; accoun
   return (
     <>
       {today ? (
-        <Link href={getReadHref(today.id)} className="card pressable mt-4 block p-5 md:p-6">
-          <p className="text-xs font-bold uppercase tracking-wide text-accent">
-            Today&rsquo;s read · Day {today.day} · {today.topic}
-          </p>
-          <p className="mt-1 text-2xl font-extrabold leading-tight text-ink">{today.title}</p>
-          <p className="mt-2 text-muted">{today.summary}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <span className="btn-3d btn-brand px-5 py-2.5">
-              {done.size > 0 ? "Continue" : "Start reading"}
-              <Icon name="chevronRight" className="size-4" />
-            </span>
-            <span className="text-sm text-muted">
-              {today.minutes} min · {doneCount} of {reads.length} read
-            </span>
-          </div>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
-            <div className="h-full rounded-full bg-brand" style={{ width: `${(doneCount / reads.length) * 100}%` }} />
+        <Link href={getReadHref(today.id)} className="card pressable mt-4 grid gap-4 p-4 md:grid-cols-[2fr_3fr] md:items-center md:gap-6 md:p-5">
+          <Image
+            src={today.image.src}
+            alt={today.image.alt}
+            width={today.image.width}
+            height={today.image.height}
+            priority
+            sizes="(min-width: 768px) 360px, 100vw"
+            className="aspect-[16/9] w-full rounded-2xl bg-line object-cover"
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wide text-accent">
+              Today&rsquo;s read · Day {today.day} · {today.topic}
+            </p>
+            <p className="mt-1 text-2xl font-extrabold leading-tight text-ink">{today.title}</p>
+            <p className="mt-2 text-muted">{today.summary}</p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <span className="btn-3d btn-brand px-5 py-2.5">
+                {done.size > 0 ? "Continue" : "Start reading"}
+                <Icon name="chevronRight" className="size-4" />
+              </span>
+              <span className="text-sm text-muted">
+                {today.minutes} min · {doneCount} of {reads.length} read
+              </span>
+            </div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
+              <div className="h-full rounded-full bg-brand" style={{ width: `${(doneCount / reads.length) * 100}%` }} />
+            </div>
           </div>
         </Link>
       ) : (
@@ -63,15 +75,18 @@ export function ReadList({ reads, accountDone }: { reads: ReadListItem[]; accoun
           return (
             <li key={read.id}>
               <Link href={getReadHref(read.id)} className={`card pressable flex h-full items-center gap-4 p-4 ${isDone ? "opacity-70" : ""}`}>
-                <span
-                  className={`grid size-12 shrink-0 place-items-center rounded-2xl font-extrabold ${isDone ? "bg-brand text-on-brand" : "bg-accent-soft text-accent"}`}
-                >
-                  {isDone ? <Icon name="check" className="size-6" /> : read.day}
-                  {isDone && <span className="sr-only">Day {read.day}, done</span>}
+                <span className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-line">
+                  <Image src={read.image.src} alt="" fill sizes="64px" className="object-cover" />
+                  {isDone && (
+                    <span className="absolute inset-0 grid place-items-center bg-black/50 text-white">
+                      <Icon name="check" className="size-7" />
+                      <span className="sr-only">Done</span>
+                    </span>
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs font-semibold text-muted">
-                    {read.topic} · {read.minutes} min
+                    Day {read.day} · {read.topic} · {read.minutes} min
                   </span>
                   <span className="block font-bold leading-snug text-ink">{read.title}</span>
                 </span>

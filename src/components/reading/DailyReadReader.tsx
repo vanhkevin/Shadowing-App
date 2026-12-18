@@ -5,8 +5,9 @@ import { useState } from "react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Icon } from "@/components/Icon";
-import { ArticleLayout, type ArticleNotes } from "@/components/reading/ArticleLayout";
-import { getReadHref, type DailyRead, type ReadListItem } from "@/data/reads";
+import { ArticleLayout, type ArticleBlock, type ArticleNotes } from "@/components/reading/ArticleLayout";
+import { PhotoFigure } from "@/components/reading/PhotoFigure";
+import { getReadHref, getReadImage, getReadInlineImage, type DailyRead, type ReadListItem } from "@/data/reads";
 import { markReadDone, useReadsDone } from "@/lib/read-progress";
 
 interface DailyReadReaderProps {
@@ -22,12 +23,18 @@ interface DailyReadReaderProps {
 // One daily read: the text with its note, then its key words, one grammar point, a short check and a question to
 // answer in the note. Finishing the check marks the read as done.
 export function DailyReadReader({ read, day, minutes, next, initialSavedWords, initialIsFavorite, accountDone }: DailyReadReaderProps) {
+  const inlineImage = getReadInlineImage(read.id);
+  const blocks: ArticleBlock[] = read.blocks.flatMap((block): ArticleBlock[] => {
+    if (block.type !== "img") return [block];
+    return inlineImage ? [{ type: "figure", figure: <PhotoFigure image={inlineImage} caption={block.text} /> }] : [];
+  });
+
   return (
     <ArticleLayout
       id={read.id}
       initialSavedWords={initialSavedWords}
       note={{ lessonKey: `read:${read.id}`, title: read.title, href: getReadHref(read.id) }}
-      blocks={read.blocks}
+      blocks={blocks}
       header={
         <>
           <div className="flex items-center justify-between gap-3">
@@ -40,6 +47,7 @@ export function DailyReadReader({ read, day, minutes, next, initialSavedWords, i
           </p>
           <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink md:text-3xl">{read.title}</h1>
           <p className="mt-2 text-muted">{read.summary}</p>
+          <PhotoFigure image={getReadImage(read.id)} isPriority className="mt-4" />
         </>
       }
       renderAfter={(notes) => <ReadExtras read={read} next={next} notes={notes} accountDone={accountDone} />}
