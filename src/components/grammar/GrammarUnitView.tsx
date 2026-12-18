@@ -10,7 +10,6 @@ import { Icon } from "@/components/Icon";
 import { CardDeck } from "@/components/lesson/CardDeck";
 import { FocusScreen } from "@/components/lesson/FocusScreen";
 import { LessonPath, type LessonStage } from "@/components/lesson/LessonPath";
-import { NoteTarget } from "@/components/notes/NoteTarget";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { GRAMMAR_COURSE_ID, getStoryPicture, type GrammarUnit } from "@/data/grammar";
 import { shuffle, type TestQuestion } from "@/lib/day-test";
@@ -362,7 +361,6 @@ export function GrammarUnitView({ unit, examples, narration, isSignedIn, passed,
 
       {done.includes("check") && <p className="rounded-2xl border border-brand/30 bg-brand-soft px-4 py-3 font-semibold text-brand">Unit done. Well done!</p>}
 
-      <NoteTarget lessonKey={`grammar:${unit.slug}`} title={`Grammar: ${unit.title}`} href={`/grammar/${unit.slug}`} />
 
       {nextHref && (
         <div className="flex justify-end">
