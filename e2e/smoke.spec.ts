@@ -902,3 +902,18 @@ test("a daily read can be checked, finished and answered in my notes", async ({ 
   await page.goto("/read");
   await expect(page.getByRole("link", { name: /Today.s read · Day 2/ })).toBeVisible();
 });
+
+test("a scene to dub opens from Speaking, with its lines to practise", async ({ page }) => {
+  await page.goto("/speak");
+  await expect(page.getByRole("region", { name: "Dub it" }).getByRole("link")).toHaveCount(10);
+  await page.goto("/speak/dub/hotel-check-in");
+  await expect(page.getByRole("button", { name: "Watch the scene" })).toBeVisible();
+  await expect(async () => {
+    await page.getByRole("tab", { name: "2. Practice" }).click();
+    await expect(page.getByText("Line 1 of 9")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await page.getByRole("button", { name: "Next line" }).click();
+  await expect(page.getByText("Are you checking in?")).toBeVisible();
+  await page.getByRole("tab", { name: "3. Dub" }).click();
+  await expect(page.getByRole("button", { name: "Start dubbing" })).toBeVisible();
+});

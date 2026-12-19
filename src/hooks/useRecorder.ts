@@ -32,8 +32,8 @@ export function useRecorder({ transcribe = false }: RecorderOptions = {}) {
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
   };
 
-  // onRecorded gets the recording when it stops, whoever stopped it.
-  const start = async (onRecorded?: (blob: Blob) => void) => {
+  // onRecorded gets the recording when it stops, whoever stopped it. Resolves to whether recording began.
+  const start = async (onRecorded?: (blob: Blob) => void): Promise<boolean> => {
     setError(null);
     setTranscript("");
     setAudioBlob(null);
@@ -42,7 +42,7 @@ export function useRecorder({ transcribe = false }: RecorderOptions = {}) {
       mic = await acquireMic();
     } catch {
       setError("Can't access the microphone. Please allow microphone access in your browser.");
-      return;
+      return false;
     }
 
     const mimeType = MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
@@ -106,6 +106,7 @@ export function useRecorder({ transcribe = false }: RecorderOptions = {}) {
         // Recognition is a bonus; the recording itself still works.
       });
     }
+    return true;
   };
 
   return { isRecording, audioBlob, error, level, seconds, transcript, start, stop };

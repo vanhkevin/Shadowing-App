@@ -25,6 +25,8 @@ declare namespace YT {
     seekTo(seconds: number, allowSeekAhead: boolean): void;
     getCurrentTime(): number;
     setPlaybackRate(rate: number): void;
+    mute(): void;
+    unMute(): void;
     destroy(): void;
   }
 }

@@ -46,6 +46,7 @@ export function useYouTubePlayer(videoId: string | null, startSeconds = 0, { hid
   const [isPlayerReady, setIsPlayerReady] = useState(false);
   const startRef = useRef(startSeconds);
   const rateRef = useRef(1);
+  const isMutedRef = useRef(false);
   const pendingRef = useRef<((player: YT.Player) => void) | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(startSeconds);
@@ -75,6 +76,7 @@ export function useYouTubePlayer(videoId: string | null, startSeconds = 0, { hid
             isPlayerReadyRef.current = true;
             setIsPlayerReady(true);
             if (rateRef.current !== 1) event.target.setPlaybackRate(rateRef.current);
+            if (isMutedRef.current) event.target.mute();
             const pending = pendingRef.current;
             pendingRef.current = null;
             pending?.(event.target);
@@ -183,9 +185,19 @@ export function useYouTubePlayer(videoId: string | null, startSeconds = 0, { hid
     if (isPlayerReadyRef.current) playerRef.current?.setPlaybackRate(rate);
   }, []);
 
+  const setMuted = useCallback((isMuted: boolean) => {
+    isMutedRef.current = isMuted;
+    if (!isPlayerReadyRef.current) return;
+    if (isMuted) playerRef.current?.mute();
+    else playerRef.current?.unMute();
+  }, []);
+
+  // The position right now, for work that can't wait for the next UI poll; null until the player is ready.
+  const getPlayerTime = useCallback((): number | null => (isPlayerReadyRef.current ? (playerRef.current?.getCurrentTime() ?? null) : null), []);
+
   // Controls work before the player loads (their call loads it), so the lesson counts as ready until a
   // load has started; then it waits for the player.
   const isReady = !isActivated || isPlayerReady;
 
-  return { containerRef, isActivated, isReady, isPlaying, currentTime, play, pause, seekTo, playSegment, setRate };
+  return { containerRef, isActivated, isReady, isPlaying, currentTime, play, pause, seekTo, playSegment, setRate, setMuted, getPlayerTime };
 }
