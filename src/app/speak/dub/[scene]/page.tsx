@@ -23,7 +23,10 @@ export default async function DubPage({ params }: PageProps<"/speak/dub/[scene]"
       <PageMain width="md">
         <PageHeader
           title={scene.title}
-          parents={[{ label: "Speaking", href: "/speak" }]}
+          parents={[
+            { label: "Speaking", href: "/speak" },
+            { label: "Dub it", href: "/speak/dub" },
+          ]}
           tagline={scene.intro}
           info={
             <p>

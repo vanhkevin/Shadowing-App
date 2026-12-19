@@ -905,7 +905,11 @@ test("a daily read can be checked, finished and answered in my notes", async ({ 
 
 test("a scene to dub opens from Speaking, with its lines to practise", async ({ page }) => {
   await page.goto("/speak");
-  await expect(page.getByRole("region", { name: "Dub it" }).getByRole("link")).toHaveCount(20);
+  const tabs = page.getByRole("navigation", { name: "Speaking" });
+  await expect(tabs.getByRole("link", { name: "Situations" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Dub it" }).click();
+  await page.waitForURL(/\/speak\/dub$/);
+  await expect(page.locator('main a[href^="/speak/dub/"]')).toHaveCount(20);
   await page.goto("/speak/dub/hotel-check-in");
   await expect(page.getByRole("button", { name: "Watch the scene" })).toBeVisible();
   await expect(async () => {

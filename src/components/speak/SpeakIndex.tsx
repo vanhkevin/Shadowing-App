@@ -4,6 +4,7 @@ import { PageHeader, PageMain } from "@/components/Page";
 import type { SceneCard } from "@/components/speak/AiTalk";
 import { SpeakModes } from "@/components/speak/SpeakModes";
 import { SpeakSwitcher, type SpeakItem } from "@/components/speak/SpeakSwitcher";
+import { SpeakTabs } from "@/components/speak/SpeakTabs";
 import { getSpeakIcon } from "@/components/speak/topic-icons";
 import { QUICK_TOPICS } from "@/data/quick-answers";
 import { TALK_SCENES, getChatSlug, type TalkScene } from "@/data/talk-scenes";
@@ -30,6 +31,7 @@ export function SpeakIndex({ children }: SpeakIndexProps) {
             </p>
           }
         />
+        <SpeakTabs current="situations" />
         <SpeakModes
           topics={QUICK_TOPICS.map((topic) => ({ topic, chatSlug: getChatSlug(topic.slug) }))}
           scenes={TALK_SCENES.map(toSceneCard)}

@@ -1,21 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import type { SceneCard } from "@/components/speak/AiTalk";
 import { getSpeakIcon } from "@/components/speak/topic-icons";
-import { DUB_SCENES, getSceneSeconds } from "@/data/dub-scenes";
 import type { QuickTopic } from "@/data/quick-answers";
-import { getThumbnailUrl } from "@/lib/media";
 import { quickSaves } from "@/lib/quick-history";
 import { loadHistoryCounts, type HistoryCounts } from "@/lib/talk-history";
-
-const DUB_LEVELS = [
-  { level: "A2", label: "A2 · Slow and clear" },
-  { level: "B1", label: "B1 · Natural speed" },
-] as const;
 
 interface SpeakModesProps {
   // Talk about it: quick questions, or a chat with Emma on the topic.
@@ -24,7 +16,7 @@ interface SpeakModesProps {
   scenes: SceneCard[];
 }
 
-// The ways to practise, one after the other: a scene to dub, a situation played with the AI, or a topic to talk about. Each one
+// The ways to practise, one after the other: a situation played with the AI, or a topic to talk about. Each one
 // opens on its own page.
 export function SpeakModes({ topics, scenes }: SpeakModesProps) {
   // null when history isn't kept: signed out, or out of reach.
@@ -67,35 +59,7 @@ export function SpeakModes({ topics, scenes }: SpeakModesProps) {
 
   return (
     <>
-      <section aria-labelledby="dub-it" className="mt-4">
-        <h2 id="dub-it" className="text-lg font-extrabold text-ink">
-          Dub it
-        </h2>
-        <p className="text-sm text-muted">Turn the sound off and speak for the actors, in time with the subtitles.</p>
-        {DUB_LEVELS.map(({ level, label }) => (
-          <div key={level} className="mt-3">
-            <h3 className="text-sm font-bold text-ink">{label}</h3>
-            <ul className="-mx-4 mt-2 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:scroll-px-0 md:px-0">
-              {DUB_SCENES.filter((scene) => scene.level === level).map((scene) => (
-                <li key={scene.slug} className="w-56 shrink-0 snap-start">
-                  <Link href={`/speak/dub/${scene.slug}`} className="card pressable block h-full overflow-hidden">
-                    <span className="relative block aspect-video bg-line">
-                      <Image src={getThumbnailUrl(scene.videoId)} alt="" fill sizes="224px" className="object-cover" />
-                    </span>
-                    <span className="block p-3">
-                      <span className="block font-extrabold leading-snug text-ink">{scene.title}</span>
-                      <span className="block text-sm text-muted">
-                        {getSceneSeconds(scene)}s · {scene.lines.length} lines
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </section>
-      <section aria-labelledby="situations" className="mt-8">
+      <section aria-labelledby="situations" className="mt-4">
         <h2 id="situations" className="text-lg font-extrabold text-ink">
           Situations
         </h2>
