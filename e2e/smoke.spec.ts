@@ -909,7 +909,7 @@ test("a scene to dub opens from Speaking, with its lines to practise", async ({ 
   await expect(tabs.getByRole("link", { name: "Situations" })).toHaveAttribute("aria-current", "page");
   await tabs.getByRole("link", { name: "Dub it" }).click();
   await page.waitForURL(/\/speak\/dub$/);
-  await expect(page.locator('main a[href^="/speak/dub/"]')).toHaveCount(20);
+  await expect(page.locator('main a[href^="/speak/dub/"]')).toHaveCount(30);
   await page.goto("/speak/dub/hotel-check-in");
   await expect(page.getByRole("button", { name: "Watch the scene" })).toBeVisible();
   await expect(async () => {
