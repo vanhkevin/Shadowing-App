@@ -12,6 +12,11 @@ import { getThumbnailUrl } from "@/lib/media";
 import { quickSaves } from "@/lib/quick-history";
 import { loadHistoryCounts, type HistoryCounts } from "@/lib/talk-history";
 
+const DUB_LEVELS = [
+  { level: "A2", label: "A2 · Slow and clear" },
+  { level: "B1", label: "B1 · Natural speed" },
+] as const;
+
 interface SpeakModesProps {
   // Talk about it: quick questions, or a chat with Emma on the topic.
   topics: { topic: QuickTopic; chatSlug: string }[];
@@ -67,23 +72,28 @@ export function SpeakModes({ topics, scenes }: SpeakModesProps) {
           Dub it
         </h2>
         <p className="text-sm text-muted">Turn the sound off and speak for the actors, in time with the subtitles.</p>
-        <ul className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:scroll-px-0 md:px-0">
-          {DUB_SCENES.map((scene) => (
-            <li key={scene.slug} className="w-56 shrink-0 snap-start">
-              <Link href={`/speak/dub/${scene.slug}`} className="card pressable block h-full overflow-hidden">
-                <span className="relative block aspect-video bg-line">
-                  <Image src={getThumbnailUrl(scene.videoId)} alt="" fill sizes="224px" className="object-cover" />
-                </span>
-                <span className="block p-3">
-                  <span className="block font-extrabold leading-snug text-ink">{scene.title}</span>
-                  <span className="block text-sm text-muted">
-                    {scene.level} · {getSceneSeconds(scene)}s · {scene.lines.length} lines
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {DUB_LEVELS.map(({ level, label }) => (
+          <div key={level} className="mt-3">
+            <h3 className="text-sm font-bold text-ink">{label}</h3>
+            <ul className="-mx-4 mt-2 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:scroll-px-0 md:px-0">
+              {DUB_SCENES.filter((scene) => scene.level === level).map((scene) => (
+                <li key={scene.slug} className="w-56 shrink-0 snap-start">
+                  <Link href={`/speak/dub/${scene.slug}`} className="card pressable block h-full overflow-hidden">
+                    <span className="relative block aspect-video bg-line">
+                      <Image src={getThumbnailUrl(scene.videoId)} alt="" fill sizes="224px" className="object-cover" />
+                    </span>
+                    <span className="block p-3">
+                      <span className="block font-extrabold leading-snug text-ink">{scene.title}</span>
+                      <span className="block text-sm text-muted">
+                        {getSceneSeconds(scene)}s · {scene.lines.length} lines
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
       <section aria-labelledby="situations" className="mt-8">
         <h2 id="situations" className="text-lg font-extrabold text-ink">
