@@ -1,5 +1,6 @@
 // Daily read: one deeper article a day, written for this app in A2–B1 English, mostly about philosophy, AI,
-// programming and IT. Read in the browser's own voice; notes, saved words and favorites use the article's id.
+// programming and IT. Narrated with Kokoro like the daily stories: a new or changed read needs scripts/story-audio run,
+// or the browser's own voice reads it. Audio, notes, saved words and favorites use the article's id.
 import { READS_1 } from "./reads-1";
 import { READS_2 } from "./reads-2";
 import { READS_3 } from "./reads-3";
@@ -30,6 +31,11 @@ export function getReadMinutes(read: DailyRead): number {
 
 export function getReadImage(id: string): ReadImage {
   return READ_IMAGES[id];
+}
+
+// What is narrated for a read with Kokoro (scripts/story-audio): the headings and paragraphs, not the photo's caption.
+export function getReadNarration(read: DailyRead): string[] {
+  return read.blocks.filter((block) => block.type !== "img").map((block) => block.text);
 }
 
 // The photo placed inside the text, where the read has an "img" block.

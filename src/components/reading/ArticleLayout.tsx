@@ -10,6 +10,7 @@ import { useLessonNote } from "@/hooks/useLessonNote";
 import { READER_SIZES, READER_SPACINGS, useReaderPrefs } from "@/hooks/useReaderPrefs";
 import { useSentenceSpeech } from "@/hooks/useSentenceSpeech";
 import { useWordLookup } from "@/hooks/useWordLookup";
+import type { StoryAudio } from "@/lib/story-audio";
 
 const MAX_QUOTE_CHARS = 500;
 
@@ -30,13 +31,15 @@ interface ArticleLayoutProps {
   // Above the Article / My notes switch: breadcrumbs, title, credits.
   header: ReactNode;
   blocks: ArticleBlock[];
+  // The recording of the blocks' text; the browser's own voice reads it otherwise.
+  audio?: StoryAudio | null;
   // Under the text, hidden with it on the phone's notes tab: exercises, credits.
   renderAfter?: (notes: ArticleNotes) => ReactNode;
 }
 
 // A text to read with its note: the text in 7 columns and the note in 3 on wide screens, a tab switch on phones.
 // Words open their meaning, sentences are read aloud, and selected text can be quoted into the note.
-export function ArticleLayout({ id, initialSavedWords, note: noteTarget, header, blocks, renderAfter }: ArticleLayoutProps) {
+export function ArticleLayout({ id, initialSavedWords, note: noteTarget, header, blocks, audio = null, renderAfter }: ArticleLayoutProps) {
   const { lookup, openWord, sheetProps } = useWordLookup(id, initialSavedWords);
   const { prefs } = useReaderPrefs();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -46,7 +49,7 @@ export function ArticleLayout({ id, initialSavedWords, note: noteTarget, header,
 
   const shownBlocks = blocks.map((block) => ({ ...block, sentences: block.type === "figure" ? [] : splitSentences(block.text) }));
   const sentences = shownBlocks.flatMap((block) => block.sentences);
-  const { active, isPlaying, rate, playFrom, stop, cycleRate } = useSentenceSpeech(sentences);
+  const { active, isPlaying, rate, playFrom, stop, cycleRate } = useSentenceSpeech(sentences, audio);
 
   // The text selected in the article, for "Add quote". Kept while the learner moves to the note to use it.
   useEffect(() => {

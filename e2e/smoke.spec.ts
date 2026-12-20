@@ -884,8 +884,11 @@ test("a daily read can be checked, finished and answered in my notes", async ({ 
   await page.getByRole("navigation", { name: "Topics" }).getByRole("button", { name: "Cooking" }).click();
   await expect(page.getByRole("link", { name: /Fermentation: humanity/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /ship of Theseus/i })).toHaveCount(0);
+  // Read in the app's recorded voice, not the device's.
+  const recording = page.waitForRequest(/\/read-000001-[^/]+\.mp3/);
   await today.click();
   await page.waitForURL(/\/read\/read-000001$/);
+  await recording;
   await expect(page.getByRole("button", { name: /^Notes for / })).toHaveCount(0);
   const check = page.getByRole("region", { name: "Check your understanding" });
   await expect(check.locator("li")).toHaveCount(3);

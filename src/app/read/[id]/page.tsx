@@ -5,7 +5,8 @@ import { AppShell } from "@/components/AppShell";
 import { DailyReadReader } from "@/components/reading/DailyReadReader";
 import { LessonSkeleton } from "@/components/Skeleton";
 import { StudyTimer } from "@/components/StudyTimer";
-import { READS, getRead, getReadMinutes, toReadListItem } from "@/data/reads";
+import { READS, getRead, getReadMinutes, getReadNarration, toReadListItem } from "@/data/reads";
+import { getNarration } from "@/lib/story-audio";
 import { getLessonUserState, getReadsDone } from "@/lib/user-data";
 
 export function generateStaticParams() {
@@ -35,9 +36,10 @@ async function ReadContent({ id }: { id: string }) {
   if (!read) notFound();
   const index = READS.indexOf(read);
   const next = READS[index + 1];
-  const [userState, accountDone] = await Promise.all([
+  const [userState, accountDone, audio] = await Promise.all([
     getLessonUserState(id).catch(() => ({ isFavorite: false, savedWords: [] as string[] })),
     getReadsDone().catch(() => null),
+    getNarration(id, getReadNarration(read)).catch(() => null),
   ]);
   return (
     <DailyReadReader
@@ -48,6 +50,7 @@ async function ReadContent({ id }: { id: string }) {
       initialSavedWords={userState.savedWords}
       initialIsFavorite={userState.isFavorite}
       accountDone={accountDone}
+      audio={audio}
     />
   );
 }

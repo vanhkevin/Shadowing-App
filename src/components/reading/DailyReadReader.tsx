@@ -9,6 +9,7 @@ import { ArticleLayout, type ArticleBlock, type ArticleNotes } from "@/component
 import { PhotoFigure } from "@/components/reading/PhotoFigure";
 import { getReadHref, getReadImage, getReadInlineImage, type DailyRead, type ReadListItem } from "@/data/reads";
 import { markReadDone, useReadsDone } from "@/lib/read-progress";
+import type { StoryAudio } from "@/lib/story-audio";
 
 interface DailyReadReaderProps {
   read: DailyRead;
@@ -18,11 +19,12 @@ interface DailyReadReaderProps {
   initialSavedWords: string[];
   initialIsFavorite: boolean;
   accountDone: string[] | null;
+  audio: StoryAudio | null;
 }
 
 // One daily read: the text with its note, then its key words, one grammar point, a short check and a question to
 // answer in the note. Finishing the check marks the read as done.
-export function DailyReadReader({ read, day, minutes, next, initialSavedWords, initialIsFavorite, accountDone }: DailyReadReaderProps) {
+export function DailyReadReader({ read, day, minutes, next, initialSavedWords, initialIsFavorite, accountDone, audio }: DailyReadReaderProps) {
   const inlineImage = getReadInlineImage(read.id);
   const blocks: ArticleBlock[] = read.blocks.flatMap((block): ArticleBlock[] => {
     if (block.type !== "img") return [block];
@@ -35,6 +37,7 @@ export function DailyReadReader({ read, day, minutes, next, initialSavedWords, i
       initialSavedWords={initialSavedWords}
       note={{ lessonKey: `read:${read.id}`, title: read.title, href: getReadHref(read.id) }}
       blocks={blocks}
+      audio={audio}
       header={
         <>
           <div className="flex items-center justify-between gap-3">
