@@ -4,6 +4,7 @@
 //   npm run seed:lessons            only videos not stored yet
 //   npm run seed:lessons -- --force refetch everything
 //   npm run seed:lessons -- --karaoke refetch stored lessons that have no word timings yet
+//   npm run seed:lessons -- --collection friends   only that collection's videos
 import { COLLECTION_IDS, type CollectionId } from "../src/data/collections";
 import { COURSE_DAYS, getDayVideos } from "../src/data/course-a2";
 import { CURATED_VIDEOS } from "../src/data/curated";
@@ -47,6 +48,8 @@ async function main() {
   const hasTimings = (r: (typeof rows)[number]) => r.sentences?.some((s) => s.wordStarts && s.wordStarts.length > 0) ?? false;
   const stored = new Set(rows.filter((r) => !isKaraoke || hasTimings(r)).map((r) => r.video_id));
   const isForce = process.argv.includes("--force");
+  const collectionArg = process.argv.indexOf("--collection");
+  const onlyCollection = collectionArg === -1 ? null : process.argv[collectionArg + 1];
   const allCourses = new Set(COLLECTION_IDS.flatMap((c) => [...getCourseVideoIds(c)]));
   const { data: videoRows, error: videosError } = await admin.from("videos").select("video_id, title, collection_id, duration");
   const catalog =
@@ -60,7 +63,9 @@ async function main() {
           }))
       : CURATED_VIDEOS;
   // Hosted-audio lessons come from scripts/voa/import_voa.py, not YouTube.
-  const queue = catalog.filter((v) => !isHostedLesson(v.videoId) && (isForce || !stored.has(v.videoId)));
+  const queue = catalog.filter(
+    (v) => !isHostedLesson(v.videoId) && (isForce || !stored.has(v.videoId)) && (!onlyCollection || v.collection === onlyCollection),
+  );
   const priorityCourse = getCourseVideoIds(PRIORITY_COLLECTION);
   const getRank = (v: (typeof queue)[number]) =>
     priorityCourse.has(v.videoId) ? 0 : allCourses.has(v.videoId) ? 1 : v.collection === PRIORITY_COLLECTION ? 2 : 3;

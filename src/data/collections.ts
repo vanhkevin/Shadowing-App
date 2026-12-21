@@ -2,7 +2,7 @@
 // favorites, progress and the course all follow that choice.
 import type { CuratedVideo } from "./curated";
 
-export const COLLECTION_IDS = ["sponge", "voa", "bob", "super-easy", "bbc", "easy-street", "studio-c"] as const;
+export const COLLECTION_IDS = ["sponge", "voa", "bob", "super-easy", "bbc", "easy-street", "studio-c", "friends"] as const;
 export type CollectionId = (typeof COLLECTION_IDS)[number];
 export const DEFAULT_COLLECTION: CollectionId = "sponge";
 
@@ -83,6 +83,15 @@ export const COLLECTIONS: Collection[] = [
     speedLabel: "Natural",
     levels: "B1",
     description: "Short comedy sketches from BYUtv: fast, funny American English with jokes, wordplay and everyday slang.",
+  },
+  {
+    id: "friends",
+    name: "Friends",
+    channel: "Friends",
+    speed: "natural",
+    speedLabel: "Natural",
+    levels: "B1–B2",
+    description: "Short scenes from the sitcom, from its official channel: fast, natural American English between six friends in New York.",
   },
 ];
 
