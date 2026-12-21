@@ -71,7 +71,7 @@ function writeSpeakDone(days: readonly number[]): void {
 const saveSpeakDone = async (day: number, isDone: boolean) =>
   (await setCourseBlockDone({ courseId: PLAN_COURSE_ID, day, blockId: PLAN_SPEAK_BLOCK, isDone })).ok;
 
-export function ThirtyDayPlan({ days, accountReadsDone, accountSpeakDone }: ThirtyDayPlanProps) {
+function usePlanTicks({ days, accountReadsDone, accountSpeakDone }: ThirtyDayPlanProps) {
   const isSignedIn = accountSpeakDone !== null;
   const readsDone = useReadsDone(accountReadsDone);
   const localSpeakDone = useSyncExternalStore(subscribeSpeakDone, readSpeakDone, () => NONE);
@@ -111,6 +111,12 @@ export function ThirtyDayPlan({ days, accountReadsDone, accountSpeakDone }: Thir
   const isDayDone = (day: PlanDay) => Object.values(getTicks(day)).every(Boolean);
   const doneCount = days.filter(isDayDone).length;
   const current = days.find((day) => !isDayDone(day)) ?? days[days.length - 1];
+  return { isSignedIn, getTicks, isDayDone, doneCount, current, toggleSpeakDone };
+}
+
+export function ThirtyDayPlan(props: ThirtyDayPlanProps) {
+  const { days } = props;
+  const { isSignedIn, getTicks, isDayDone, doneCount, current, toggleSpeakDone } = usePlanTicks(props);
   const groups = Array.from({ length: Math.ceil(days.length / PLAN_GROUP_SIZE) }, (_, i) =>
     days.slice(i * PLAN_GROUP_SIZE, (i + 1) * PLAN_GROUP_SIZE),
   );
@@ -156,6 +162,35 @@ export function ThirtyDayPlan({ days, accountReadsDone, accountSpeakDone }: Thir
   );
 }
 
+// The plan's current day on Home: its three tasks first, the whole plan one tap away.
+export function PlanToday(props: ThirtyDayPlanProps) {
+  const { days } = props;
+  const { getTicks, isDayDone, doneCount, current, toggleSpeakDone } = usePlanTicks(props);
+  const isDone = isDayDone(current);
+  const ticks = getTicks(current);
+  return (
+    <section aria-labelledby="plan-today-title" className="card animate-fade-up p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">30-day plan</p>
+          <h2 id="plan-today-title" className="mt-0.5 text-xl font-extrabold text-ink">
+            {isDone ? "All 30 days done" : `Day ${current.day}`}
+          </h2>
+        </div>
+        <Link href="/course/30-days" className="shrink-0 rounded-full bg-cream px-3 py-1.5 text-sm font-bold text-ink hover:bg-line">
+          All days
+        </Link>
+      </div>
+      <div className="mt-3">
+        <ProgressBar value={doneCount} max={days.length} label={`${doneCount} of ${days.length} days done`} />
+      </div>
+      <ul className="mt-2">
+        <DayTasks day={current} ticks={ticks} onToggleSpeak={() => void toggleSpeakDone(current.day)} />
+      </ul>
+    </section>
+  );
+}
+
 interface DayCardProps {
   day: PlanDay;
   ticks: { watch: boolean; speak: boolean; read: boolean };
@@ -178,26 +213,40 @@ function DayCard({ day, ticks, isDone, isCurrent, onToggleSpeak }: DayCardProps)
         {isCurrent && !isDone && <span className="rounded-full bg-highlight px-2 py-0.5 text-xs font-bold text-highlight-ink">Today</span>}
       </p>
       <ul>
-        {day.watch ? (
-          <TaskRow skill="sk-listen" icon="headphones" kind="Watch and shadow" title={day.watch.title} href={day.watch.href} isDone={ticks.watch} />
-        ) : (
-          <li className="flex items-center gap-3 p-2 text-sm text-muted">
-            <Icon name="headphones" className="size-5 shrink-0" />
-            This video is coming soon.
-          </li>
-        )}
-        <TaskRow
-          skill="sk-speak"
-          icon="mic"
-          kind={day.speak.kind}
-          title={day.speak.title}
-          href={day.speak.href}
-          isDone={ticks.speak}
-          onToggle={onToggleSpeak}
-        />
-        <TaskRow skill="sk-words" icon="news" kind="Daily read" title={day.read.title} href={day.read.href} isDone={ticks.read} />
+        <DayTasks day={day} ticks={ticks} onToggleSpeak={onToggleSpeak} />
       </ul>
     </li>
+  );
+}
+
+interface DayTasksProps {
+  day: PlanDay;
+  ticks: { watch: boolean; speak: boolean; read: boolean };
+  onToggleSpeak: () => void;
+}
+
+function DayTasks({ day, ticks, onToggleSpeak }: DayTasksProps) {
+  return (
+    <>
+      {day.watch ? (
+        <TaskRow skill="sk-listen" icon="headphones" kind="Watch and shadow" title={day.watch.title} href={day.watch.href} isDone={ticks.watch} />
+      ) : (
+        <li className="flex items-center gap-3 p-2 text-sm text-muted">
+          <Icon name="headphones" className="size-5 shrink-0" />
+          This video is coming soon.
+        </li>
+      )}
+      <TaskRow
+        skill="sk-speak"
+        icon="mic"
+        kind={day.speak.kind}
+        title={day.speak.title}
+        href={day.speak.href}
+        isDone={ticks.speak}
+        onToggle={onToggleSpeak}
+      />
+      <TaskRow skill="sk-words" icon="news" kind="Daily read" title={day.read.title} href={day.read.href} isDone={ticks.read} />
+    </>
   );
 }
 

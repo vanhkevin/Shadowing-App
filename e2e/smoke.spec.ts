@@ -906,6 +906,17 @@ test("a daily read can be checked, finished and answered in my notes", async ({ 
   await expect(page.getByRole("link", { name: /Today.s read · Day 2/ })).toBeVisible();
 });
 
+test("home puts today's 30-day plan first", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "collection", value: "voa", url: baseURL ?? "http://localhost:3000" }]);
+  await page.goto("/");
+  const plan = page.getByRole("region", { name: "Day 1" });
+  await expect(plan).toBeVisible();
+  await expect(plan.getByRole("link", { name: /Daily read/ })).toHaveAttribute("href", "/read/read-000001");
+  await expect(plan.getByRole("button", { name: "Mark done" })).toBeVisible();
+  await plan.getByRole("link", { name: "All days" }).click();
+  await page.waitForURL(/\/course\/30-days$/);
+});
+
 test("a scene to dub opens from Speaking, with its lines to practise", async ({ page }) => {
   await page.goto("/speak");
   const tabs = page.getByRole("navigation", { name: "Speaking" });

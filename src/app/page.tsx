@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { CoachCard } from "@/components/CoachCard";
+import { PlanToday } from "@/components/course/ThirtyDayPlan";
 import { CollectionSwitcher } from "@/components/CollectionSwitcher";
 import { HomeHeader } from "@/components/HomeHeader";
 import { HomeOnboarding } from "@/components/HomeOnboarding";
@@ -9,8 +10,10 @@ import { StreakCard } from "@/components/StreakCard";
 import { ContinueLesson, ExploreLinks, TodayPlan } from "@/components/TodayPlan";
 import { VideoLibrary } from "@/components/VideoLibrary";
 import type { CuratedVideo } from "@/data/curated";
+import type { CollectionId } from "@/data/collections";
 import { getCollectionCounts, getCollectionVideos } from "@/lib/catalog";
 import { getSelectedCollection } from "@/lib/collection";
+import { getThirtyDayPlan } from "@/lib/course-plan";
 import { getLibraryUserState, getStreak } from "@/lib/user-data";
 
 export default function HomePage() {
@@ -32,10 +35,16 @@ async function HomeContent() {
   if (!collection) return <HomeOnboarding counts={counts} />;
   const videos = await getCollectionVideos(collection);
 
-  // Desktop: the course, Explore and videos on the left; today's goal, streak and coach stay in view on the
+  // The 30-day plan comes first. Desktop: the plan, the course, Explore and videos on the left; today's goal, streak and coach stay in view on the
   // right. Phones get one column in source order.
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-8">
+      <div className="min-w-0 lg:col-start-1">
+        <Suspense fallback={<div className="card h-64 animate-pulse" />}>
+          <PlanTodaySection collection={collection} />
+        </Suspense>
+      </div>
+
       <div className="min-w-0 lg:col-start-1">
         <Suspense fallback={<div className="card h-56 animate-pulse" />}>
           <ContinueLesson collection={collection} />
@@ -45,7 +54,7 @@ async function HomeContent() {
       {/* Only today's goal stays pinned: the whole column can be taller than the window, which left the
           coach card stuck below the fold. The pinned part has a page-coloured band above and behind it so
           the streak and coach cards scroll away under it cleanly. */}
-      <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+      <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-4 lg:row-start-1">
         <div className="lg:sticky lg:top-0 lg:z-10 lg:-mt-6 lg:bg-cream lg:pb-3 lg:pt-6">
           <Suspense fallback={<div className="card h-72 animate-pulse" />}>
             <TodayPlan />
@@ -88,6 +97,10 @@ async function HomeContent() {
       </section>
     </div>
   );
+}
+
+async function PlanTodaySection({ collection }: { collection: CollectionId }) {
+  return <PlanToday {...await getThirtyDayPlan(collection)} />;
 }
 
 const EMPTY_USER_STATE = { favoriteIds: [], progress: {}, continueIds: [] };
