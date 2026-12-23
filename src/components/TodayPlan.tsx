@@ -1,12 +1,9 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { CourseHero } from "@/components/CourseHero";
 import { Icon, type IconName } from "@/components/Icon";
 import { ProgressRing } from "@/components/Progress";
 import { formatHours } from "@/components/StudyStats";
-import type { CollectionId } from "@/data/collections";
 import { getStoryOfTheDay } from "@/data/stories";
-import { getCoursePlan, getPlanProgress } from "@/lib/course-plan";
 import { WORDS_PER_DAY } from "@/data/vocab-path";
 import { getVocabPathState } from "@/lib/vocab-path";
 import { getDueWords, getStreak } from "@/lib/user-data";
@@ -28,13 +25,6 @@ const SHORTCUTS: { href: string; skill: Skill; icon: IconName; label: string; de
   { href: "/songs", skill: "listen", icon: "music", label: "Songs", detail: "Learn with music" },
   { href: "/grammar", skill: "words", icon: "book", label: "Grammar", detail: "Short units" },
 ];
-
-// The next course day: the one big thing to do first.
-export async function ContinueLesson({ collection }: { collection: CollectionId }) {
-  const plan = await getCoursePlan(collection);
-  const progress = await getPlanProgress(plan);
-  return <CourseHero plan={plan} progress={progress} />;
-}
 
 // The rest of today: the daily goal, then speaking, words, saved words due and a story, so a learner can
 // start without browsing.
