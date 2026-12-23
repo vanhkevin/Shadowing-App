@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { setCourseBlockDone } from "@/app/actions";
 import { Icon, type IconName } from "@/components/Icon";
 import { ProgressBar } from "@/components/Progress";
@@ -68,6 +68,29 @@ function writeSpeakDone(days: readonly number[]): void {
   }
 }
 
+// Account ticks made in this tab. Going back to a page can show it with the server data it had before, so every
+// plan view applies these on top of what the server sent.
+const NO_OVERRIDES: ReadonlyMap<number, boolean> = new Map();
+let accountOverrides = NO_OVERRIDES;
+const getAccountOverrides = () => accountOverrides;
+
+function setAccountOverride(days: readonly number[], isDone: boolean): void {
+  const next = new Map(accountOverrides);
+  for (const day of days) next.set(day, isDone);
+  accountOverrides = next;
+  window.dispatchEvent(new Event(SPEAK_EVENT));
+}
+
+function applyOverrides(days: readonly number[], overrides: ReadonlyMap<number, boolean>): readonly number[] {
+  if (overrides.size === 0) return days;
+  const done = new Set(days);
+  for (const [day, isDone] of overrides) {
+    if (isDone) done.add(day);
+    else done.delete(day);
+  }
+  return [...done];
+}
+
 const saveSpeakDone = async (day: number, isDone: boolean) =>
   (await setCourseBlockDone({ courseId: PLAN_COURSE_ID, day, blockId: PLAN_SPEAK_BLOCK, isDone })).ok;
 
@@ -75,7 +98,8 @@ function usePlanTicks({ days, accountReadsDone, accountSpeakDone }: ThirtyDayPla
   const isSignedIn = accountSpeakDone !== null;
   const readsDone = useReadsDone(accountReadsDone);
   const localSpeakDone = useSyncExternalStore(subscribeSpeakDone, readSpeakDone, () => NONE);
-  const [accountDays, setAccountDays] = useState<readonly number[]>(accountSpeakDone ?? NONE);
+  const overrides = useSyncExternalStore(subscribeSpeakDone, getAccountOverrides, () => NO_OVERRIDES);
+  const accountDays = applyOverrides(accountSpeakDone ?? NONE, overrides);
   // Signed in, ticks still on this device show too until they reach the account.
   const speakDone = isSignedIn ? [...new Set([...accountDays, ...localSpeakDone])] : localSpeakDone;
 
@@ -86,7 +110,7 @@ function usePlanTicks({ days, accountReadsDone, accountSpeakDone }: ThirtyDayPla
     void (async () => {
       const results = await Promise.all(missing.map((day) => saveSpeakDone(day, true)));
       const saved = missing.filter((_, i) => results[i]);
-      setAccountDays((current) => [...new Set([...current, ...saved])]);
+      setAccountOverride(saved, true);
       writeSpeakDone(readSpeakDone().filter((day) => !saved.includes(day)));
     })();
   }, [accountSpeakDone]);
@@ -98,9 +122,9 @@ function usePlanTicks({ days, accountReadsDone, accountSpeakDone }: ThirtyDayPla
       writeSpeakDone(next);
       return;
     }
-    setAccountDays(next);
+    setAccountOverride([day], isDone);
     if (!isDone && localSpeakDone.includes(day)) writeSpeakDone(localSpeakDone.filter((d) => d !== day));
-    if (!(await saveSpeakDone(day, isDone))) setAccountDays((current) => (isDone ? current.filter((d) => d !== day) : [...current, day]));
+    if (!(await saveSpeakDone(day, isDone))) setAccountOverride([day], !isDone);
   };
 
   const getTicks = (day: PlanDay) => ({
