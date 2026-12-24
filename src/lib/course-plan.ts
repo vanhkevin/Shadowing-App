@@ -1,14 +1,14 @@
 // The course for a collection: one video a day, the hand-picked first videos, then the rest of the collection.
 // A day is done when its video is marked done; progress is stored per video, so new videos never shift it.
-import type { PlanDay } from "@/components/course/ThirtyDayPlan";
-import type { CollectionId } from "@/data/collections";
+import type { PlanDay, PlanStats } from "@/components/course/ThirtyDayPlan";
+import { COLLECTION_IDS, type CollectionId } from "@/data/collections";
 import { PLAN_DAYS, SPEAK_TASKS } from "@/data/course-30-days";
 import { MIN_LATER_WEEK_VIDEOS, OLD_STUDY_DAYS_PER_WEEK, pairLaterVideos } from "@/data/course-weeks";
 import { getCourse, type Course } from "@/data/courses";
 import { PLAN_COURSE_ID, PLAN_SPEAK_BLOCK } from "@/data/plan-ids";
 import { READS, getReadHref } from "@/data/reads";
 import { getCatalog, getVideoCollection } from "./catalog";
-import { getCourseProgress, getCoursesProgress, getDoneToday, getReadsDone } from "./user-data";
+import { getCourseProgress, getCoursesProgress, getDoneToday, getReadsDone, getStudyStats } from "./user-data";
 
 export interface CourseLesson {
   day: number;
@@ -93,16 +93,29 @@ export interface ThirtyDayPlanData {
   // null when signed out.
   accountReadsDone: string[] | null;
   accountSpeakDone: number[] | null;
+  // Loaded once the plan is nearly done, for the summary at its end.
+  stats: PlanStats | null;
+}
+
+// Days begun before the learner changed collection keep the video they watched, and its tick.
+async function getLessonsWatchedElsewhere(collection: CollectionId): Promise<{ lessons: CourseLesson[]; done: Set<string> }[]> {
+  const plans = await Promise.all(COLLECTION_IDS.filter((id) => id !== collection).map(getCoursePlan));
+  const byCourse = await getCoursesProgress(plans.map(getDoneCourseId)).catch(() => null);
+  if (!byCourse) return [];
+  return plans
+    .map((plan) => ({ lessons: plan.lessons, done: new Set(byCourse[getDoneCourseId(plan)]?.[DONE_DAY] ?? []) }))
+    .filter(({ done }) => done.size > 0);
 }
 
 // The 30-day plan: each day one course video, one speaking task and one daily read.
 export async function getThirtyDayPlan(collection: CollectionId): Promise<ThirtyDayPlanData> {
   const plan = await getCoursePlan(collection);
-  const [videosDone, accountReadsDone, speakProgress, doneToday] = await Promise.all([
+  const [videosDone, accountReadsDone, speakProgress, doneToday, elsewhere] = await Promise.all([
     getPlanProgress(plan),
     getReadsDone().catch(() => null),
     getCourseProgress(PLAN_COURSE_ID).catch(() => null),
-    getDoneToday([getDoneCourseId(plan), PLAN_COURSE_ID]).catch(() => null),
+    getDoneToday().catch(() => null),
+    getLessonsWatchedElsewhere(collection),
   ]);
   const accountSpeakDone = speakProgress
     ? Object.entries(speakProgress)
@@ -110,20 +123,31 @@ export async function getThirtyDayPlan(collection: CollectionId): Promise<Thirty
         .map(([day]) => Number(day))
     : null;
   const days: PlanDay[] = Array.from({ length: PLAN_DAYS }, (_, i) => {
-    const lesson = plan.lessons[i];
+    const own = plan.lessons[i];
     const read = READS[i];
+    const isOwnDone = own !== undefined && (videosDone?.has(own.videoId) ?? false);
+    const isDoneToday = (videoId: string) => doneToday?.blocks.some((block) => block.courseId.endsWith(":done") && block.blockId === videoId) ?? false;
+    const isBegun = (accountSpeakDone?.includes(i + 1) ?? false) || (accountReadsDone?.includes(read.id) ?? false);
+    const other = isOwnDone
+      ? undefined
+      : elsewhere.flatMap(({ lessons, done }) => (lessons[i] && done.has(lessons[i].videoId) ? [lessons[i]] : [])).find((l) => isBegun || isDoneToday(l.videoId));
+    const lesson = other ?? own;
     return {
       day: i + 1,
-      watch: lesson ? { title: lesson.title, href: getLessonHref(lesson), isDone: videosDone?.has(lesson.videoId) ?? false } : null,
+      // Another collection's video isn't this course's day, so it opens on its own.
+      watch: lesson ? { title: lesson.title, href: other ? `/watch/${other.videoId}` : getLessonHref(lesson), isDone: isOwnDone || other !== undefined } : null,
       speak: SPEAK_TASKS[i],
       read: { id: read.id, title: read.title, href: getReadHref(read.id) },
       hasTaskDoneToday:
         doneToday !== null &&
         (doneToday.reads.includes(read.id) ||
-          doneToday.blocks.some((block) =>
-            block.courseId === PLAN_COURSE_ID ? block.day === i + 1 && block.blockId === PLAN_SPEAK_BLOCK : block.blockId === lesson?.videoId,
-          )),
+          (lesson !== undefined && isDoneToday(lesson.videoId)) ||
+          doneToday.blocks.some((block) => block.courseId === PLAN_COURSE_ID && block.day === i + 1 && block.blockId === PLAN_SPEAK_BLOCK)),
     };
   });
-  return { days, accountReadsDone, accountSpeakDone };
+  // From the last day on, so it is there when that day's last tick is made on this page.
+  const unfinished = days.filter((day) => !day.watch?.isDone || !accountSpeakDone?.includes(day.day) || !accountReadsDone?.includes(day.read.id));
+  const study = unfinished.length <= 1 ? await getStudyStats().catch(() => null) : null;
+  const stats = study && { totalMinutes: study.totalMinutes, activeDays: study.activeDays, wordsSaved: study.wordsSaved };
+  return { days, accountReadsDone, accountSpeakDone, stats };
 }

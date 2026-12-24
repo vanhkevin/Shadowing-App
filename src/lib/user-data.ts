@@ -378,12 +378,12 @@ export interface DoneToday {
 }
 
 // Course blocks and daily reads finished since midnight in the learner's time zone. null when signed out.
-export async function getDoneToday(courseIds: string[]): Promise<DoneToday | null> {
+export async function getDoneToday(): Promise<DoneToday | null> {
   const ctx = await getUserContext();
   if (!ctx) return null;
   const since = getDayStart(await getTimeZone(), await getLocalToday(), 0).toISOString();
   const [blocks, reads] = await Promise.all([
-    ctx.supabase.from("course_progress").select("course_id, day, block_id").in("course_id", courseIds).gte("completed_at", since),
+    ctx.supabase.from("course_progress").select("course_id, day, block_id").gte("completed_at", since),
     ctx.supabase.from("reads_done").select("read_id").gte("done_at", since),
   ]);
   return {

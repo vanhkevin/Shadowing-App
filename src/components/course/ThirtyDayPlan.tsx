@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { ProgressBar } from "@/components/Progress";
+import { StatTile } from "@/components/StatTile";
+import { formatHours } from "@/components/StudyStats";
 import type { SpeakTask } from "@/data/course-30-days";
 import { PLAN_GROUP_SIZE } from "@/data/plan-ids";
 import {
@@ -28,15 +30,23 @@ export interface PlanDay {
   hasTaskDoneToday: boolean;
 }
 
+export interface PlanStats {
+  totalMinutes: number;
+  activeDays: number;
+  wordsSaved: number;
+}
+
 interface ThirtyDayPlanProps {
   days: PlanDay[];
   // The reads saved to the account; null when signed out.
   accountReadsDone: string[] | null;
   // The days whose speaking task is ticked on the account; null when signed out.
   accountSpeakDone: number[] | null;
+  // For the summary at the end of the plan.
+  stats: PlanStats | null;
 }
 
-function usePlanTicks({ days, accountReadsDone, accountSpeakDone }: ThirtyDayPlanProps) {
+function usePlanTicks({ days, accountReadsDone, accountSpeakDone }: Omit<ThirtyDayPlanProps, "stats">) {
   const isSignedIn = accountSpeakDone !== null;
   const readsDone = useReadsDone(accountReadsDone);
   const localSpeakDone = useSyncExternalStore(subscribeSpeakDone, readSpeakDone, () => NONE);
@@ -89,7 +99,7 @@ function usePlanTicks({ days, accountReadsDone, accountSpeakDone }: ThirtyDayPla
 }
 
 export function ThirtyDayPlan(props: ThirtyDayPlanProps) {
-  const { days } = props;
+  const { days, stats } = props;
   const { isSignedIn, getTicks, isDayDone, doneCount, current, finishedToday, toggleSpeakDone } = usePlanTicks(props);
   const groups = Array.from({ length: Math.ceil(days.length / PLAN_GROUP_SIZE) }, (_, i) =>
     days.slice(i * PLAN_GROUP_SIZE, (i + 1) * PLAN_GROUP_SIZE),
@@ -99,6 +109,12 @@ export function ThirtyDayPlan(props: ThirtyDayPlanProps) {
     <>
       <section className="card sk-listen mt-6 p-4 sm:p-5">
         <ProgressBar value={doneCount} max={days.length} label={`${doneCount} of ${days.length} days done`} />
+        {finishedToday && (
+          <p role="status" className="mt-3 font-semibold text-ink">
+            Day {finishedToday.day} done. Nice work! Day {current.day} is up tomorrow.
+          </p>
+        )}
+        {isDayDone(current) && <PlanFinished stats={stats} />}
         {!isSignedIn && <p className="mt-2 text-sm text-muted">Sign in to tick off the videos you watch and keep your ticks on every device.</p>}
       </section>
       <div className="mt-4 space-y-3">
@@ -139,10 +155,11 @@ export function ThirtyDayPlan(props: ThirtyDayPlanProps) {
 
 // The plan's day on Home: today's three tasks, still there once they are done, and the whole plan one tap away.
 export function PlanToday(props: ThirtyDayPlanProps) {
-  const { days } = props;
+  const { days, stats } = props;
   const { getTicks, isDayDone, doneCount, current, finishedToday, toggleSpeakDone } = usePlanTicks(props);
   const shown = finishedToday ?? current;
-  const title = finishedToday ? `Day ${shown.day} done` : isDayDone(current) ? "All 30 days done" : `Day ${shown.day}`;
+  const isPlanDone = isDayDone(current);
+  const title = finishedToday ? `Day ${shown.day} done` : isPlanDone ? "All 30 days done" : `Day ${shown.day}`;
   return (
     <section aria-labelledby="plan-today-title" className="card animate-fade-up p-4 sm:p-5">
       <div className="flex items-start gap-3">
@@ -159,13 +176,45 @@ export function PlanToday(props: ThirtyDayPlanProps) {
       <div className="mt-3">
         <ProgressBar value={doneCount} max={days.length} label={`${doneCount} of ${days.length} days done`} />
       </div>
-      <ul className="mt-2">
-        <DayTasks day={shown} ticks={getTicks(shown)} onToggleSpeak={() => void toggleSpeakDone(shown.day)} />
-      </ul>
+      {isPlanDone ? (
+        <PlanFinished stats={stats} />
+      ) : (
+        <ul className="mt-2">
+          <DayTasks day={shown} ticks={getTicks(shown)} onToggleSpeak={() => void toggleSpeakDone(shown.day)} />
+        </ul>
+      )}
       {finishedToday && (
         <p className="mt-2 px-2 text-sm text-muted">Nice work today. Day {current.day} is up tomorrow. To go on now, open it in All days.</p>
       )}
     </section>
+  );
+}
+
+const NEXT_STEPS: { skill: string; icon: IconName; kind: string; title: string; href: string }[] = [
+  { skill: "sk-listen", icon: "headphones", kind: "Course", title: "Go on with one video a day", href: "/course" },
+  { skill: "sk-speak", icon: "mic", kind: "Speaking", title: "Talk with Emma about something new", href: "/speak" },
+  { skill: "sk-words", icon: "news", kind: "Daily read", title: "Read the next article", href: "/read" },
+];
+
+// The end of the plan: what the learner has built up in the app so far and where to go next.
+function PlanFinished({ stats }: { stats: PlanStats | null }) {
+  return (
+    <div className="mt-4">
+      <p className="text-ink">You finished the whole plan: 30 videos, 30 speaking tasks and 30 articles.</p>
+      {stats && (
+        <dl className="mt-3 grid gap-2 sm:grid-cols-3">
+          <StatTile label="Studied so far" value={formatHours(stats.totalMinutes)} />
+          <StatTile label="Study days" value={stats.activeDays} />
+          <StatTile label="Words saved" value={stats.wordsSaved} />
+        </dl>
+      )}
+      <h3 className="mt-4 font-extrabold text-ink">What to do next</h3>
+      <ul className="mt-1">
+        {NEXT_STEPS.map((step) => (
+          <TaskRow key={step.href} {...step} isDone={false} />
+        ))}
+      </ul>
+    </div>
   );
 }
 
