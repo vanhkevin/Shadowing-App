@@ -925,7 +925,15 @@ test("finishing a speaking task ticks its day in the 30-day plan", async ({ page
   });
   await page.route("**/api/speak/feedback", (route) => route.fulfill({ json: { transcript: "Good", feedback: null } }));
   await openPage(page, "/course/30-days");
-  const dayTwo = page.getByRole("listitem").filter({ hasText: /^Day 2/ });
+  const dayTwo = page.getByRole("region", { name: "Day 2" });
+  const openDayTwo = async () => {
+    await expect(async () => {
+      await page.getByRole("button", { name: /^Day 2,/ }).click();
+      await expect(dayTwo).toBeVisible({ timeout: 1000 });
+    }).toPass();
+  };
+  await expect(page.getByRole("region", { name: "Day 1" }).getByRole("link", { name: "Start watching" })).toBeVisible();
+  await openDayTwo();
   await expect(dayTwo.getByRole("button", { name: "Mark done" })).toBeVisible();
   await dayTwo.getByRole("link", { name: /Small talk with Emma/ }).click();
   const screen = page.getByRole("dialog", { name: "Talk with Emma" });
@@ -937,6 +945,7 @@ test("finishing a speaking task ticks its day in the 30-day plan", async ({ page
   // Signed out, the tick stays on this device.
   await expect.poll(() => page.evaluate(() => localStorage.getItem("plan-30-speak-done"))).toBe("[2]");
   await openPage(page, "/course/30-days");
+  await openDayTwo();
   await expect(dayTwo.getByRole("button", { name: "Done", exact: true })).toBeVisible();
 });
 

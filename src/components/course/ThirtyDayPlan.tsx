@@ -1,13 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { ProgressBar } from "@/components/Progress";
 import { StatTile } from "@/components/StatTile";
 import { formatHours } from "@/components/StudyStats";
 import type { SpeakTask } from "@/data/course-30-days";
-import { PLAN_GROUP_SIZE } from "@/data/plan-ids";
+import { getThumbnailUrl } from "@/lib/media";
 import {
   NONE,
   NO_OVERRIDES,
@@ -23,7 +24,7 @@ import { useReadsDone } from "@/lib/read-progress";
 
 export interface PlanDay {
   day: number;
-  watch: { title: string; href: string; isDone: boolean } | null;
+  watch: { videoId: string; title: string; href: string; isDone: boolean } | null;
   speak: SpeakTask;
   read: { id: string; title: string; href: string };
   // One of its tasks was finished today, as saved on the account.
@@ -98,58 +99,152 @@ function usePlanTicks({ days, accountReadsDone, accountSpeakDone }: Omit<ThirtyD
   return { isSignedIn, getTicks, isDayDone, doneCount, current: next ?? days[days.length - 1], finishedToday, toggleSpeakDone };
 }
 
+interface Ticks {
+  watch: boolean;
+  speak: boolean;
+  read: boolean;
+}
+
+const countTicks = (ticks: Ticks) => Object.values(ticks).filter(Boolean).length;
+const TASKS_PER_DAY = 3;
+
+// The plan page: one day at a time, today's first, beside a map of all 30 to pick another from.
 export function ThirtyDayPlan(props: ThirtyDayPlanProps) {
   const { days, stats } = props;
   const { isSignedIn, getTicks, isDayDone, doneCount, current, finishedToday, toggleSpeakDone } = usePlanTicks(props);
-  const groups = Array.from({ length: Math.ceil(days.length / PLAN_GROUP_SIZE) }, (_, i) =>
-    days.slice(i * PLAN_GROUP_SIZE, (i + 1) * PLAN_GROUP_SIZE),
-  );
+  // The day picked on the map; null follows the plan.
+  const [picked, setPicked] = useState<number | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const isPlanDone = isDayDone(current);
+  const planned = finishedToday ?? current;
+  const shown = days.find((day) => day.day === picked) ?? planned;
+  const isSummaryShown = isPlanDone && picked === null;
+
+  const pick = (day: number | null) => {
+    setPicked(day);
+    // On phones the map is below the day, which can be out of sight.
+    const panel = panelRef.current;
+    if (panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: "start" });
+  };
+
+  const getStatus = (day: PlanDay) => {
+    if (isDayDone(day)) return day === finishedToday ? "Done today" : "Done";
+    if (day === current) return finishedToday ? "Tomorrow" : "Today";
+    return null;
+  };
 
   return (
-    <>
-      <section className="card sk-listen mt-6 p-4 sm:p-5">
-        <ProgressBar value={doneCount} max={days.length} label={`${doneCount} of ${days.length} days done`} />
-        {finishedToday && (
-          <p role="status" className="mt-3 font-semibold text-ink">
-            Day {finishedToday.day} done. Nice work! Day {current.day} is up tomorrow.
-          </p>
+    <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
+      <div ref={panelRef} className="min-w-0 scroll-mt-4">
+        {isSummaryShown ? (
+          <section aria-labelledby="plan-done-title" className="card animate-fade-up p-4 sm:p-6">
+            <h2 id="plan-done-title" className="text-2xl font-extrabold text-ink">
+              All 30 days done
+            </h2>
+            <PlanFinished stats={stats} />
+          </section>
+        ) : (
+          <DayPanel
+            key={shown.day}
+            titleId="plan-day-title"
+            eyebrow={getStatus(shown) ?? "Coming up"}
+            title={`Day ${shown.day}`}
+            day={shown}
+            ticks={getTicks(shown)}
+            onToggleSpeak={() => void toggleSpeakDone(shown.day)}
+            action={
+              picked !== null &&
+              (isPlanDone || shown !== planned) && (
+                <button
+                  type="button"
+                  onClick={() => pick(null)}
+                  className="shrink-0 rounded-full bg-cream px-3 py-1.5 text-sm font-bold text-ink hover:bg-line"
+                >
+                  {isPlanDone ? "Summary" : `Back to day ${planned.day}`}
+                </button>
+              )
+            }
+            note={shown === finishedToday && `Nice work! Day ${current.day} is up tomorrow. To go on now, pick it on the map.`}
+          />
         )}
-        {isDayDone(current) && <PlanFinished stats={stats} />}
-        {!isSignedIn && <p className="mt-2 text-sm text-muted">Sign in to tick off the videos you watch and keep your ticks on every device.</p>}
-      </section>
-      <div className="mt-4 space-y-3">
-        {groups.map((group) => {
-          const first = group[0].day;
-          const last = group[group.length - 1].day;
-          return (
-            <details key={first} open={current.day >= first && current.day <= last} className="group card">
-              <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0 flex-1 font-extrabold text-ink">
-                  Days {first}–{last}
-                </span>
-                <span className="sk-review shrink-0 text-xs font-semibold text-sk">
-                  {group.filter(isDayDone).length}/{group.length}
-                </span>
-                <Icon name="chevronDown" className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" />
-              </summary>
-              <ol className="space-y-2 px-2 pb-3">
-                {group.map((day) => (
-                  <DayCard
-                    key={day.day}
-                    day={day}
-                    ticks={getTicks(day)}
-                    isDone={isDayDone(day)}
-                    isCurrent={day.day === current.day}
-                    isForTomorrow={finishedToday !== undefined}
-                    onToggleSpeak={() => void toggleSpeakDone(day.day)}
-                  />
-                ))}
-              </ol>
-            </details>
-          );
-        })}
       </div>
-    </>
+
+      <section aria-labelledby="plan-map-title" className="card sk-review p-4 sm:p-5 lg:sticky lg:top-6">
+        <h2 id="plan-map-title" className="mb-3 text-lg font-extrabold text-ink">
+          Your 30 days
+        </h2>
+        <ProgressBar value={doneCount} max={days.length} label={`${doneCount} of ${days.length} days done`} />
+        <ol className="mt-4 grid grid-cols-6 gap-2 sm:grid-cols-10 lg:grid-cols-6">
+          {days.map((day) => (
+            <li key={day.day} className="grid place-items-center">
+              <DayDot
+                day={day.day}
+                tickCount={countTicks(getTicks(day))}
+                status={getStatus(day)}
+                isCurrent={day === current && !isPlanDone}
+                isSelected={!isSummaryShown && day === shown}
+                onPick={() => pick(day.day)}
+              />
+            </li>
+          ))}
+        </ol>
+        {!isSignedIn && <p className="mt-4 text-sm text-muted">Sign in to tick off the videos you watch and keep your ticks on every device.</p>}
+      </section>
+    </div>
+  );
+}
+
+interface DayDotProps {
+  day: number;
+  tickCount: number;
+  status: string | null;
+  isCurrent: boolean;
+  isSelected: boolean;
+  onPick: () => void;
+}
+
+const RING_RADIUS = 20;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+// A day on the map: a tick when done, else its number in a ring that fills with each finished task.
+function DayDot({ day, tickCount, status, isCurrent, isSelected, onPick }: DayDotProps) {
+  const isDone = tickCount === TASKS_PER_DAY;
+  const progress = isDone ? null : tickCount > 0 ? `${tickCount} of ${TASKS_PER_DAY} done` : "not started";
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-label={[`Day ${day}`, status?.toLowerCase(), progress].filter(Boolean).join(", ")}
+      aria-pressed={isSelected}
+      className={`pressable relative grid size-11 place-items-center rounded-full text-sm font-bold outline-offset-2 ${isSelected ? "outline-2 outline-ink" : ""} ${
+        isDone ? "bg-sk text-white dark:text-black" : isCurrent ? "text-on-brand" : "text-muted hover:text-ink"
+      }`}
+    >
+      {isDone ? (
+        <Icon name="check" className="size-5" />
+      ) : (
+        <>
+          {isCurrent && <span className="absolute inset-1.5 rounded-full bg-brand" aria-hidden />}
+          <svg viewBox="0 0 44 44" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+            <circle cx="22" cy="22" r={RING_RADIUS} fill="none" strokeWidth="3" className="stroke-line" />
+            {tickCount > 0 && (
+              <circle
+                cx="22"
+                cy="22"
+                r={RING_RADIUS}
+                fill="none"
+                strokeWidth="3"
+                strokeLinecap="round"
+                className="stroke-[var(--sk)]"
+                strokeDasharray={RING_LENGTH}
+                strokeDashoffset={RING_LENGTH * (1 - tickCount / TASKS_PER_DAY)}
+              />
+            )}
+          </svg>
+          <span className="relative tabular-nums">{day}</span>
+        </>
+      )}
+    </button>
   );
 }
 
@@ -158,35 +253,177 @@ export function PlanToday(props: ThirtyDayPlanProps) {
   const { days, stats } = props;
   const { getTicks, isDayDone, doneCount, current, finishedToday, toggleSpeakDone } = usePlanTicks(props);
   const shown = finishedToday ?? current;
-  const isPlanDone = isDayDone(current);
-  const title = finishedToday ? `Day ${shown.day} done` : isPlanDone ? "All 30 days done" : `Day ${shown.day}`;
-  return (
-    <section aria-labelledby="plan-today-title" className="card animate-fade-up p-4 sm:p-5">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-wide text-accent">30-day plan</p>
-          <h2 id="plan-today-title" className="mt-0.5 text-xl font-extrabold text-ink">
-            {title}
-          </h2>
-        </div>
-        <Link href="/course/30-days" className="shrink-0 rounded-full bg-cream px-3 py-1.5 text-sm font-bold text-ink hover:bg-line">
-          All days
-        </Link>
-      </div>
-      <div className="mt-3">
-        <ProgressBar value={doneCount} max={days.length} label={`${doneCount} of ${days.length} days done`} />
-      </div>
-      {isPlanDone ? (
+  const eyebrow = `30-day plan · ${doneCount} of ${days.length} done`;
+  const allDays = (
+    <Link href="/course/30-days" className="shrink-0 rounded-full bg-cream px-3 py-1.5 text-sm font-bold text-ink hover:bg-line">
+      All days
+    </Link>
+  );
+  if (isDayDone(current)) {
+    return (
+      <section aria-labelledby="plan-today-title" className="card animate-fade-up p-4 sm:p-5">
+        <PanelHeading titleId="plan-today-title" eyebrow={eyebrow} title="All 30 days done" action={allDays} />
         <PlanFinished stats={stats} />
-      ) : (
-        <ul className="mt-2">
-          <DayTasks day={shown} ticks={getTicks(shown)} onToggleSpeak={() => void toggleSpeakDone(shown.day)} />
-        </ul>
-      )}
-      {finishedToday && (
-        <p className="mt-2 px-2 text-sm text-muted">Nice work today. Day {current.day} is up tomorrow. To go on now, open it in All days.</p>
-      )}
+      </section>
+    );
+  }
+  return (
+    <DayPanel
+      titleId="plan-today-title"
+      eyebrow={eyebrow}
+      title={finishedToday ? `Day ${shown.day} done` : `Day ${shown.day}`}
+      day={shown}
+      ticks={getTicks(shown)}
+      onToggleSpeak={() => void toggleSpeakDone(shown.day)}
+      action={allDays}
+      note={finishedToday && `Nice work today. Day ${current.day} is up tomorrow. To go on now, open it in All days.`}
+    />
+  );
+}
+
+interface PanelHeadingProps {
+  titleId: string;
+  eyebrow: string;
+  title: string;
+  action?: ReactNode;
+}
+
+function PanelHeading({ titleId, eyebrow, title, action }: PanelHeadingProps) {
+  return (
+    <div className="flex items-start gap-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-bold uppercase tracking-wide text-accent">{eyebrow}</p>
+        <h2 id={titleId} className="mt-0.5 text-2xl font-extrabold leading-tight text-ink">
+          {title}
+        </h2>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+interface DayPanelProps extends PanelHeadingProps {
+  day: PlanDay;
+  ticks: Ticks;
+  onToggleSpeak: () => void;
+  // Shown instead of the button once the day is done.
+  note?: string | false;
+}
+
+// One day of the plan: its video's picture, one button for the next task and the three tasks in order.
+function DayPanel({ titleId, eyebrow, title, action, day, ticks, onToggleSpeak, note }: DayPanelProps) {
+  const next =
+    day.watch && !ticks.watch
+      ? { label: "Start watching", icon: "play" as const, href: day.watch.href }
+      : !ticks.speak
+        ? { label: "Start speaking", icon: "mic" as const, href: day.speak.href }
+        : !ticks.read
+          ? { label: "Start reading", icon: "news" as const, href: day.read.href }
+          : null;
+  return (
+    <section aria-labelledby={titleId} className="card animate-fade-up overflow-hidden">
+      <div className="sm:flex sm:gap-5 sm:p-5 sm:pb-0">
+        {day.watch && (
+          <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-black sm:w-64 sm:self-start sm:rounded-2xl">
+            <Image
+              src={getThumbnailUrl(day.watch.videoId)}
+              alt=""
+              fill
+              loading="eager"
+              sizes="(min-width: 640px) 256px, 100vw"
+              className="object-cover"
+            />
+          </div>
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 pb-0 sm:p-0">
+          <PanelHeading titleId={titleId} eyebrow={eyebrow} title={title} action={action} />
+          {next ? (
+            <Link href={next.href} className="btn-3d btn-brand min-h-12 w-full px-6 sm:mt-auto sm:w-auto sm:self-start">
+              <Icon name={next.icon} className="size-5" />
+              {next.label}
+            </Link>
+          ) : (
+            note && (
+              <p role="status" className="text-ink">
+                {note}
+              </p>
+            )
+          )}
+        </div>
+      </div>
+      <ol className="p-2 pt-3 sm:px-3 sm:pb-3">
+        {day.watch ? (
+          <TaskRow step={1} skill="sk-listen" kind="Watch and shadow" title={day.watch.title} href={day.watch.href} isDone={ticks.watch} />
+        ) : (
+          <li className="flex items-center gap-3 p-2 text-sm text-muted">
+            <Icon name="headphones" className="size-5 shrink-0" />
+            This video is coming soon.
+          </li>
+        )}
+        <TaskRow
+          step={2}
+          skill="sk-speak"
+          kind={day.speak.kind}
+          title={day.speak.title}
+          href={day.speak.href}
+          isDone={ticks.speak}
+          onToggle={onToggleSpeak}
+        />
+        <TaskRow step={3} skill="sk-words" kind="Daily read" title={day.read.title} href={day.read.href} isDone={ticks.read} />
+      </ol>
     </section>
+  );
+}
+
+interface TaskRowProps {
+  step: number;
+  skill: string;
+  kind: string;
+  title: string;
+  href: string;
+  isDone: boolean;
+  // Only speaking can also be ticked by hand.
+  onToggle?: () => void;
+}
+
+function TaskRow({ step, skill, kind, title, href, isDone, onToggle }: TaskRowProps) {
+  const check = (
+    <span
+      className={`sk-review grid size-7 place-items-center rounded-full ${isDone ? "bg-sk text-white dark:text-black" : "border-2 border-muted"}`}
+    >
+      {isDone && <Icon name="check" className="size-4" />}
+    </span>
+  );
+  return (
+    <li className="flex items-center">
+      <Link href={href} className="pressable flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 hover:bg-cream active:bg-cream">
+        <span className={`${skill} grid size-10 shrink-0 place-items-center rounded-xl bg-sk-soft text-lg font-extrabold text-sk`} aria-hidden>
+          {step}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-bold uppercase tracking-wide text-muted">{kind}</span>
+          <span className={`block font-semibold leading-snug ${isDone ? "text-muted" : "text-ink"}`}>{title}</span>
+        </span>
+        {!onToggle && isDone && (
+          <span className="shrink-0">
+            {check}
+            <span className="sr-only">Done</span>
+          </span>
+        )}
+      </Link>
+      {onToggle && (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-pressed={isDone}
+          aria-label={isDone ? "Done" : "Mark done"}
+          title={isDone ? "Done" : "Mark done"}
+          className="pressable grid size-11 shrink-0 place-items-center rounded-full"
+        >
+          {check}
+        </button>
+      )}
+    </li>
   );
 }
 
@@ -211,115 +448,19 @@ function PlanFinished({ stats }: { stats: PlanStats | null }) {
       <h3 className="mt-4 font-extrabold text-ink">What to do next</h3>
       <ul className="mt-1">
         {NEXT_STEPS.map((step) => (
-          <TaskRow key={step.href} {...step} isDone={false} />
+          <li key={step.href}>
+            <Link href={step.href} className="pressable flex items-center gap-3 rounded-xl p-2 hover:bg-cream active:bg-cream">
+              <span className={`${step.skill} grid size-9 shrink-0 place-items-center rounded-xl bg-sk-soft text-sk`}>
+                <Icon name={step.icon} className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-bold uppercase tracking-wide text-muted">{step.kind}</span>
+                <span className="block font-semibold text-ink">{step.title}</span>
+              </span>
+            </Link>
+          </li>
         ))}
       </ul>
     </div>
-  );
-}
-
-interface DayCardProps {
-  day: PlanDay;
-  ticks: { watch: boolean; speak: boolean; read: boolean };
-  isDone: boolean;
-  isCurrent: boolean;
-  // Today's day is already done, so the current one is tomorrow's.
-  isForTomorrow: boolean;
-  onToggleSpeak: () => void;
-}
-
-function DayCard({ day, ticks, isDone, isCurrent, isForTomorrow, onToggleSpeak }: DayCardProps) {
-  return (
-    <li className={`rounded-2xl p-3 ${isCurrent ? "bg-brand-soft/60 ring-1 ring-brand/30" : ""}`}>
-      <p className="mb-1 flex items-center gap-2 px-1 font-extrabold text-ink">
-        Day {day.day}
-        {isDone && (
-          <span className="sk-review text-sk">
-            <Icon name="check" className="size-4" />
-            <span className="sr-only">, done</span>
-          </span>
-        )}
-        {isCurrent && !isDone && (
-          <span className="rounded-full bg-highlight px-2 py-0.5 text-xs font-bold text-highlight-ink">{isForTomorrow ? "Tomorrow" : "Today"}</span>
-        )}
-      </p>
-      <ul>
-        <DayTasks day={day} ticks={ticks} onToggleSpeak={onToggleSpeak} />
-      </ul>
-    </li>
-  );
-}
-
-interface DayTasksProps {
-  day: PlanDay;
-  ticks: { watch: boolean; speak: boolean; read: boolean };
-  onToggleSpeak: () => void;
-}
-
-function DayTasks({ day, ticks, onToggleSpeak }: DayTasksProps) {
-  return (
-    <>
-      {day.watch ? (
-        <TaskRow skill="sk-listen" icon="headphones" kind="Watch and shadow" title={day.watch.title} href={day.watch.href} isDone={ticks.watch} />
-      ) : (
-        <li className="flex items-center gap-3 p-2 text-sm text-muted">
-          <Icon name="headphones" className="size-5 shrink-0" />
-          This video is coming soon.
-        </li>
-      )}
-      <TaskRow
-        skill="sk-speak"
-        icon="mic"
-        kind={day.speak.kind}
-        title={day.speak.title}
-        href={day.speak.href}
-        isDone={ticks.speak}
-        onToggle={onToggleSpeak}
-      />
-      <TaskRow skill="sk-words" icon="news" kind="Daily read" title={day.read.title} href={day.read.href} isDone={ticks.read} />
-    </>
-  );
-}
-
-interface TaskRowProps {
-  skill: string;
-  icon: IconName;
-  kind: string;
-  title: string;
-  href: string;
-  isDone: boolean;
-  // Only speaking can also be ticked by hand.
-  onToggle?: () => void;
-}
-
-function TaskRow({ skill, icon, kind, title, href, isDone, onToggle }: TaskRowProps) {
-  return (
-    <li className="flex items-center gap-2">
-      <Link href={href} className="pressable flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 hover:bg-cream active:bg-cream">
-        <span className={`${skill} grid size-9 shrink-0 place-items-center rounded-xl bg-sk-soft text-sk`}>
-          <Icon name={icon} className="size-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs font-bold uppercase tracking-wide text-muted">{kind}</span>
-          <span className="block truncate font-semibold text-ink">{title}</span>
-        </span>
-        {!onToggle && isDone && (
-          <span className="sk-review shrink-0 text-sk">
-            <Icon name="check" className="size-5" />
-            <span className="sr-only">Done</span>
-          </span>
-        )}
-      </Link>
-      {onToggle && (
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-pressed={isDone}
-          className={`pressable shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${isDone ? "sk-review bg-sk text-white dark:text-black" : "bg-cream text-ink"}`}
-        >
-          {isDone ? "Done" : "Mark done"}
-        </button>
-      )}
-    </li>
   );
 }

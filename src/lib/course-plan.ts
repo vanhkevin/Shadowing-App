@@ -135,7 +135,7 @@ export async function getThirtyDayPlan(collection: CollectionId): Promise<Thirty
     return {
       day: i + 1,
       // Another collection's video isn't this course's day, so it opens on its own.
-      watch: lesson ? { title: lesson.title, href: other ? `/watch/${other.videoId}` : getLessonHref(lesson), isDone: isOwnDone || other !== undefined } : null,
+      watch: lesson ? { videoId: lesson.videoId, title: lesson.title, href: other ? `/watch/${other.videoId}` : getLessonHref(lesson), isDone: isOwnDone || other !== undefined } : null,
       speak: SPEAK_TASKS[i],
       read: { id: read.id, title: read.title, href: getReadHref(read.id) },
       hasTaskDoneToday:
