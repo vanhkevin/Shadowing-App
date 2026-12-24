@@ -5,8 +5,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { ProgressBar } from "@/components/Progress";
-import { StatTile } from "@/components/StatTile";
-import { formatHours } from "@/components/StudyStats";
 import type { SpeakTask } from "@/data/course-30-days";
 import { getThumbnailUrl } from "@/lib/media";
 import {
@@ -439,14 +437,21 @@ function PlanFinished({ stats }: { stats: PlanStats | null }) {
     <div className="mt-4">
       <p className="text-ink">You finished the whole plan: 30 videos, 30 speaking tasks and 30 articles.</p>
       {stats && (
-        <dl className="mt-3 grid gap-2 sm:grid-cols-3">
-          <StatTile label="Studied so far" value={formatHours(stats.totalMinutes)} />
-          <StatTile label="Study days" value={stats.activeDays} />
-          <StatTile label="Words saved" value={stats.wordsSaved} />
+        <dl className="mt-3 grid grid-cols-3 gap-2">
+          {[
+            { label: "Studied so far", value: stats.totalMinutes < 60 ? `${stats.totalMinutes} min` : `${Math.floor(stats.totalMinutes / 60)} h` },
+            { label: "Study days", value: stats.activeDays },
+            { label: "Words saved", value: stats.wordsSaved },
+          ].map(({ label, value }) => (
+            <div key={label} className="rounded-2xl bg-cream px-3 py-2.5">
+              <dt className="text-xs font-semibold text-muted">{label}</dt>
+              <dd className="text-xl font-extrabold leading-tight text-ink">{value}</dd>
+            </div>
+          ))}
         </dl>
       )}
       <h3 className="mt-4 font-extrabold text-ink">What to do next</h3>
-      <ul className="mt-1">
+      <ul className="-mx-2 mt-1">
         {NEXT_STEPS.map((step) => (
           <li key={step.href}>
             <Link href={step.href} className="pressable flex items-center gap-3 rounded-xl p-2 hover:bg-cream active:bg-cream">
