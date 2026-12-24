@@ -11,6 +11,7 @@ import { QuickAnswers } from "@/components/speak/LazyQuickAnswers";
 import type { QuickTopic } from "@/data/quick-answers";
 import { useUrlParam } from "@/hooks/useUrlParam";
 import { deleteQuickSession, loadQuickSession, loadQuickSessions, type QuickSessionSummary, type SavedQuickSession } from "@/lib/quick-history";
+import { tickSpeakTask } from "@/lib/plan-speak";
 import type { LineNarration } from "@/lib/story-audio";
 
 const AiTalk = dynamic(() => import("@/components/speak/AiTalk").then((mod) => mod.AiTalk));
@@ -84,14 +85,16 @@ export function TopicPractice({ topic, narration, chat, onClose }: TopicPractice
     step.open(`${isContinuing ? "quick" : "past"}-${id}`);
   };
 
+  const tickPlan = () => void tickSpeakTask(`/speak/topics/${topic.slug}`);
+
   if (step.value === "quick") {
-    return <QuickAnswers key="new" topic={topic} narration={narration} onClose={step.close} isKept={sessions !== null} resume={null} />;
+    return <QuickAnswers key="new" topic={topic} narration={narration} onClose={step.close} isKept={sessions !== null} onDone={tickPlan} resume={null} />;
   }
   if (step.value === "chat") return <AiTalk scene={chat} onClose={step.close} />;
   if (sessionId && loaded?.id === sessionId) {
     // A session that can't go on any more is shown instead.
     if (step.value?.startsWith("quick-") && loaded.canContinue) {
-      return <QuickAnswers key={loaded.id} topic={topic} narration={narration} onClose={step.close} isKept={sessions !== null} resume={loaded} />;
+      return <QuickAnswers key={loaded.id} topic={topic} narration={narration} onClose={step.close} isKept={sessions !== null} onDone={tickPlan} resume={loaded} />;
     }
     return <QuickSessionView topic={topic} session={loaded} onClose={step.close} onContinue={() => step.open(`quick-${loaded.id}`)} />;
   }

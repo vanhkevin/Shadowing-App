@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { WordInfo } from "./dictionary";
-import { getLocalToday } from "./study-day";
+import { getDayStart, getLocalToday, getTimeZone } from "./study-day";
 import { createClient } from "./supabase/server";
 
 export interface FavoriteVideo {
@@ -370,6 +370,30 @@ export async function getCoursesProgress(courseIds: string[]): Promise<Record<st
     ((byCourse[row.course_id] ??= {})[row.day] ??= []).push(row.block_id);
   }
   return byCourse;
+}
+
+export interface DoneToday {
+  blocks: { courseId: string; day: number; blockId: string }[];
+  reads: string[];
+}
+
+// Course blocks and daily reads finished since midnight in the learner's time zone. null when signed out.
+export async function getDoneToday(courseIds: string[]): Promise<DoneToday | null> {
+  const ctx = await getUserContext();
+  if (!ctx) return null;
+  const since = getDayStart(await getTimeZone(), await getLocalToday(), 0).toISOString();
+  const [blocks, reads] = await Promise.all([
+    ctx.supabase.from("course_progress").select("course_id, day, block_id").in("course_id", courseIds).gte("completed_at", since),
+    ctx.supabase.from("reads_done").select("read_id").gte("done_at", since),
+  ]);
+  return {
+    blocks: ((blocks.data ?? []) as { course_id: string; day: number; block_id: string }[]).map((row) => ({
+      courseId: row.course_id,
+      day: row.day,
+      blockId: row.block_id,
+    })),
+    reads: ((reads.data ?? []) as { read_id: string }[]).map((row) => row.read_id),
+  };
 }
 
 export interface StudyStats {

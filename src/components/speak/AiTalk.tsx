@@ -13,6 +13,7 @@ import { browserVoice } from "@/hooks/useLinePlayer";
 import { useRecorder } from "@/hooks/useRecorder";
 import { useTalkVoice } from "@/hooks/useTalkVoice";
 import { useUrlParam } from "@/hooks/useUrlParam";
+import { tickSpeakTask } from "@/lib/plan-speak";
 import type { TalkHelp } from "@/lib/talk";
 import { askTalk, keepMistakes, readIsTyping, writeIsTyping, type TalkLine } from "@/lib/talk-client";
 import { deleteTalk, isTalkId, loadTalk, loadTalks, saveTalk, toTalkBody, type TalkSummary } from "@/lib/talk-history";
@@ -239,6 +240,11 @@ export function AiTalk({ scene, onClose, onFinish }: AiTalkProps) {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => followUrl(pastParam.value), [pastParam.value]);
 
+  const complete = () => {
+    setIsDone(true);
+    void tickSpeakTask(`/speak/talk/${scene.slug}`);
+  };
+
   const send = async (answer: Answer) => {
     if (!line) return;
     stopVoice();
@@ -260,7 +266,7 @@ export function AiTalk({ scene, onClose, onFinish }: AiTalkProps) {
     const turn: AnsweredTurn = { id: nextIdRef.current++, ai: line, said: data.said, isTyped, recording };
     setTurns([...turns, turn]);
     setDraft("");
-    if (data.isOver) setIsDone(true);
+    if (data.isOver) complete();
     setPhase(data.isOver ? "over" : "turn");
     showLine(data.line);
     void check(turn);
@@ -319,7 +325,7 @@ export function AiTalk({ scene, onClose, onFinish }: AiTalkProps) {
   const finish = () => {
     stopVoice();
     requestRef.current?.abort();
-    setIsDone(true);
+    if (!isDone) complete();
     setPhase("recap");
     onFinish?.();
   };

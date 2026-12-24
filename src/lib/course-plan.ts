@@ -2,12 +2,13 @@
 // A day is done when its video is marked done; progress is stored per video, so new videos never shift it.
 import type { PlanDay } from "@/components/course/ThirtyDayPlan";
 import type { CollectionId } from "@/data/collections";
-import { PLAN_COURSE_ID, PLAN_DAYS, PLAN_SPEAK_BLOCK, SPEAK_TASKS } from "@/data/course-30-days";
+import { PLAN_DAYS, SPEAK_TASKS } from "@/data/course-30-days";
 import { MIN_LATER_WEEK_VIDEOS, OLD_STUDY_DAYS_PER_WEEK, pairLaterVideos } from "@/data/course-weeks";
 import { getCourse, type Course } from "@/data/courses";
+import { PLAN_COURSE_ID, PLAN_SPEAK_BLOCK } from "@/data/plan-ids";
 import { READS, getReadHref } from "@/data/reads";
 import { getCatalog, getVideoCollection } from "./catalog";
-import { getCourseProgress, getCoursesProgress, getReadsDone } from "./user-data";
+import { getCourseProgress, getCoursesProgress, getDoneToday, getReadsDone } from "./user-data";
 
 export interface CourseLesson {
   day: number;
@@ -97,10 +98,11 @@ export interface ThirtyDayPlanData {
 // The 30-day plan: each day one course video, one speaking task and one daily read.
 export async function getThirtyDayPlan(collection: CollectionId): Promise<ThirtyDayPlanData> {
   const plan = await getCoursePlan(collection);
-  const [videosDone, accountReadsDone, speakProgress] = await Promise.all([
+  const [videosDone, accountReadsDone, speakProgress, doneToday] = await Promise.all([
     getPlanProgress(plan),
     getReadsDone().catch(() => null),
     getCourseProgress(PLAN_COURSE_ID).catch(() => null),
+    getDoneToday([getDoneCourseId(plan), PLAN_COURSE_ID]).catch(() => null),
   ]);
   const accountSpeakDone = speakProgress
     ? Object.entries(speakProgress)
@@ -115,6 +117,12 @@ export async function getThirtyDayPlan(collection: CollectionId): Promise<Thirty
       watch: lesson ? { title: lesson.title, href: getLessonHref(lesson), isDone: videosDone?.has(lesson.videoId) ?? false } : null,
       speak: SPEAK_TASKS[i],
       read: { id: read.id, title: read.title, href: getReadHref(read.id) },
+      hasTaskDoneToday:
+        doneToday !== null &&
+        (doneToday.reads.includes(read.id) ||
+          doneToday.blocks.some((block) =>
+            block.courseId === PLAN_COURSE_ID ? block.day === i + 1 && block.blockId === PLAN_SPEAK_BLOCK : block.blockId === lesson?.videoId,
+          )),
     };
   });
   return { days, accountReadsDone, accountSpeakDone };

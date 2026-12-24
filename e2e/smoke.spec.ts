@@ -917,6 +917,29 @@ test("home puts today's 30-day plan first", async ({ page, context, baseURL }) =
   await page.waitForURL(/\/course\/30-days$/);
 });
 
+test("finishing a speaking task ticks its day in the 30-day plan", async ({ page }) => {
+  const line = (text: string) => ({ text, sig: "x", sayUrl: null });
+  await page.route("**/api/speak/talk", (route) => {
+    const isStart = route.request().postData()?.includes('"action":"start"');
+    return route.fulfill({ json: isStart ? { line: line("Hi! How are you?") } : { said: "Good", line: line("Nice to meet you. Bye!"), isOver: true } });
+  });
+  await page.route("**/api/speak/feedback", (route) => route.fulfill({ json: { transcript: "Good", feedback: null } }));
+  await openPage(page, "/course/30-days");
+  const dayTwo = page.getByRole("listitem").filter({ hasText: /^Day 2/ });
+  await expect(dayTwo.getByRole("button", { name: "Mark done" })).toBeVisible();
+  await dayTwo.getByRole("link", { name: /Small talk with Emma/ }).click();
+  const screen = page.getByRole("dialog", { name: "Talk with Emma" });
+  await screen.getByRole("button", { name: "Type", exact: true }).click();
+  await screen.getByRole("button", { name: "Start talking" }).click();
+  await screen.getByLabel("Your answer").fill("Good");
+  await screen.getByRole("button", { name: "Send" }).click();
+  await expect(screen.getByRole("button", { name: "See how I did" })).toBeVisible();
+  // Signed out, the tick stays on this device.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("plan-30-speak-done"))).toBe("[2]");
+  await openPage(page, "/course/30-days");
+  await expect(dayTwo.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+});
+
 test("a scene to dub opens from Speaking, with its lines to practise", async ({ page }) => {
   await page.goto("/speak");
   const tabs = page.getByRole("navigation", { name: "Speaking" });

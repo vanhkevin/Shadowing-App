@@ -2,10 +2,21 @@
 
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
-import { setCourseBlockDone } from "@/app/actions";
 import { Icon, type IconName } from "@/components/Icon";
 import { ProgressBar } from "@/components/Progress";
-import { PLAN_COURSE_ID, PLAN_GROUP_SIZE, PLAN_SPEAK_BLOCK, type SpeakTask } from "@/data/course-30-days";
+import type { SpeakTask } from "@/data/course-30-days";
+import { PLAN_GROUP_SIZE } from "@/data/plan-ids";
+import {
+  NONE,
+  NO_OVERRIDES,
+  applyOverrides,
+  getAccountOverrides,
+  readSpeakDone,
+  saveSpeakDone,
+  setAccountOverride,
+  subscribeSpeakDone,
+  writeSpeakDone,
+} from "@/lib/plan-speak";
 import { useReadsDone } from "@/lib/read-progress";
 
 export interface PlanDay {
@@ -13,6 +24,8 @@ export interface PlanDay {
   watch: { title: string; href: string; isDone: boolean } | null;
   speak: SpeakTask;
   read: { id: string; title: string; href: string };
+  // One of its tasks was finished today, as saved on the account.
+  hasTaskDoneToday: boolean;
 }
 
 interface ThirtyDayPlanProps {
@@ -22,77 +35,6 @@ interface ThirtyDayPlanProps {
   // The days whose speaking task is ticked on the account; null when signed out.
   accountSpeakDone: number[] | null;
 }
-
-// Speaking has no "done" of its own, so the plan keeps its own ticks: on the account when signed in, otherwise on
-// this device. Ticks made while signed out move to the account at the next signed-in visit.
-const SPEAK_KEY = "plan-30-speak-done";
-const SPEAK_EVENT = "plan-30-speak-change";
-const NONE: readonly number[] = [];
-let cachedRaw: string | null = null;
-let cachedDays: readonly number[] = NONE;
-
-function readSpeakDone(): readonly number[] {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(SPEAK_KEY);
-  } catch {
-    return NONE;
-  }
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    try {
-      const days: unknown = JSON.parse(raw ?? "[]");
-      cachedDays = Array.isArray(days) ? days.filter((day): day is number => typeof day === "number") : NONE;
-    } catch {
-      cachedDays = NONE;
-    }
-  }
-  return cachedDays;
-}
-
-function subscribeSpeakDone(onChange: () => void): () => void {
-  window.addEventListener("storage", onChange);
-  window.addEventListener(SPEAK_EVENT, onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener(SPEAK_EVENT, onChange);
-  };
-}
-
-function writeSpeakDone(days: readonly number[]): void {
-  try {
-    localStorage.setItem(SPEAK_KEY, JSON.stringify(days));
-    window.dispatchEvent(new Event(SPEAK_EVENT));
-  } catch {
-    // Private mode: nothing is remembered on this device.
-  }
-}
-
-// Account ticks made in this tab. Going back to a page can show it with the server data it had before, so every
-// plan view applies these on top of what the server sent.
-const NO_OVERRIDES: ReadonlyMap<number, boolean> = new Map();
-let accountOverrides = NO_OVERRIDES;
-const getAccountOverrides = () => accountOverrides;
-
-function setAccountOverride(days: readonly number[], isDone: boolean): void {
-  const next = new Map(accountOverrides);
-  for (const day of days) next.set(day, isDone);
-  accountOverrides = next;
-  window.dispatchEvent(new Event(SPEAK_EVENT));
-}
-
-function applyOverrides(days: readonly number[], overrides: ReadonlyMap<number, boolean>): readonly number[] {
-  if (overrides.size === 0) return days;
-  const done = new Set(days);
-  for (const [day, isDone] of overrides) {
-    if (isDone) done.add(day);
-    else done.delete(day);
-  }
-  return [...done];
-}
-
-const saveSpeakDone = async (day: number, isDone: boolean) =>
-  (await setCourseBlockDone({ courseId: PLAN_COURSE_ID, day, blockId: PLAN_SPEAK_BLOCK, isDone })).ok;
 
 function usePlanTicks({ days, accountReadsDone, accountSpeakDone }: ThirtyDayPlanProps) {
   const isSignedIn = accountSpeakDone !== null;
@@ -134,13 +76,21 @@ function usePlanTicks({ days, accountReadsDone, accountSpeakDone }: ThirtyDayPla
   });
   const isDayDone = (day: PlanDay) => Object.values(getTicks(day)).every(Boolean);
   const doneCount = days.filter(isDayDone).length;
-  const current = days.find((day) => !isDayDone(day)) ?? days[days.length - 1];
-  return { isSignedIn, getTicks, isDayDone, doneCount, current, toggleSpeakDone };
+  const next = days.find((day) => !isDayDone(day));
+  // One day a day: once a day is finished, the next one waits until tomorrow. A tick the server hasn't sent yet was
+  // made just now.
+  const isFinishedToday = (day: PlanDay) =>
+    isDayDone(day) &&
+    (day.hasTaskDoneToday ||
+      (accountSpeakDone !== null && !accountSpeakDone.includes(day.day)) ||
+      (accountReadsDone !== null && !accountReadsDone.includes(day.read.id)));
+  const finishedToday = next ? days.findLast(isFinishedToday) : undefined;
+  return { isSignedIn, getTicks, isDayDone, doneCount, current: next ?? days[days.length - 1], finishedToday, toggleSpeakDone };
 }
 
 export function ThirtyDayPlan(props: ThirtyDayPlanProps) {
   const { days } = props;
-  const { isSignedIn, getTicks, isDayDone, doneCount, current, toggleSpeakDone } = usePlanTicks(props);
+  const { isSignedIn, getTicks, isDayDone, doneCount, current, finishedToday, toggleSpeakDone } = usePlanTicks(props);
   const groups = Array.from({ length: Math.ceil(days.length / PLAN_GROUP_SIZE) }, (_, i) =>
     days.slice(i * PLAN_GROUP_SIZE, (i + 1) * PLAN_GROUP_SIZE),
   );
@@ -174,6 +124,7 @@ export function ThirtyDayPlan(props: ThirtyDayPlanProps) {
                     ticks={getTicks(day)}
                     isDone={isDayDone(day)}
                     isCurrent={day.day === current.day}
+                    isForTomorrow={finishedToday !== undefined}
                     onToggleSpeak={() => void toggleSpeakDone(day.day)}
                   />
                 ))}
@@ -186,19 +137,19 @@ export function ThirtyDayPlan(props: ThirtyDayPlanProps) {
   );
 }
 
-// The plan's current day on Home: its three tasks first, the whole plan one tap away.
+// The plan's day on Home: today's three tasks, still there once they are done, and the whole plan one tap away.
 export function PlanToday(props: ThirtyDayPlanProps) {
   const { days } = props;
-  const { getTicks, isDayDone, doneCount, current, toggleSpeakDone } = usePlanTicks(props);
-  const isDone = isDayDone(current);
-  const ticks = getTicks(current);
+  const { getTicks, isDayDone, doneCount, current, finishedToday, toggleSpeakDone } = usePlanTicks(props);
+  const shown = finishedToday ?? current;
+  const title = finishedToday ? `Day ${shown.day} done` : isDayDone(current) ? "All 30 days done" : `Day ${shown.day}`;
   return (
     <section aria-labelledby="plan-today-title" className="card animate-fade-up p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-wide text-accent">30-day plan</p>
           <h2 id="plan-today-title" className="mt-0.5 text-xl font-extrabold text-ink">
-            {isDone ? "All 30 days done" : `Day ${current.day}`}
+            {title}
           </h2>
         </div>
         <Link href="/course/30-days" className="shrink-0 rounded-full bg-cream px-3 py-1.5 text-sm font-bold text-ink hover:bg-line">
@@ -209,8 +160,11 @@ export function PlanToday(props: ThirtyDayPlanProps) {
         <ProgressBar value={doneCount} max={days.length} label={`${doneCount} of ${days.length} days done`} />
       </div>
       <ul className="mt-2">
-        <DayTasks day={current} ticks={ticks} onToggleSpeak={() => void toggleSpeakDone(current.day)} />
+        <DayTasks day={shown} ticks={getTicks(shown)} onToggleSpeak={() => void toggleSpeakDone(shown.day)} />
       </ul>
+      {finishedToday && (
+        <p className="mt-2 px-2 text-sm text-muted">Nice work today. Day {current.day} is up tomorrow. To go on now, open it in All days.</p>
+      )}
     </section>
   );
 }
@@ -220,10 +174,12 @@ interface DayCardProps {
   ticks: { watch: boolean; speak: boolean; read: boolean };
   isDone: boolean;
   isCurrent: boolean;
+  // Today's day is already done, so the current one is tomorrow's.
+  isForTomorrow: boolean;
   onToggleSpeak: () => void;
 }
 
-function DayCard({ day, ticks, isDone, isCurrent, onToggleSpeak }: DayCardProps) {
+function DayCard({ day, ticks, isDone, isCurrent, isForTomorrow, onToggleSpeak }: DayCardProps) {
   return (
     <li className={`rounded-2xl p-3 ${isCurrent ? "bg-brand-soft/60 ring-1 ring-brand/30" : ""}`}>
       <p className="mb-1 flex items-center gap-2 px-1 font-extrabold text-ink">
@@ -234,7 +190,9 @@ function DayCard({ day, ticks, isDone, isCurrent, onToggleSpeak }: DayCardProps)
             <span className="sr-only">, done</span>
           </span>
         )}
-        {isCurrent && !isDone && <span className="rounded-full bg-highlight px-2 py-0.5 text-xs font-bold text-highlight-ink">Today</span>}
+        {isCurrent && !isDone && (
+          <span className="rounded-full bg-highlight px-2 py-0.5 text-xs font-bold text-highlight-ink">{isForTomorrow ? "Tomorrow" : "Today"}</span>
+        )}
       </p>
       <ul>
         <DayTasks day={day} ticks={ticks} onToggleSpeak={onToggleSpeak} />
@@ -281,7 +239,7 @@ interface TaskRowProps {
   title: string;
   href: string;
   isDone: boolean;
-  // Only speaking is ticked by hand.
+  // Only speaking can also be ticked by hand.
   onToggle?: () => void;
 }
 

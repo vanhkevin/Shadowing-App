@@ -19,7 +19,7 @@ export default function ThirtyDayPlanPage() {
         <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink md:text-3xl">30-day plan</h1>
         <p className="mt-2 text-muted">
           Three short tasks a day: watch and shadow one video, speak for a few minutes, then read one article. A day is done when all three are
-          ticked. About 30 to 40 minutes a day.
+          ticked and the next one is up tomorrow. About 30 to 40 minutes a day.
         </p>
         <Suspense fallback={<CourseSkeleton />}>
           <PlanWithProgress />
