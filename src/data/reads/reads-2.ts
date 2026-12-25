@@ -51,17 +51,29 @@ export const READS_2: DailyRead[] = [
     questions: [
       {
         question: "What did Popper think was the better question in politics?",
-        options: ["How can we remove bad rulers without violence?", "How can we make rulers rich?", "Who should rule?"],
+        options: [
+          "How can we remove bad rulers without violence?",
+          "How can we find the wisest person to rule us?",
+          "How can we make sure the people always choose well?",
+        ],
         answer: 0,
       },
       {
         question: "When do losers accept defeat, according to the article?",
-        options: ["When the rules were fair and they will get another real chance", "When they are paid", "When the winner is popular"],
+        options: [
+          "When the rules are fair and they can try again",
+          "When the winner promises to give them some power",
+          "When they lose by a very large number of votes",
+        ],
         answer: 0,
       },
       {
         question: "What does Przeworski's sentence mean?",
-        options: ["If one side can never lose, it is not a democracy", "Elections are not important", "Only big parties can win"],
+        options: [
+          "If one side can never lose, it is not a democracy",
+          "If a party loses, the election was not fair",
+          "If many parties lose, democracy has stopped working",
+        ],
         answer: 0,
       },
     ],
@@ -124,17 +136,29 @@ export const READS_2: DailyRead[] = [
     questions: [
       {
         question: "What happened in the New York court case in 2023?",
-        options: ["A chatbot won the case", "Lawyers gave the court cases that a chatbot had invented", "The judge used AI to decide"],
+        options: [
+          "A judge asked a chatbot to choose the winner",
+          "Lawyers used cases that a chatbot had invented",
+          "A chatbot was allowed to speak as a lawyer",
+        ],
         answer: 1,
       },
       {
         question: "According to the 2025 paper, why do many tests encourage AI to guess?",
-        options: ["They are written by machines", "They give nothing for “I don't know”", "They are too short"],
+        options: [
+          "They take away points for every wrong answer",
+          "They give nothing for “I don't know”",
+          "They ask questions that nobody can answer",
+        ],
         answer: 1,
       },
       {
         question: "What is the deeper lesson of the article?",
-        options: ["Confident people are always right", "Fluency is about how something is said, not whether it is true", "Never use AI"],
+        options: [
+          "People who speak with confidence usually know the facts",
+          "Sounding fluent is not the same as being right",
+          "AI should never be used for writing first drafts",
+        ],
         answer: 1,
       },
     ],
@@ -196,17 +220,21 @@ export const READS_2: DailyRead[] = [
     questions: [
       {
         question: "According to consequentialism, what matters most?",
-        options: ["What your family thinks", "Following rules", "The result of the action"],
+        options: ["The rule you follow", "The feelings you have when you act", "The result of the action"],
         answer: 2,
       },
       {
         question: "What did Kant say about people?",
-        options: ["They should always follow the majority", "They are like machines", "They must never be treated merely as a means to an end"],
+        options: [
+          "They should choose what helps the largest number",
+          "They can be used as tools if it saves lives",
+          "They must never be used merely as tools",
+        ],
         answer: 2,
       },
       {
         question: "Why do most people refuse to push the person off the bridge?",
-        options: ["The numbers are different", "The bridge is too high", "Pushing someone uses them as a tool"],
+        options: ["More people would die than with the lever", "They don't believe it would stop the train", "Pushing someone uses them as a tool"],
         answer: 2,
       },
     ],
@@ -264,17 +292,25 @@ export const READS_2: DailyRead[] = [
     questions: [
       {
         question: "What do attackers usually look for?",
-        options: ["The weakest part of a system", "The most expensive computer", "The strongest part of a system"],
+        options: ["The weakest part of a system", "The newest part", "The most expensive part of a system"],
         answer: 0,
       },
       {
         question: "What is social engineering?",
-        options: ["Tricking people into giving access or information", "Building social media apps", "Repairing networks"],
+        options: [
+          "Tricking people into giving access or information",
+          "Teaching workers how to use social media safely",
+          "Breaking passwords with a very fast computer",
+        ],
         answer: 0,
       },
       {
         question: "What does NIST now say about passwords?",
-        options: ["Length matters more than strange symbols", "Change them every week", "Use only symbols"],
+        options: [
+          "Length matters more than strange symbols",
+          "Symbols matter more than the number of letters",
+          "People should change them every few months",
+        ],
         answer: 0,
       },
     ],
@@ -336,17 +372,29 @@ export const READS_2: DailyRead[] = [
     questions: [
       {
         question: "How did Bernard Suits define playing a game?",
-        options: ["Winning against others", "The voluntary attempt to overcome unnecessary obstacles", "Exercise for health"],
+        options: [
+          "Trying to beat other people under strict rules",
+          "Freely trying to overcome unnecessary obstacles",
+          "Reaching a goal in the easiest possible way",
+        ],
         answer: 1,
       },
       {
         question: "What did students do after their team won, in Cialdini's study?",
-        options: ["Studied harder", "Wore more university clothes and said “we won”", "Stopped watching games"],
+        options: [
+          "They said “they won” and went back to their studies",
+          "They said “we won” and wore university clothes",
+          "They bought tickets for the next game",
+        ],
         answer: 1,
       },
       {
         question: "According to the article, what does supporting a team give people?",
-        options: ["Better health", "A group to belong to and a shared story", "Money"],
+        options: [
+          "A practical change in their daily lives",
+          "A group to belong to and a shared story",
+          "A chance to forget their feelings for a while",
+        ],
         answer: 1,
       },
     ],
@@ -408,17 +456,25 @@ export const READS_2: DailyRead[] = [
     questions: [
       {
         question: "What did engineers find in the Harvard Mark II in 1947?",
-        options: ["A mistake in the logbook", "A broken cable", "A moth stuck inside the machine"],
+        options: ["A broken cable", "A wrong number written in the logbook", "A moth stuck inside the machine"],
         answer: 2,
       },
       {
         question: "What is the third step of debugging in the article?",
-        options: ["Ask a friend", "Delete the code", "Design a test that could prove the hypothesis wrong"],
+        options: [
+          "Look for more proof that your first idea is right",
+          "Change several things at once and see what happens",
+          "Design a test that could prove your idea wrong",
+        ],
         answer: 2,
       },
       {
         question: "What did Popper say about scientific theories?",
-        options: ["They can be proved true forever", "Scientists should trust their first idea", "One clear failed test can prove a theory false"],
+        options: [
+          "Enough good tests can prove them true forever",
+          "They don't need tests if experts agree",
+          "One clear failed test can prove them false",
+        ],
         answer: 2,
       },
     ],
@@ -477,17 +533,21 @@ export const READS_2: DailyRead[] = [
     questions: [
       {
         question: "What do the prisoners believe is the real world?",
-        options: ["The shadows on the wall", "The sun", "The fire"],
+        options: ["The shadows on the wall", "The fire", "The objects that people carry past"],
         answer: 0,
       },
       {
         question: "What happens when the freed prisoner returns to the cave?",
-        options: ["The others laugh and think going up is dangerous", "Everyone leaves the cave", "The fire goes out"],
+        options: ["The others laugh and refuse to leave", "The others thank them and follow them out", "The others have already left the cave"],
         answer: 0,
       },
       {
         question: "What is education, according to Plato?",
-        options: ["Turning the whole person around to face what is real", "Putting information into empty heads", "Learning to play shadow games"],
+        options: [
+          "Turning the whole person to face what is real",
+          "Putting as much information as possible into the mind",
+          "Learning to describe the shadows better than others",
+        ],
         answer: 0,
       },
     ],
@@ -550,20 +610,20 @@ export const READS_2: DailyRead[] = [
       {
         question: "Why did humans develop a love of sugar, fat and salt?",
         options: [
-          "Because food companies taught us",
-          "Because these tastes helped people survive when food was scarce",
-          "Because they are good for the teeth",
+          "Food companies taught children to like these tastes",
+          "These tastes helped people survive hard times",
+          "These foods were everywhere in the past",
         ],
         answer: 1,
       },
       {
         question: "What happened on the ultra-processed diet in Hall's study?",
-        options: ["Nothing changed", "People ate about 500 more calories a day", "People ate less"],
+        options: ["They ate more slowly and enjoyed food less", "They ate about 500 more calories a day", "They ate about 500 fewer calories a day"],
         answer: 1,
       },
       {
         question: "What strategy does the article suggest?",
-        options: ["Stop eating completely", "Change your environment", "Use more willpower"],
+        options: ["Use more willpower", "Change your environment", "Stop eating sugar, fat and salt completely"],
         answer: 1,
       },
     ],
@@ -629,17 +689,25 @@ export const READS_2: DailyRead[] = [
     questions: [
       {
         question: "What did Turing replace the question “Can machines think?” with?",
-        options: ["A test of speed", "A maths problem", "A game where a judge chats with a human and a machine"],
+        options: [
+          "A maths exam that only a machine could pass",
+          "A race to see which computer works fastest",
+          "A chat game with a human and a machine",
+        ],
         answer: 2,
       },
       {
         question: "What was Searle's point with the Chinese room?",
-        options: ["Chinese is hard to learn", "Computers are faster than people", "Following rules about symbols is not the same as understanding"],
+        options: [
+          "A computer needs more rules to learn Chinese",
+          "People follow rules more carefully than computers",
+          "Following rules is not the same as understanding",
+        ],
         answer: 2,
       },
       {
         question: "What does the systems reply say?",
-        options: ["The man understands Chinese", "The room should be bigger", "Maybe the whole system understands, even if the person doesn't"],
+        options: ["Maybe the person slowly learns some Chinese", "Maybe the rule book is missing some symbols", "Maybe the whole system understands"],
         answer: 2,
       },
     ],
@@ -701,17 +769,25 @@ export const READS_2: DailyRead[] = [
     questions: [
       {
         question: "What was Montesquieu's solution to the danger of power?",
-        options: ["Arrange things so that power checks power", "Give one person total power", "Find better leaders"],
+        options: ["Arrange things so that power checks power", "Choose leaders who are honest and intelligent", "Give all the power to the courts"],
         answer: 0,
       },
       {
         question: "What did Madison mean by “If men were angels, no government would be necessary”?",
-        options: ["Because people are not perfect, we need systems to limit them", "Angels should run governments", "Government is never necessary"],
+        options: [
+          "People are not perfect, so power needs limits",
+          "People are good, so they don't need any rules",
+          "Leaders should try to live like angels",
+        ],
         answer: 0,
       },
       {
         question: "Which example from outside government does the article give?",
-        options: ["Code reviewed by someone other than its writer", "Cooking at home", "Playing sports"],
+        options: [
+          "Code is checked by someone who didn't write it",
+          "The fastest programmer leads the whole team",
+          "A company spends its money without asking anyone",
+        ],
         answer: 0,
       },
     ],

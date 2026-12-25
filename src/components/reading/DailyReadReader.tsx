@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { ArticleLayout, type ArticleBlock, type ArticleNotes } from "@/components/reading/ArticleLayout";
 import { PhotoFigure } from "@/components/reading/PhotoFigure";
 import { getReadHref, getReadImage, getReadInlineImage, type DailyRead, type ReadListItem } from "@/data/reads";
+import { shuffle } from "@/lib/day-test";
 import { markReadDone, useReadsDone } from "@/lib/read-progress";
 import type { StoryAudio } from "@/lib/story-audio";
 
@@ -157,7 +158,10 @@ function ReadExtras({ read, next, notes, accountDone }: ReadExtrasProps) {
                 {q + 1}. {question.question}
               </p>
               <div className="mt-2 grid gap-2">
-                {question.options.map((option, o) => {
+                {shuffle(
+                  question.options.map((option, o) => ({ option, o })),
+                  Number(read.id.replace(/\D/g, "")) * 31 + q * 10,
+                ).map(({ option, o }) => {
                   const pick = picks[q];
                   const isRight = o === question.answer;
                   const state =

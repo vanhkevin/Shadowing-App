@@ -51,17 +51,21 @@ export const READS_3: DailyRead[] = [
     questions: [
       {
         question: "What question does the new way of thinking ask?",
-        options: ["How can we make every part perfect?", "When this part fails, what happens to the whole?", "Who caused the failure?"],
+        options: [
+          "How can we make sure that no part ever fails?",
+          "What happens to the whole when this part fails?",
+          "Which engineer made the mistake this time?",
+        ],
         answer: 1,
       },
       {
         question: "What does Chaos Monkey do?",
-        options: ["Finds bugs in code", "Randomly turns off servers to test the system", "Makes videos faster"],
+        options: ["It finds bugs in code", "It turns off servers at random", "It turns servers on again after they fail"],
         answer: 1,
       },
       {
         question: "According to Richard Cook, what do disasters usually need?",
-        options: ["Bad luck only", "Several small failures to line up", "One big mistake"],
+        options: ["One very big mistake by one person", "Several small failures at the same time", "A system that is too old to repair"],
         answer: 1,
       },
     ],
@@ -120,17 +124,25 @@ export const READS_3: DailyRead[] = [
     questions: [
       {
         question: "Why was Snowball's ability important to scientists?",
-        options: ["It was the first bird on the internet", "Parrots are good singers", "Very few animals can change their movements to match a beat"],
+        options: [
+          "Most birds can dance better than chimpanzees",
+          "Snowball had learned by copying a dancer in the room",
+          "Very few animals can move to match a beat",
+        ],
         answer: 2,
       },
       {
         question: "What did Hove and Risen find?",
-        options: ["Tapping makes people tired", "Music is not social", "People liked the researcher more after tapping in time together"],
+        options: [
+          "Tapping out of time made people laugh and relax",
+          "People liked the researcher more when tapping alone",
+          "Tapping in time made people like the researcher more",
+        ],
         answer: 2,
       },
       {
         question: "Which ability seems linked to moving to a beat?",
-        options: ["Flying", "Running fast", "Vocal learning, learning new sounds by copying"],
+        options: ["Living together in large groups", "Being able to run or fly fast", "Learning new sounds by copying"],
         answer: 2,
       },
     ],
@@ -195,17 +207,17 @@ export const READS_3: DailyRead[] = [
     questions: [
       {
         question: "What does eudaimonia mean, according to the article?",
-        options: ["Living well or flourishing", "Being rich", "A happy mood"],
+        options: ["Living well over a whole life", "A happy mood", "Having enough money and fame for a whole life"],
         answer: 0,
       },
       {
         question: "How do we develop virtues, according to Aristotle?",
-        options: ["By doing virtuous acts again and again", "By reading books about them", "By being born with them"],
+        options: ["By doing good acts again and again", "By reading what wise people wrote about them", "By waiting until we feel ready to act"],
         answer: 0,
       },
       {
         question: "What does courage sit between, in Aristotle's view?",
-        options: ["Being a coward and being reckless", "Honesty and lying", "Wealth and poverty"],
+        options: ["Being a coward and being reckless", "Being honest and being dishonest", "Being mean and wasting everything"],
         answer: 0,
       },
     ],
@@ -222,11 +234,11 @@ export const READS_3: DailyRead[] = [
     id: "read-000024",
     title: "Why experts choke under pressure",
     topic: "Sports",
-    summary: "Sometimes the best players fail at the most important moment. Research shows that thinking too much about a skill can break it.",
+    summary: "Sometimes the best players fail at the most important moment. Research suggests that thinking too much about a skill can break it.",
     blocks: [
       {
         type: "p",
-        text: "A professional player misses an easy penalty in a final. A pianist who has practised for years forgets a simple passage on stage. We call it “choking”. It happens most often to skilled people and at exactly the moment when they care most.",
+        text: "A professional player misses an easy penalty in a final. A pianist who has practised for years forgets a simple passage on stage. We call it “choking”. It can happen even to very skilled people and at exactly the moment when they care most.",
       },
       { type: "h", text: "When attention gets in the way" },
       {
@@ -235,7 +247,7 @@ export const READS_3: DailyRead[] = [
       },
       {
         type: "p",
-        text: "In 2001, the psychologists Sian Beilock and Thomas Carr studied golfers putting under pressure. Pressure made experienced players pay close attention to their movements again, step by step. That attention interrupted the smooth, automatic skill and their performance got worse. Thinking about the steps worked for beginners but hurt experts. Some coaches call it “paralysis by analysis”.",
+        text: "In 2001, the psychologists Sian Beilock and Thomas Carr tested this with golf. They trained beginners until they could putt well, then put them under pressure. People who had practised in the usual way often got worse. The explanation: pressure makes us watch each step again and that attention interrupts the automatic skill. Some coaches call it “paralysis by analysis”. But one group was protected. They had practised in front of a camera, so they were already used to being watched.",
       },
       { type: "h", text: "Calm down or get excited?" },
       {
@@ -244,7 +256,7 @@ export const READS_3: DailyRead[] = [
       },
       {
         type: "p",
-        text: "The lessons work far beyond sport. Practise until the skill is automatic. Under pressure, focus on the goal, not the steps. And when your heart races before a big moment, try telling yourself it is excitement, not fear.",
+        text: "The lessons work far beyond sport. Practise until the skill is automatic. Sometimes practise with other people watching. Under pressure, focus on the goal, not the steps. And when your heart races before a big moment, try telling yourself it is excitement, not fear.",
       },
     ],
     words: [
@@ -266,18 +278,30 @@ export const READS_3: DailyRead[] = [
     },
     questions: [
       {
-        question: "Why does pressure hurt experts, according to Beilock and Carr?",
-        options: ["They get tired", "They start paying close attention to each step again", "They practise too little"],
+        question: "Why does pressure hurt skilled people, according to Beilock and Carr?",
+        options: [
+          "They forget how they learned the skill at first",
+          "They start to watch each step of the skill again",
+          "They stop caring about the result of the game",
+        ],
         answer: 1,
       },
       {
         question: "What did Brooks find in 2014?",
-        options: ["Karaoke reduces stress", "People who said “I am excited” performed better", "Calm people always win"],
+        options: [
+          "Those who said “I am calm” did better",
+          "Those who said “I am excited” did better",
+          "What people said to themselves made no difference",
+        ],
         answer: 1,
       },
       {
         question: "Why does relabelling anxiety as excitement work?",
-        options: ["It stops the heart racing", "The two feelings are similar in the body", "Excitement is a medicine"],
+        options: [
+          "Excitement makes the heart beat more slowly",
+          "The two feelings are similar in the body",
+          "Anxiety disappears when we stop thinking about it",
+        ],
         answer: 1,
       },
     ],
@@ -342,17 +366,29 @@ export const READS_3: DailyRead[] = [
     questions: [
       {
         question: "What is the difference between simple and easy, according to Rich Hickey?",
-        options: ["Simple means fast", "They mean the same thing", "Easy means familiar and close at hand; simple means not tangled"],
+        options: [
+          "Easy means not tangled; simple means familiar",
+          "Easy and simple are two words for the same idea",
+          "Easy means familiar; simple means not tangled",
+        ],
         answer: 2,
       },
       {
         question: "What is accidental complexity?",
-        options: ["Complexity that comes from the problem itself", "A bug caused by an accident", "Complexity we add with our tools and choices"],
+        options: [
+          "Complexity that comes from the problem itself",
+          "Complexity that appears after a computer breaks",
+          "Complexity we add with our tools and choices",
+        ],
         answer: 2,
       },
       {
         question: "Why does complexity matter so much, according to the article?",
-        options: ["Computers are slow", "Programmers are lazy", "People have limited attention and can only fix what they can understand"],
+        options: [
+          "Complicated programs always cost more to buy",
+          "Users like programs with fewer buttons",
+          "People can only fix what they can understand",
+        ],
         answer: 2,
       },
     ],
@@ -411,20 +447,24 @@ export const READS_3: DailyRead[] = [
       {
         question: "What is the “responsibility gap”?",
         options: [
-          "The difficulty of blaming anyone when a learning machine causes harm",
-          "The time between testing and selling a car",
-          "A gap in the road",
+          "Nobody is clearly to blame when a learning machine fails",
+          "The time between testing a car and selling it to drivers",
+          "The difference between what people and machines can learn",
         ],
         answer: 0,
       },
       {
         question: "What does the EU AI Act require for high-risk systems?",
-        options: ["Records, testing and meaningful human oversight", "Nothing at all", "That they are never used"],
+        options: ["Records, testing and human oversight", "A full ban in hiring and medicine", "A promise that they never make mistakes"],
         answer: 0,
       },
       {
         question: "What is the article's final point?",
-        options: ["Responsibility doesn't disappear; it moves", "Computers should be punished", "Nobody is responsible for AI"],
+        options: [
+          "Responsibility moves, but it doesn't disappear",
+          "Machines should be punished like people are",
+          "The programmer is always the one to blame",
+        ],
         answer: 0,
       },
     ],
@@ -489,17 +529,21 @@ export const READS_3: DailyRead[] = [
     questions: [
       {
         question: "What do microbes do during fermentation?",
-        options: ["They make food colder", "They eat sugars and turn them into acid, alcohol or gas", "They remove all the salt"],
+        options: [
+          "They turn salt into sugar and warm water",
+          "They turn sugars into acid, alcohol or gas",
+          "They stop all other living things from entering",
+        ],
         answer: 1,
       },
       {
         question: "Why was fermentation useful before fridges?",
-        options: ["It made food grow bigger", "It kept food safe for months", "It made food cheaper"],
+        options: ["It made food cheaper", "It kept food safe for months", "It made food ready to eat faster"],
         answer: 1,
       },
       {
         question: "What did Louis Pasteur show?",
-        options: ["Salt causes fermentation", "Living microbes cause fermentation", "Fish sauce came from Rome"],
+        options: ["Salt alone causes fermentation", "Living microbes cause fermentation", "Heat is needed to start fermentation"],
         answer: 1,
       },
     ],
@@ -567,20 +611,28 @@ export const READS_3: DailyRead[] = [
       {
         question: "What is the harm principle?",
         options: [
-          "Unpopular ideas should be banned",
-          "People should never be free",
-          "The only good reason to limit freedom is to prevent harm to others",
+          "We should limit freedom to protect people from themselves",
+          "We should limit freedom when most people dislike an idea",
+          "We should limit freedom only to prevent harm to others",
         ],
         answer: 2,
       },
       {
         question: "Why did Mill think we should hear even false opinions?",
-        options: ["False opinions are always funny", "Everyone's opinion is true", "Arguing against them keeps our own beliefs alive"],
+        options: [
+          "Hearing them teaches us to be polite to everyone",
+          "False opinions are usually more popular than true ones",
+          "Arguing against them keeps our own beliefs alive",
+        ],
         answer: 2,
       },
       {
         question: "In Mill's corn dealer example, what makes the speech unacceptable?",
-        options: ["It is written in a newspaper", "It is about food", "It is shouted to an angry crowd outside the dealer's house"],
+        options: [
+          "It says that corn dealers starve the poor",
+          "It is printed in a newspaper that many people read",
+          "It is shouted to an angry crowd at the dealer's house",
+        ],
         answer: 2,
       },
     ],
@@ -616,7 +668,7 @@ export const READS_3: DailyRead[] = [
       { type: "h", text: "Repetition and learning" },
       {
         type: "p",
-        text: "Repetition is also how memory works. In 1885, the German psychologist Hermann Ebbinghaus tested his own memory with lists of nonsense syllables. He found that we forget quickly, but repeating at growing intervals, after a day, then a few days, then a week, makes memories last much longer. This is called the spacing effect.",
+        text: "Repetition is also how memory works. In 1885, the German psychologist Hermann Ebbinghaus tested his own memory with lists of nonsense syllables. He found that we forget quickly, but also that time between repetitions helps. For him, 38 repetitions spread over three days worked as well as 68 repetitions on one day. This is called the spacing effect. In 1932, the British psychologist Cecil Mace added a useful idea: repeat at growing intervals, after one day, two days, four days and then eight days.",
       },
       {
         type: "p",
@@ -639,17 +691,29 @@ export const READS_3: DailyRead[] = [
     questions: [
       {
         question: "What is the speech-to-song illusion?",
-        options: ["A spoken phrase starts to sound like singing when it is repeated", "Forgetting the words of a song", "Singing too fast"],
+        options: [
+          "A repeated phrase starts to sound like singing",
+          "A song sounds like speech when it is too slow",
+          "A singer hears a voice that isn't really there",
+        ],
         answer: 0,
       },
       {
         question: "What is the mere exposure effect?",
-        options: ["We like things more simply because we have met them before", "We forget things quickly", "Loud music hurts our ears"],
+        options: [
+          "We like things more after meeting them before",
+          "We like new things more than familiar ones",
+          "We like songs only when we understand the words",
+        ],
         answer: 0,
       },
       {
         question: "What did Ebbinghaus find about memory?",
-        options: ["Repeating at growing intervals makes memories last longer", "We never forget", "Repeating everything on one day is best"],
+        options: [
+          "Practice spread over days needs fewer repetitions",
+          "Practice on one day needs fewer repetitions",
+          "Lists of nonsense words are never forgotten",
+        ],
         answer: 0,
       },
     ],
@@ -659,6 +723,8 @@ export const READS_3: DailyRead[] = [
     sources: [
       { title: "The speech-to-song illusion (Diana Deutsch)", href: "https://en.wikipedia.org/wiki/Speech-to-song_illusion" },
       { title: "The mere-exposure effect", href: "https://en.wikipedia.org/wiki/Mere-exposure_effect" },
+      { title: "Ebbinghaus (1885), Memory, chapter 8 (free English text)", href: "https://psychclassics.yorku.ca/Ebbinghaus/memory8.htm" },
+      { title: "Spaced repetition, including Mace's idea from 1932", href: "https://en.wikipedia.org/wiki/Spaced_repetition" },
       { title: "The spacing effect", href: "https://en.wikipedia.org/wiki/Spacing_effect" },
     ],
   },
@@ -711,17 +777,21 @@ export const READS_3: DailyRead[] = [
     questions: [
       {
         question: "What does Goodhart's law say?",
-        options: ["Numbers are always useless", "When a measure becomes a target, it stops being a good measure", "Sports teams need more money"],
+        options: [
+          "A target is useful only when everyone can reach it",
+          "A measure stops being good when it becomes a target",
+          "A number is always better than an opinion",
+        ],
         answer: 1,
       },
       {
         question: "What did the Oakland Athletics value that other teams ignored?",
-        options: ["Star players", "On-base percentage", "Batting average"],
+        options: ["Batting average and speed", "On-base percentage", "The names of star players"],
         answer: 1,
       },
       {
         question: "What does the article advise?",
-        options: ["Use only one number", "Keep asking what the number is for and use several measures", "Stop measuring"],
+        options: ["Choose one number and never change it", "Ask what the number is for and use several", "Stop using numbers to judge people's work"],
         answer: 1,
       },
     ],

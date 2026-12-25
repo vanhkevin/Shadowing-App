@@ -51,20 +51,24 @@ export const READS_1: DailyRead[] = [
     questions: [
       {
         question: "Why was Socrates confused by the oracle's answer?",
-        options: ["He didn't believe in oracles", "He wanted to be a politician", "He believed he knew nothing important"],
+        options: [
+          "He thought the oracle was joking with his friend",
+          "He believed the politicians were wiser",
+          "He believed he knew nothing important",
+        ],
         answer: 2,
       },
       {
         question: "What made Socrates wiser than the others, in his own view?",
-        options: ["He had read more books", "He was older than them", "He knew that he didn't know"],
+        options: ["He had read more books", "He could answer every question quickly", "He knew that he didn't know"],
         answer: 2,
       },
       {
         question: "What did Dunning and Kruger find?",
         options: [
-          "Experts always rate themselves too high",
-          "Tests are not useful",
-          "People with the weakest results often rated themselves far too high",
+          "People with the best results always rated themselves too high",
+          "Most people can judge their own results very accurately",
+          "People with weak results often rated themselves too high",
         ],
         answer: 2,
       },
@@ -123,17 +127,29 @@ export const READS_1: DailyRead[] = [
     questions: [
       {
         question: "What is overfitting?",
-        options: ["When a program is too slow", "When a computer gets too hot", "When a program memorises instead of finding a pattern"],
+        options: [
+          "Learning a pattern so general that it fits everything",
+          "Training a program for so long that it becomes slow",
+          "Memorising examples instead of finding a pattern",
+        ],
         answer: 2,
       },
       {
         question: "Why do engineers keep some data hidden during training?",
-        options: ["To save money", "To check if the program works on new data", "Because the data is secret"],
+        options: [
+          "To keep private photos safe from other companies",
+          "To check if the program works on new data",
+          "To make the training faster and cheaper",
+        ],
         answer: 1,
       },
       {
         question: "What bet does every learning machine make, according to the article?",
-        options: ["That the future will look like the past", "That humans will check its work", "That data is always perfect"],
+        options: [
+          "That the future will look like the past",
+          "That more examples always remove every mistake",
+          "That people will correct its answers later",
+        ],
         answer: 0,
       },
     ],
@@ -198,7 +214,11 @@ export const READS_1: DailyRead[] = [
     questions: [
       {
         question: "How does binary search find a name?",
-        options: ["It reads every name from the start", "It cuts the problem in half again and again", "It guesses randomly"],
+        options: [
+          "It reads the names from the first page to the last",
+          "It cuts the problem in half again and again",
+          "It jumps to random pages until it finds the name",
+        ],
         answer: 1,
       },
       {
@@ -208,7 +228,11 @@ export const READS_1: DailyRead[] = [
       },
       {
         question: "What is the key idea programmers study, according to the article?",
-        options: ["How many lines the code has", "How an algorithm's work grows when the problem grows", "How expensive a computer is"],
+        options: [
+          "How fast the program runs on today's computers",
+          "How the work grows when the problem grows",
+          "How many lines of code the program needs",
+        ],
         answer: 1,
       },
     ],
@@ -276,17 +300,25 @@ export const READS_1: DailyRead[] = [
     questions: [
       {
         question: "Why is the brain called a very expensive organ?",
-        options: ["It is very heavy", "It is hard to repair", "It uses about 20 percent of our energy"],
+        options: ["It is hard to repair", "It makes up about 20 percent of our weight", "It uses about 20 percent of our energy"],
         answer: 2,
       },
       {
         question: "What does Wrangham mean when he says cooking does part of digestion?",
-        options: ["Cooked food has more vitamins", "Fire kills all bacteria", "Heat breaks food down before we eat it"],
+        options: [
+          "Heat adds extra energy that raw food never had",
+          "Warm food makes the stomach work harder and faster",
+          "Heat breaks food down before we eat it",
+        ],
         answer: 2,
       },
       {
         question: "What was found in Wonderwerk Cave?",
-        options: ["The oldest cookbook", "Stone knives only", "Ash and burned bone from about one million years ago"],
+        options: [
+          "Stone cooking pots from about ten thousand years ago",
+          "Drawings of people cooking and sharing a meal",
+          "Ash and burned bone from about a million years ago",
+        ],
         answer: 2,
       },
     ],
@@ -354,24 +386,20 @@ export const READS_1: DailyRead[] = [
     questions: [
       {
         question: "What did John Locke say makes you the same person over time?",
-        options: ["Your memory", "Your name", "Your body"],
+        options: ["Your memory", "Your body", "Your name and your family"],
         answer: 0,
       },
       {
         question: "What problem did Thomas Reid find in Locke's idea?",
-        options: [
-          "The general is the officer, the officer is the boy, but the general is not the boy",
-          "Memories are always false",
-          "Soldiers can't remember anything",
-        ],
+        options: ["The general both is and is not the boy", "Nobody remembers being a child", "Most of our memories are false after many years"],
         answer: 0,
       },
       {
         question: "How does Parfit's rope picture describe a person?",
         options: [
-          "As many overlapping threads, with no single one running the whole length",
-          "As something that never changes",
-          "As one strong thread from birth to death",
+          "As many overlapping threads joined together",
+          "As one strong thread that runs from birth to death",
+          "As a stone that stays the same while the world changes",
         ],
         answer: 0,
       },
@@ -434,17 +462,25 @@ export const READS_1: DailyRead[] = [
     questions: [
       {
         question: "What could the Babylonian astronomers do?",
-        options: ["Explain why eclipses happen", "Predict eclipses from their records", "Travel to the moon"],
+        options: ["Explain how the moon goes around the Earth", "Predict eclipses from their records", "Show that the Earth goes around the sun"],
         answer: 1,
       },
       {
         question: "What does “stochastic parrots” mean in the article?",
-        options: ["Robots that copy people's voices", "Systems that put words together by probability, without meaning", "Birds that can talk"],
+        options: [
+          "They copy the voice of the person who is speaking",
+          "They join words by probability, without meaning",
+          "They understand words better than people do",
+        ],
         answer: 1,
       },
       {
         question: "According to the article, what does understanding let you do?",
-        options: ["Remember more words", "Handle new situations because you know why", "Repeat old patterns faster"],
+        options: [
+          "Repeat the usual pattern faster than before",
+          "Handle new situations because you know why",
+          "Remember a larger number of facts for longer",
+        ],
         answer: 1,
       },
     ],
@@ -502,21 +538,29 @@ export const READS_1: DailyRead[] = [
     questions: [
       {
         question: "What is abstraction?",
-        options: ["Deleting old data", "Hiding complicated details behind a simple surface", "A type of cable"],
+        options: [
+          "Removing every detail that users don't like",
+          "Hiding complicated details behind a simple surface",
+          "Explaining every layer of a system to its users",
+        ],
         answer: 1,
       },
       {
         question: "What did Whitehead say about civilisation?",
         options: [
-          "It advances when we can do more important things without thinking about them",
-          "It started with computers",
-          "It depends on cables",
+          "It advances when we do more without thinking",
+          "It advances when everyone understands how machines work",
+          "It slows down when people stop thinking about details",
         ],
         answer: 0,
       },
       {
         question: "What is the law of leaky abstractions?",
-        options: ["Abstractions never fail", "Water damages computers", "Every useful abstraction sometimes shows its hidden details"],
+        options: [
+          "Good abstractions never need to be repaired or changed",
+          "Every layer of a network slowly loses some data",
+          "Useful abstractions sometimes show their hidden details",
+        ],
         answer: 2,
       },
     ],
@@ -581,21 +625,21 @@ export const READS_1: DailyRead[] = [
     questions: [
       {
         question: "Where do our musical expectations come from?",
-        options: ["From every song we have heard", "From our parents' voices", "From music lessons only"],
+        options: ["From all the songs we have heard", "From music lessons", "From the way our parents spoke to us"],
         answer: 0,
       },
       {
         question: "What did the 2011 McGill study find?",
         options: [
-          "Dopamine is released both before and at the emotional peak",
-          "Music has no effect on the brain",
-          "Only sad music releases dopamine",
+          "The brain releases dopamine before the peak too",
+          "The brain releases dopamine only after the song ends",
+          "The brain releases more dopamine for sad songs",
         ],
         answer: 0,
       },
       {
         question: "Why can a song lose its power over time?",
-        options: ["It becomes too predictable", "It gets longer", "The singer changes"],
+        options: ["It becomes too predictable", "The singer changes", "Our brains stop making any predictions"],
         answer: 0,
       },
     ],
@@ -657,17 +701,17 @@ export const READS_1: DailyRead[] = [
     questions: [
       {
         question: "Which of these is up to us, according to Epictetus?",
-        options: ["The weather", "Our judgements", "Other people's actions"],
+        options: ["The weather", "Our judgements", "What other people decide to do"],
         answer: 1,
       },
       {
         question: "What disturbs people, in Epictetus's view?",
-        options: ["Other people", "The views they take of things", "Bad luck"],
+        options: ["Bad luck", "The views they take of things", "The way other people treat them"],
         answer: 1,
       },
       {
         question: "Which modern therapy grew partly from Stoic ideas?",
-        options: ["Sleep therapy", "Cognitive behavioural therapy", "Music therapy"],
+        options: ["Music and movement therapy", "Cognitive behavioural therapy", "Sleep and relaxation therapy"],
         answer: 1,
       },
     ],
@@ -725,17 +769,25 @@ export const READS_1: DailyRead[] = [
     questions: [
       {
         question: "What did Böhm and Jacopini prove in 1966?",
-        options: ["Go to is the best command", "Computers can think", "Any program can be written with three patterns"],
+        options: ["Large programs always need the “go to” command", "Computers can think", "Any program can be written with three patterns"],
         answer: 2,
       },
       {
         question: "Why did Dijkstra criticise “go to”?",
-        options: ["It was too slow", "It was too expensive", "It created code that nobody could follow"],
+        options: [
+          "It made programs run more slowly than before",
+          "It worked on only one kind of computer",
+          "It created code that was very hard to follow",
+        ],
         answer: 2,
       },
       {
         question: "What is the deeper lesson of the article?",
-        options: ["Always use a thousand tools", "Grammar is not useful", "A few simple rules, well combined, can produce endless variety"],
+        options: [
+          "The best tools are the ones with the most features",
+          "Strict rules stop people from making anything new",
+          "A few simple rules can produce endless variety",
+        ],
         answer: 2,
       },
     ],
