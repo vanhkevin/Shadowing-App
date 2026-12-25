@@ -372,6 +372,14 @@ export async function getCoursesProgress(courseIds: string[]): Promise<Record<st
   return byCourse;
 }
 
+// The videos finished in these courses since a moment. Empty when signed out.
+export async function getVideosDoneSince(courseIds: string[], since: string): Promise<Set<string>> {
+  const ctx = await getUserContext();
+  if (!ctx) return new Set();
+  const { data } = await ctx.supabase.from("course_progress").select("block_id").in("course_id", courseIds).gte("completed_at", since);
+  return new Set(((data ?? []) as { block_id: string }[]).map((row) => row.block_id));
+}
+
 export interface DoneToday {
   blocks: { courseId: string; day: number; blockId: string }[];
   reads: string[];

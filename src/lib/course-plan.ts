@@ -2,13 +2,13 @@
 // A day is done when its video is marked done; progress is stored per video, so new videos never shift it.
 import type { PlanDay, PlanStats } from "@/components/course/ThirtyDayPlan";
 import { COLLECTION_IDS, type CollectionId } from "@/data/collections";
-import { PLAN_DAYS, SPEAK_TASKS } from "@/data/course-30-days";
+import { PLAN_DAYS, PLAN_VIDEOS_SINCE, SPEAK_TASKS, getPlanVideoIds } from "@/data/course-30-days";
 import { MIN_LATER_WEEK_VIDEOS, OLD_STUDY_DAYS_PER_WEEK, pairLaterVideos } from "@/data/course-weeks";
 import { getCourse, type Course } from "@/data/courses";
 import { PLAN_COURSE_ID, PLAN_SPEAK_BLOCK } from "@/data/plan-ids";
 import { READS, getReadHref } from "@/data/reads";
 import { getCatalog, getVideoCollection } from "./catalog";
-import { getCourseProgress, getCoursesProgress, getDoneToday, getReadsDone, getStudyStats } from "./user-data";
+import { getCourseProgress, getCoursesProgress, getDoneToday, getReadsDone, getStudyStats, getVideosDoneSince } from "./user-data";
 
 export interface CourseLesson {
   day: number;
@@ -21,6 +21,8 @@ export interface CoursePlan {
   course: Course;
   collection: CollectionId;
   lessons: CourseLesson[];
+  // The lessons in the order they had before the 30-day plan picked its own videos.
+  lessonsBefore: CourseLesson[];
   // Where the old week-based progress kept each week's main videos, to count them as done.
   oldWeeks: string[][];
 }
@@ -55,7 +57,13 @@ export async function getCoursePlan(collection: CollectionId): Promise<CoursePla
   for (let start = 0; start < pairs.length; start += OLD_STUDY_DAYS_PER_WEEK) {
     oldWeeks.push(pairs.slice(start, start + OLD_STUDY_DAYS_PER_WEEK).map(([main]) => main.videoId));
   }
-  return { course, collection, lessons, oldWeeks };
+  // The plan's own videos come first, then the rest in the usual order.
+  const planIds = getPlanVideoIds(collection);
+  const picked = planIds.flatMap((id) => lessons.find((lesson) => lesson.videoId === id) ?? []);
+  const ordered = [...picked, ...lessons.filter((lesson) => !planIds.includes(lesson.videoId))].map((lesson, i) => ({ ...lesson, day: i + 1 }));
+  const byId = new Map(ordered.map((lesson) => [lesson.videoId, lesson]));
+  const lessonsBefore = lessons.flatMap((lesson) => byId.get(lesson.videoId) ?? []);
+  return { course, collection, lessons: ordered, lessonsBefore, oldWeeks };
 }
 
 export function getLesson(plan: CoursePlan, day: number): CourseLesson | undefined {
@@ -97,25 +105,37 @@ export interface ThirtyDayPlanData {
   stats: PlanStats | null;
 }
 
+// The video a day had before the plan picked its own, if it was finished back then.
+function getLessonDoneBefore(plan: Pick<CoursePlan, "lessonsBefore">, i: number, done: ReadonlySet<string> | null, doneSince: ReadonlySet<string>) {
+  const lesson = plan.lessonsBefore[i];
+  return lesson && done?.has(lesson.videoId) && !doneSince.has(lesson.videoId) ? lesson : undefined;
+}
+
 // Days begun before the learner changed collection keep the video they watched, and its tick.
-async function getLessonsWatchedElsewhere(collection: CollectionId): Promise<{ lessons: CourseLesson[]; done: Set<string> }[]> {
+async function getLessonsWatchedElsewhere(
+  collection: CollectionId,
+): Promise<(Pick<CoursePlan, "lessons" | "lessonsBefore"> & { done: Set<string> })[]> {
   const plans = await Promise.all(COLLECTION_IDS.filter((id) => id !== collection).map(getCoursePlan));
   const byCourse = await getCoursesProgress(plans.map(getDoneCourseId)).catch(() => null);
   if (!byCourse) return [];
   return plans
-    .map((plan) => ({ lessons: plan.lessons, done: new Set(byCourse[getDoneCourseId(plan)]?.[DONE_DAY] ?? []) }))
+    .map((plan) => ({ lessons: plan.lessons, lessonsBefore: plan.lessonsBefore, done: new Set(byCourse[getDoneCourseId(plan)]?.[DONE_DAY] ?? []) }))
     .filter(({ done }) => done.size > 0);
 }
 
 // The 30-day plan: each day one course video, one speaking task and one daily read.
 export async function getThirtyDayPlan(collection: CollectionId): Promise<ThirtyDayPlanData> {
   const plan = await getCoursePlan(collection);
-  const [videosDone, accountReadsDone, speakProgress, doneToday, elsewhere] = await Promise.all([
+  const [videosDone, accountReadsDone, speakProgress, doneToday, elsewhere, doneSince] = await Promise.all([
     getPlanProgress(plan),
     getReadsDone().catch(() => null),
     getCourseProgress(PLAN_COURSE_ID).catch(() => null),
     getDoneToday().catch(() => null),
     getLessonsWatchedElsewhere(collection),
+    getVideosDoneSince(
+      COLLECTION_IDS.map((id) => getDoneCourseId({ course: getCourse(id), collection: id })),
+      PLAN_VIDEOS_SINCE,
+    ).catch(() => new Set<string>()),
   ]);
   const accountSpeakDone = speakProgress
     ? Object.entries(speakProgress)
@@ -126,16 +146,32 @@ export async function getThirtyDayPlan(collection: CollectionId): Promise<Thirty
     const own = plan.lessons[i];
     const read = READS[i];
     const isOwnDone = own !== undefined && (videosDone?.has(own.videoId) ?? false);
-    const isDoneToday = (videoId: string) => doneToday?.blocks.some((block) => block.courseId.endsWith(":done") && block.blockId === videoId) ?? false;
+    const isDoneToday = (videoId: string) =>
+      doneToday?.blocks.some((block) => block.courseId.endsWith(":done") && block.blockId === videoId) ?? false;
     const isBegun = (accountSpeakDone?.includes(i + 1) ?? false) || (accountReadsDone?.includes(read.id) ?? false);
-    const other = isOwnDone
-      ? undefined
-      : elsewhere.flatMap(({ lessons, done }) => (lessons[i] && done.has(lessons[i].videoId) ? [lessons[i]] : [])).find((l) => isBegun || isDoneToday(l.videoId));
-    const lesson = other ?? own;
+    const before = isOwnDone ? undefined : getLessonDoneBefore(plan, i, videosDone, doneSince);
+    const other =
+      isOwnDone || before
+        ? undefined
+        : elsewhere
+            .flatMap(({ lessons, lessonsBefore, done }) => [
+              getLessonDoneBefore({ lessonsBefore }, i, done, doneSince),
+              done.has(lessons[i]?.videoId) ? lessons[i] : undefined,
+            ])
+            .filter((l) => l !== undefined)
+            .find((l) => isBegun || isDoneToday(l.videoId));
+    const lesson = before ?? other ?? own;
     return {
       day: i + 1,
       // Another collection's video isn't this course's day, so it opens on its own.
-      watch: lesson ? { videoId: lesson.videoId, title: lesson.title, href: other ? `/watch/${other.videoId}` : getLessonHref(lesson), isDone: isOwnDone || other !== undefined } : null,
+      watch: lesson
+        ? {
+            videoId: lesson.videoId,
+            title: lesson.title,
+            href: other ? `/watch/${other.videoId}` : getLessonHref(lesson),
+            isDone: isOwnDone || lesson !== own,
+          }
+        : null,
       speak: SPEAK_TASKS[i],
       read: { id: read.id, title: read.title, href: getReadHref(read.id) },
       hasTaskDoneToday:

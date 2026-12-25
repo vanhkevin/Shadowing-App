@@ -917,6 +917,18 @@ test("home puts today's 30-day plan first", async ({ page, context, baseURL }) =
   await page.waitForURL(/\/course\/30-days$/);
 });
 
+test("the 30-day plan with Bob pairs each video with the day's speaking task", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "collection", value: "bob", url: baseURL ?? "http://localhost:3000" }]);
+  await openPage(page, "/course/30-days");
+  const day = page.getByRole("region", { name: "Day 9" });
+  await expect(async () => {
+    await page.getByRole("button", { name: /^Day 9,/ }).click();
+    await expect(day).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(day.getByRole("link", { name: "Watch and shadow At a Hotel" })).toBeVisible();
+  await expect(day.getByText("Checking in at a hotel")).toBeVisible();
+});
+
 test("finishing a speaking task ticks its day in the 30-day plan", async ({ page }) => {
   const line = (text: string) => ({ text, sig: "x", sayUrl: null });
   await page.route("**/api/speak/talk", (route) => {
