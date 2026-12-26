@@ -10,12 +10,14 @@ interface LessonFinishSheetProps {
   sentenceCount: number;
   // The next way to practise the same video, if there is one.
   nextMode: { label: string; onStart: () => void } | null;
+  // In a course, after watching: the day's sentences to shadow come next.
+  course?: { shadowCount: number; onShadow: () => void; onMarkDone: (() => void) | null };
   backHref: string;
   onClose: () => void;
 }
 
 // Shown at the end of a video in Watch, or after the last sentence in a practice mode.
-export function LessonFinishSheet({ modeLabel, sentenceCount, nextMode, backHref, onClose }: LessonFinishSheetProps) {
+export function LessonFinishSheet({ modeLabel, sentenceCount, nextMode, course, backHref, onClose }: LessonFinishSheetProps) {
   return (
     <BottomSheet title="Lesson complete" onClose={onClose}>
       <div className="sk-review text-center">
@@ -30,18 +32,33 @@ export function LessonFinishSheet({ modeLabel, sentenceCount, nextMode, backHref
         <StatTile label="Mode" value={modeLabel} />
       </dl>
       <div className="mt-5 space-y-2">
-        {nextMode && (
+        {course && (
+          <>
+            <button type="button" onClick={course.onShadow} className="btn-3d btn-brand min-h-12 w-full px-5">
+              <Icon name="mic" className="size-4" />
+              Shadow {course.shadowCount} sentences
+            </button>
+            {course.onMarkDone && (
+              <button type="button" onClick={course.onMarkDone} className="btn-3d min-h-12 w-full px-5">
+                Mark done without shadowing
+              </button>
+            )}
+          </>
+        )}
+        {!course && nextMode && (
           <button type="button" onClick={nextMode.onStart} className="btn-3d btn-brand min-h-12 w-full px-5">
             Now try {nextMode.label}
             <Icon name="chevronRight" className="size-4" />
           </button>
         )}
-        <Link href={backHref} className={`btn-3d min-h-12 w-full px-5 ${nextMode ? "" : "btn-brand"}`}>
+        <Link href={backHref} className={`btn-3d min-h-12 w-full px-5 ${course || nextMode ? "" : "btn-brand"}`}>
           {backHref === "/" ? "Back to Home" : "Back to the course"}
         </Link>
-        <button type="button" onClick={onClose} className="min-h-11 w-full text-sm font-semibold text-muted hover:text-ink">
-          Stay on this video
-        </button>
+        {!course && (
+          <button type="button" onClick={onClose} className="min-h-11 w-full text-sm font-semibold text-muted hover:text-ink">
+            Stay on this video
+          </button>
+        )}
       </div>
     </BottomSheet>
   );

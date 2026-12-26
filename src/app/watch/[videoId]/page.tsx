@@ -5,13 +5,15 @@ import { LessonPlayer } from "@/components/LessonPlayer";
 import { ListenNotesPlayer } from "@/components/ListenNotesPlayer";
 import type { CourseDayInfo } from "@/components/course/CourseDayDone";
 import { DEFAULT_COLLECTION } from "@/data/collections";
+import { PLAN_DAYS } from "@/data/course-30-days";
 import { LessonSkeleton } from "@/components/Skeleton";
 import { getCatalogVideo } from "@/lib/catalog";
 import { NO_SUBTITLES_ERROR } from "@/lib/captions";
 import { getSelectedCollection } from "@/lib/collection";
-import { getCoursePlan, getDoneProgressKey, getLesson as getCourseLesson, getLessonHref, getPlanProgress } from "@/lib/course-plan";
-import { getLesson, type LessonResult } from "@/lib/lessons";
+import { getCoursePlan, getDoneProgressKey, getLesson as getCourseLesson, getLessonHref, getPlanProgress, type CourseLesson } from "@/lib/course-plan";
+import { getLesson, getStoredLesson, type LessonResult } from "@/lib/lessons";
 import { getLessonUserState, getVideoNotes } from "@/lib/user-data";
+import { SHADOW_REVIEWS, buildShadowSet, type ShadowLine } from "@/lib/video-study";
 import { isValidVideoId } from "@/lib/youtube-url";
 
 const MODES = ["watch", "shadow", "dictation", "cloze", "journal"] as const;
@@ -55,6 +57,16 @@ export default function WatchPage({ params, searchParams }: PageProps<"/watch/[v
   );
 }
 
+// The day's sentences to shadow, with a few from the videos finished before it, nearest first.
+async function getShadowLines(lesson: CourseLesson, finished: CourseLesson[]): Promise<ShadowLine[]> {
+  const toSource = async (item: CourseLesson | undefined) => {
+    const stored = item && (await getStoredLesson(item.videoId).catch(() => null));
+    return stored ? { day: item.day, videoId: item.videoId, sentences: stored.sentences } : undefined;
+  };
+  const [today, ...earlier] = await Promise.all([lesson, ...SHADOW_REVIEWS.map(({ back }) => finished[back - 1])].map(toSource));
+  return today ? buildShadowSet(today, earlier) : [];
+}
+
 // The course line for a lesson opened from the course, if it is still that day's video.
 async function getCourseDayInfo(videoId: string, day: number | null): Promise<CourseDayInfo | null> {
   if (day === null) return null;
@@ -65,6 +77,7 @@ async function getCourseDayInfo(videoId: string, day: number | null): Promise<Co
   const progress = await getPlanProgress(plan);
   const next = getCourseLesson(plan, day + 1);
   const previous = getCourseLesson(plan, day - 1);
+  const finished = plan.lessons.slice(0, day - 1).filter((item) => progress?.has(item.videoId)).reverse();
   const { courseId, day: progressDay } = getDoneProgressKey(plan);
   return {
     day,
@@ -81,6 +94,8 @@ async function getCourseDayInfo(videoId: string, day: number | null): Promise<Co
       href: getLessonHref(item),
       isDone: progress?.has(item.videoId) ?? false,
     })),
+    continueHref: day <= PLAN_DAYS ? "/course/30-days" : "/course",
+    shadowLines: await getShadowLines(lesson, finished),
   };
 }
 

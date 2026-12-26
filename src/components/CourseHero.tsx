@@ -36,7 +36,7 @@ export function CourseHero({ plan, progress }: CourseHeroProps) {
         <span className="block">
           <span className="block text-xs font-bold uppercase tracking-wide text-sk">Today&apos;s video · Day {lesson.day}</span>
           <span className="mt-1 block text-xl font-extrabold leading-tight text-ink">{lesson.title}</span>
-          <span className="mt-1 line-clamp-2 text-sm text-muted">Watch it, shadow the sentences you like, then mark it done.</span>
+          <span className="mt-1 line-clamp-2 text-sm text-muted">Watch it, then shadow ten of its sentences.</span>
         </span>
         {progress && <ProgressBar value={doneCount} max={plan.lessons.length} label={`${doneCount} of ${plan.lessons.length} videos done`} />}
         <span className="btn-3d btn-brand mt-auto min-h-11 self-start px-5">

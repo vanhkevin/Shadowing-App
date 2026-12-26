@@ -43,11 +43,15 @@ const BOILERPLATE = /subscribe|comments?|website|worksheet|thanks? (you )?for w
 const EDGE_WORDS = new Set("a an the and or but so of to that this is are was were i you he she it we they my your his her our their".split(" "));
 // Longer chunks also may not end on these, so they stay whole phrases ("spend time with" yes, "becomes an adult when" no).
 const LONG_EDGE_WORDS = new Set(
-  "some any when who which what where how have has had be been can could will would do does did am not very just really if then as in on at for with from by about".split(" "),
+  "some any when who which what where how have has had be been can could will would do does did am not very just really if then as in on at for with from by about".split(
+    " ",
+  ),
 );
 
 const MIN_SENTENCE_WORDS = 5;
 const MAX_SENTENCE_WORDS = 18;
+// Longer ones are hard to say in one go.
+const MAX_SENTENCE_SECONDS = 8;
 const MAX_CHUNK_WORDS = 3;
 
 function tokenize(text: string): string[] {
@@ -85,7 +89,13 @@ function isComplete(sentence: Sentence): boolean {
 
 function sentenceScore(sentence: Sentence, isPunctuated: boolean): number {
   const words = tokenize(sentence.text).length;
-  if (words < MIN_SENTENCE_WORDS || words > MAX_SENTENCE_WORDS || BOILERPLATE.test(sentence.text)) return 0;
+  if (
+    words < MIN_SENTENCE_WORDS ||
+    words > MAX_SENTENCE_WORDS ||
+    sentence.end - sentence.start > MAX_SENTENCE_SECONDS ||
+    BOILERPLATE.test(sentence.text)
+  )
+    return 0;
   // Auto captions have no punctuation, so only punctuated transcripts can ask for whole sentences.
   if (isPunctuated && !isComplete(sentence)) return 0;
   return 2 - Math.abs(words - 10) / 20;
@@ -153,7 +163,7 @@ export function buildVideoStudy(sentences: Sentence[], { itemCount = 10, sentenc
   const picked = new Set(items.map((item) => item.sentenceIndex));
   const rest = scores
     .map((score, i) => ({ score: score + tokens[i].filter(isStudyWord).length * 0.15, i }))
-    .filter(({ score, i }) => score > 1 && !picked.has(i))
+    .filter(({ score, i }) => scores[i] > 0 && score > 1 && !picked.has(i))
     .sort((a, b) => b.score - a.score);
   for (const { i } of rest) {
     if (picked.size >= sentenceCount) break;
@@ -229,31 +239,44 @@ export function buildDayStudy(lesson: { videoId: string; title: string; sentence
   return { videoId: lesson.videoId, title: lesson.title, items, sentences: study.sentences.map(toStudySentence), turns };
 }
 
-export interface WarmUpSentence {
+export interface ShadowLine {
   videoId: string;
-  title: string;
-  day: number;
   sentence: StudySentence;
+  // The course day it comes back from; null for the day's own video.
+  reviewDay: number | null;
 }
 
-const WARM_UP_SIZE = 5;
-export const WARM_UP_DAYS_BACK = [1, 3, 7];
-// Spaced: one sentence each from 3 and 7 study days back, the rest from the day before. Each older day gives a
-// sentence that wasn't in its own warm-ups (the day before shows 0-2, 3 back shows 3, 7 back shows 4).
-const OLDER_PICKS = [
-  { daysBack: 3, sentence: 3 },
-  { daysBack: 7, sentence: 4 },
+interface ShadowSource {
+  day: number;
+  videoId: string;
+  sentences: Sentence[];
+}
+
+const SHADOW_COUNT = 10;
+// Spaced: one sentence each from 1, 3 and 7 finished videos back. Each comes from a different place (pick) in its
+// video's ten, and takes the place of one of today's (drop).
+export const SHADOW_REVIEWS = [
+  { back: 1, pick: 0, drop: 2 },
+  { back: 3, pick: 4, drop: 5 },
+  { back: 7, pick: 9, drop: 8 },
 ];
 
-// `earlier` holds the study days before today, nearest first.
-export function buildWarmUp(earlier: ({ day: number; study: DayStudy | null } | undefined)[]): WarmUpSentence[] {
-  const take = (entry: { day: number; study: DayStudy | null } | undefined, index: number): WarmUpSentence[] => {
-    const sentence = entry?.study?.sentences[index];
-    return entry?.study && sentence ? [{ videoId: entry.study.videoId, title: entry.study.title, day: entry.day, sentence }] : [];
-  };
-  const older = OLDER_PICKS.flatMap((pick) => take(earlier[pick.daysBack - 1], pick.sentence));
-  const recent = Array.from({ length: WARM_UP_SIZE - older.length }, (_, i) => take(earlier[0], i)).flat();
-  return [...recent, ...older];
+// A course day's sentences to shadow: the clearest of its video, then a few from the videos finished before it.
+// earlier: those videos, one for each of SHADOW_REVIEWS that there is.
+export function buildShadowSet(today: ShadowSource, earlier: (ShadowSource | undefined)[]): ShadowLine[] {
+  const pickLines = ({ videoId, sentences }: ShadowSource, reviewDay: number | null): ShadowLine[] =>
+    buildVideoStudy(sentences, { itemCount: SHADOW_COUNT, sentenceCount: SHADOW_COUNT }).sentences.map((index) => {
+      const { text, start, end } = sentences[index];
+      return { videoId, sentence: { index, text, start, end }, reviewDay };
+    });
+  const reviews = SHADOW_REVIEWS.flatMap(({ pick, drop }, i) => {
+    const source = earlier[i];
+    const lines = source ? pickLines(source, source.day) : [];
+    const line = lines[Math.min(pick, lines.length - 1)];
+    return line ? [{ line, drop }] : [];
+  });
+  const dropped = new Set(reviews.map(({ drop }) => drop));
+  return [...pickLines(today, null).filter((_, i) => !dropped.has(i)), ...reviews.map(({ line }) => line)];
 }
 
 // A written guide with its lines found in the transcript, so each can be played.
@@ -264,7 +287,11 @@ export interface DayGuide {
   questions: { question: string; options: string[] }[];
 }
 
-const normalize = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const normalize = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 
 export function findGuideLine(sentences: Sentence[], line: string): StudySentence | null {
   const target = normalize(line);

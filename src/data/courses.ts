@@ -23,7 +23,7 @@ const SPEAK_A2: Course = {
   level: "A2",
   title: "Understand A2 English",
   description:
-    "For learners at about A2. One video a day: watch it, shadow the sentences you like, then mark it done. The course goes on as long as the collection has videos.",
+    "For learners at about A2. One video a day: watch it, then shadow ten of its sentences. The course goes on as long as the collection has videos.",
   days: COURSE_DAYS,
   fallbackCollection: "sponge",
   startLevel: "A2",
@@ -35,7 +35,7 @@ const NATURAL_B1: Course = {
   level: "B1",
   title: "Natural speed",
   description:
-    "For B1 learners who lose track when real people talk fast. One video a day: watch it, shadow the sentences you like, then mark it done. The course goes on as long as the collection has videos.",
+    "For B1 learners who lose track when real people talk fast. One video a day: watch it, then shadow ten of its sentences. The course goes on as long as the collection has videos.",
   days: COURSE_B1_DAYS,
   fallbackCollection: "bbc",
   startLevel: "B1",

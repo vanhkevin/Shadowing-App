@@ -673,6 +673,40 @@ test("the course is one video a day, each day opening its lesson", async ({ page
   await expect(page.getByRole("link", { name: "Next video" })).toHaveAttribute("href", /^\/watch\/[^?]+\?from=course-2$/);
 });
 
+test("a course video ends with ten sentences to shadow", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "collection", value: "bob", url: baseURL ?? "http://localhost:3000" }]);
+  // A microphone that needs no permission: a plain tone.
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const audio = new AudioContext();
+      const tone = audio.createOscillator();
+      const output = audio.createMediaStreamDestination();
+      tone.connect(output);
+      tone.start();
+      return output.stream;
+    };
+  });
+  await page.goto("/watch/ovl9kM46r10?from=course-1");
+  const screen = page.getByRole("dialog", { name: "Shadowing" });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Shadow 10 sentences" }).first().click();
+    await expect(screen).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(screen.getByText("1 of 10")).toBeVisible();
+  await screen.getByRole("button", { name: "Record yourself" }).click();
+  await screen.getByRole("button", { name: "Stop recording" }).click();
+  await screen.getByRole("button", { name: "Next sentence" }).click();
+  for (let i = 2; i <= 10; i++) {
+    await expect(screen.getByText(`${i} of 10`)).toBeVisible();
+    await screen.getByRole("button", { name: "Skip" }).click();
+  }
+  await expect(screen.getByText("1 of 10 recorded")).toBeVisible();
+  await screen.getByRole("button", { name: "Record the other 9" }).click();
+  await expect(screen.getByText("2 of 10")).toBeVisible();
+  await page.goBack();
+  await expect(screen).toHaveCount(0);
+});
+
 test("a grammar unit tells a story, shows the pattern in real videos and checks it", async ({ page }) => {
   await openPage(page, "/grammar");
   await page.getByRole("link", { name: /Telling a story: the past simple/ }).click();

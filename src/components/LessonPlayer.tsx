@@ -25,6 +25,9 @@ import { findActiveIndex, findActiveWord, type Lesson } from "@/lib/lesson";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getLessonTrail } from "@/lib/lesson-trail";
 import { CourseDayDone, type CourseDayInfo } from "@/components/course/CourseDayDone";
+import { ShadowSet } from "@/components/course/ShadowSet";
+import { useCourseDayDone } from "@/hooks/useCourseDayDone";
+import { useUrlParam } from "@/hooks/useUrlParam";
 import { LessonFinishSheet } from "@/components/LessonFinishSheet";
 import { NoteEditor } from "@/components/notes/NoteEditor";
 import { useLessonNote } from "@/hooks/useLessonNote";
@@ -39,6 +42,8 @@ const TEXT_SIZE_CLASS: Record<TextSize, string> = {
   md: "text-base",
   lg: "text-[20px] leading-relaxed",
 };
+
+const isShadowStep = (value: string): value is "shadow" => value === "shadow";
 
 type Mode = "watch" | "shadow" | "dictation" | "cloze" | "journal";
 
@@ -77,6 +82,11 @@ export function LessonPlayer({
   courseDay = null,
 }: LessonPlayerProps) {
   const { user } = useAuth();
+  const courseDone = useCourseDayDone(courseDay);
+  // The course day's shadowing, over the lesson; the back button closes it.
+  const shadowStep = useUrlParam("step", isShadowStep);
+  const shadowLines = courseDay?.shadowLines ?? [];
+  const isShadowSetOpen = shadowStep.value !== null && shadowLines.length > 0;
   const { lookup, openWord, sheetProps } = useWordLookup(lesson.videoId, initialSavedWords);
   const { sentences } = lesson;
   const startSeconds = lesson.sentences[initialSentence]?.start ?? 0;
@@ -289,6 +299,12 @@ export function LessonPlayer({
     setIsWatchEndDismissed(true);
   };
 
+  const openShadowSet = () => {
+    pause();
+    closeFinish();
+    shadowStep.open("shadow");
+  };
+
   const handleModeChange = (next: Mode) => {
     setMode(next);
     setLoopIndex(null);
@@ -345,7 +361,7 @@ export function LessonPlayer({
     shortcutRef.current = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const isTyping = target?.closest("input, textarea, select, [contenteditable='true']");
-      if (isTyping || lookup || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isTyping || lookup || isShadowSetOpen || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === " ") {
         event.preventDefault();
         if (isPlaying && (isPlayThrough || !isPractice)) pause();
@@ -414,7 +430,9 @@ export function LessonPlayer({
           {/* Desktop only: on phones the back button is enough and the video keeps the space. */}
           <Breadcrumbs items={getLessonTrail(backHref)} className="hidden lg:block" />
           <h1 className="truncate font-bold text-ink">{lesson.title}</h1>
-          {courseDay ? <CourseDayDone key={courseDay.videoId} info={courseDay} /> : <p className="truncate text-sm text-muted">{lesson.author}</p>}
+          {courseDay ? (
+            <CourseDayDone info={courseDay} done={courseDone} onShadow={shadowLines.length > 0 ? openShadowSet : undefined} />
+          ) : <p className="truncate text-sm text-muted">{lesson.author}</p>}
         </div>
         {/* Phones get the modes as a compact menu so the header stays one row and the video sits higher. */}
         <select
@@ -713,12 +731,29 @@ export function LessonPlayer({
 
       {sheetProps && <WordLookupSheet {...sheetProps} />}
 
-      {shownFinish && (
+      {courseDay && isShadowSetOpen && <ShadowSet lines={shadowLines} continueHref={courseDay.continueHref} done={courseDone} onClose={shadowStep.close} />}
+
+      {shownFinish && !isShadowSetOpen && (
         <LessonFinishSheet
           modeLabel={MODES[shownModeIndex]?.label ?? "Watch"}
           sentenceCount={sentences.length}
           backHref={backHref}
           onClose={closeFinish}
+          course={
+            shownFinish === "watch" && shadowLines.length > 0
+              ? {
+                  shadowCount: shadowLines.length,
+                  onShadow: openShadowSet,
+                  onMarkDone:
+                    courseDone.isDone === false
+                      ? () => {
+                          courseDone.markDone();
+                          closeFinish();
+                        }
+                      : null,
+                }
+              : undefined
+          }
           nextMode={
             nextMode
               ? {

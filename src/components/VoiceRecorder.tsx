@@ -19,6 +19,8 @@ interface VoiceRecorderProps {
   recordLabel?: string;
   // Shows "Listen & repeat": original, then a timed recording, then your take, hands-free.
   hasAutoCycle?: boolean;
+  // Starts that cycle as soon as it is shown.
+  isAutoStarted?: boolean;
 }
 
 type AutoPhase = "idle" | "listening" | "recording";
@@ -31,6 +33,7 @@ export function VoiceRecorder({
   onRecorded,
   recordLabel = "Record",
   hasAutoCycle = false,
+  isAutoStarted = false,
 }: VoiceRecorderProps) {
   const [canTranscribe, setCanTranscribe] = useState(false);
   const { isRecording, audioBlob, error, level, seconds, transcript, start, stop } = useRecorder({ transcribe: canTranscribe });
@@ -82,12 +85,24 @@ export function VoiceRecorder({
     blobBeforeAutoRef.current = audioBlob;
     setAutoPhase("recording");
     onBeforeRecord?.();
-    await start();
+    if (!(await start())) {
+      setAutoPhase("idle");
+      return;
+    }
     // Enough time to repeat the sentence at a relaxed pace.
     autoTimerRef.current = setTimeout(() => {
-      if (run === autoRunRef.current) stop();
+      if (run !== autoRunRef.current) return;
+      stop();
+      onRecorded?.();
     }, (originalDurationSec * 1.5 + 1.2) * 1000);
   };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isAutoStarted) void handleAutoCycle();
+    // Only when it appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleRecord = () => {
     if (autoPhase !== "idle") cancelAuto();

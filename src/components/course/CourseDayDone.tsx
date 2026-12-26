@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
-import { setCourseBlockDone } from "@/app/actions";
+import { useState } from "react";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Icon } from "@/components/Icon";
+import type { CourseDayDoneState } from "@/hooks/useCourseDayDone";
+import type { ShadowLine } from "@/lib/video-study";
 
 const DAYS_PER_GROUP = 10;
 
@@ -27,19 +28,24 @@ export interface CourseDayInfo {
   previousHref: string | null;
   // Every day of the course, to jump to another one without leaving the lesson.
   days: CourseDaySummary[];
+  // What to shadow after watching; empty when the video has no transcript to pick from.
+  shadowLines: ShadowLine[];
+  // Where the day goes on once the video is done.
+  continueHref: string;
+}
+
+interface CourseDayDoneProps {
+  info: CourseDayInfo;
+  done: CourseDayDoneState;
+  // Opens the day's shadowing, which finishes the video. Without it the video is marked done here.
+  onShadow?: () => void;
 }
 
 // The course line under a lesson's title: the day (tap to pick another, or step to the one before or after),
-// "Mark done", then the next video.
-export function CourseDayDone({ info }: { info: CourseDayInfo }) {
-  const [isDone, setIsDone] = useState(info.isDone);
+// its shadowing or "Mark done", then the next video.
+export function CourseDayDone({ info, done, onShadow }: CourseDayDoneProps) {
+  const { isDone, isPending, markDone } = done;
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const handleDone = () =>
-    startTransition(async () => {
-      const result = await setCourseBlockDone({ courseId: info.courseId, day: info.progressDay, blockId: info.videoId, isDone: true });
-      if (result.ok) setIsDone(true);
-    });
   const next = info.nextHref && (
     <Link href={info.nextHref} className="inline-flex items-center font-bold text-brand">
       Next video
@@ -74,7 +80,20 @@ export function CourseDayDone({ info }: { info: CourseDayInfo }) {
           )}
         </span>
         <span aria-hidden="true">·</span>
-        {isDone === null ? (
+        {isDone !== true && onShadow ? (
+          <>
+            <button
+              type="button"
+              onClick={onShadow}
+              aria-label={`Shadow ${info.shadowLines.length} sentences`}
+              className="inline-flex shrink-0 items-center gap-1 font-bold text-brand"
+            >
+              <Icon name="mic" className="hidden size-4 sm:block" />
+              Shadow<span className="hidden sm:inline">{info.shadowLines.length} sentences</span>
+            </button>
+            {isDone === null && next}
+          </>
+        ) : isDone === null ? (
           next
         ) : isDone ? (
           <>
@@ -87,7 +106,7 @@ export function CourseDayDone({ info }: { info: CourseDayInfo }) {
         ) : (
           <button
             type="button"
-            onClick={handleDone}
+            onClick={markDone}
             disabled={isPending}
             className="inline-flex shrink-0 items-center gap-1 font-bold text-brand disabled:opacity-60"
           >
