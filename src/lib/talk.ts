@@ -47,7 +47,7 @@ ${
 - Don't start two replies the same way, and don't use "Great" or "Awesome" more than once in the whole conversation.
 - At most 25 words in all, with simple everyday words. It is read out loud: plain sentences, no lists, emoji, stage directions or quotation marks.
 - Their words come from speech recognition. Guess what they meant; if you really can't tell, ask what they mean in a friendly way.
-- Never point out mistakes or talk about their English. Never ask about something they already told you.
+- Never point out mistakes or talk about their English.
 - If they say something rude, unsafe or in another language, gently bring the conversation back.
 
 How it should sound, in another situation (a bike rental shop), only to show the tone. Don't reuse these lines:
@@ -101,9 +101,29 @@ export async function getMemoryLine(said: string[]): Promise<string | null> {
   return text.startsWith("Last time") && text.includes("?") ? text : null;
 }
 
+const getWords = (text: string) => new Set(text.toLowerCase().match(/[a-z']+/g) ?? []);
+const getQuestions = (line: string) => line.match(/[^.!?]+\?/g) ?? [];
+
+// Goes last, right before the reply: among the other rules the model often missed it.
+const describeKnown = (turns: TalkTurn[]) => `
+
+What they have already told you:
+${turns.map(({ said }) => `- ${said}`).join("\n")}
+You have already asked: ${turns.flatMap(({ ai }) => getQuestions(ai)).join(" ")}
+If you ask something now, it must be new: not one of these questions, in the same or other words, and not one that what they told you already answers, even when they said it as an answer to something else. No "How about you?" about a thing they have told you. Ask about one time it happened, a person in it, a plan, or another side of it.`;
+
+// Whether the line asks again, in nearly the same words, what Emma has asked before.
+function isAskedBefore(line: string, turns: TalkTurn[]): boolean {
+  const asked = turns.flatMap(({ ai }) => getQuestions(ai)).map(getWords);
+  return getQuestions(line)
+    .map(getWords)
+    .some((words) => words.size > 2 && asked.some((before) => [...words].filter((word) => before.has(word)).length >= 0.8 * words.size));
+}
+
 export async function getTalkReply(scene: TalkScene, turns: TalkTurn[], notes: TalkNotes | null): Promise<TalkReply> {
   const isLast = turns.length >= TALK_ANSWERS;
-  const system = getSystemPrompt(scene, isLast, notes);
+  const isAsking = !isLast && !notes?.bridge;
+  const system = getSystemPrompt(scene, isLast, notes) + (isAsking ? describeKnown(turns) : "");
   const finish = (text: string): TalkReply | null => {
     const hasLeft = Boolean(scene.endsWhenTheyLeave) && text.includes(END_MARK);
     const line = cleanLine(text.replaceAll(END_MARK, ""));
@@ -117,7 +137,9 @@ export async function getTalkReply(scene: TalkScene, turns: TalkTurn[], notes: T
     { role: "user", content: said },
   ]);
   try {
-    const reply = finish(await askTalkModel([{ role: "system", content: system }, ...messages], 0.8));
+    const ask = async () => finish(await askTalkModel([{ role: "system", content: system }, ...messages], 0.8));
+    const reply = await ask();
+    if (reply && isAsking && isAskedBefore(reply.line, turns)) return (await ask().catch(() => null)) ?? reply;
     if (reply) return reply;
   } catch {
     // The coach model is asked below.
