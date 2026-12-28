@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusSummary } from "@/components/lesson/FocusScreen";
 import type { AnsweredTurn, SceneCard } from "@/components/speak/AiTalk";
+import { TalkWordsResult } from "@/components/speak/TalkWords";
 import { NaturalVoice } from "@/components/speak/NaturalVoice";
 import { StressedText } from "@/components/speak/StressedText";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
@@ -43,13 +44,27 @@ export function TalkRecap({ scene, turns, checks, onAgain, onClose }: TalkRecapP
                 : `You kept the conversation going, with ${mistakes} ${mistakes === 1 ? "mistake" : "mistakes"} to learn from.`
         }
       >
-        <button type="button" onClick={onAgain} className="btn-3d btn-brand py-3">
-          Talk again
-        </button>
-        <button type="button" onClick={onClose} className="btn-3d py-3">
-          Back
-        </button>
+        {scene.plan ? (
+          <>
+            <button type="button" onClick={onClose} className="btn-3d btn-brand py-3">
+              Back to the plan
+            </button>
+            <button type="button" onClick={onAgain} className="btn-3d py-3">
+              Talk again
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={onAgain} className="btn-3d btn-brand py-3">
+              Talk again
+            </button>
+            <button type="button" onClick={onClose} className="btn-3d py-3">
+              Back
+            </button>
+          </>
+        )}
       </FocusSummary>
+      {scene.plan && <TalkWordsResult words={scene.plan.words} said={turns.map((turn) => turn.said)} />}
       {scene.isSmallTalk && <SmallTalkSkills scene={scene.slug} turns={turns} />}
       {!isChecking && mistakes > 0 && <Habits />}
       {toSay.length > 0 && (

@@ -15,7 +15,7 @@ export default function ThirtyDayPlanPage() {
       <main className="w-full max-w-6xl px-4 pb-8 pt-[calc(env(safe-area-inset-top)+0.25rem)] md:pt-8 md:px-10">
         <Breadcrumbs items={[{ label: "Course", href: "/course" }, { label: "30-day plan" }]} />
         <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink md:text-3xl">30-day plan</h1>
-        <p className="mt-1 text-muted">Watch, speak and read every day. About 30 to 40 minutes.</p>
+        <p className="mt-1 text-muted">Watch, read, then talk about both with Emma. About 30 to 40 minutes a day.</p>
         <Suspense fallback={<PlanSkeleton />}>
           <PlanWithProgress />
         </Suspense>

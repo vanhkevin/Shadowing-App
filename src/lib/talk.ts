@@ -1,6 +1,7 @@
 // The AI's side of a conversation, on Workers AI's free daily allowance (see speaking-coach.ts for the settings).
 import { z } from "zod";
 import type { TalkScene } from "@/data/talk-scenes";
+import type { TalkNotes } from "./plan-talk";
 import { askCoach, runModel } from "./speaking-coach";
 
 // Answers in about a second for 2 neurons. The coach model stands in when it fails.
@@ -17,7 +18,10 @@ export interface TalkTurn {
   said: string;
 }
 
-const getSystemPrompt = (scene: TalkScene, isLast: boolean) => `You are Emma, a friendly American, talking with an English learner at CEFR level A2-B1 so they can practise. ${scene.brief}
+// notes: only in a talk of the 30-day plan.
+const getSystemPrompt = (scene: TalkScene, isLast: boolean, notes: TalkNotes | null) => `You are Emma, a friendly American, talking with an English learner at CEFR level A2-B1 so they can practise. ${scene.brief}${notes ? `
+
+${notes.forEmma}` : ""}
 
 Talk the way a real person in your part talks out loud: relaxed, warm, with contractions (I'll, you're, that's) and small everyday reactions ("Oh, nice", "Sure thing", "No worries", "Mm, good choice"). Respond to what they actually said, using their words or details.
 - ${
@@ -53,7 +57,7 @@ They: "Which one is good?" -> "Honestly? This blue one. It's light and easy to r
 They: "I want rent bike two day" -> "Sure, you want to rent one for two days. What kind of riding do you like?"
 They: "Yes" (to "Have you ridden here before?") -> "Oh, nice! Where did you go last time?"
 Not like this: "Great. Would you like a helmet?" (stiff, ignores what they said, and a yes or no is enough to answer it)${
-  isLast ? "\n\nThe conversation ends now: finish whatever is left yourself, in the way that fits your part, and say goodbye. No question at all." : ""
+  isLast ? "\n\nThe conversation ends now: finish whatever is left yourself, in the way that fits your part, and say goodbye. No question at all." : notes ? `\n\n${notes.now}` : ""
 }`;
 
 // Emma writes this after her goodbye when the learner has ended the chat themselves.
@@ -70,8 +74,10 @@ const cleanLine = (text: string) =>
 
 const describeTurns = (turns: TalkTurn[]) => turns.map(({ ai, said }) => `Emma: ${ai}\nLearner: ${said}`).join("\n");
 
+const getStatements = (line: string) => (line.match(/[^.!?]+[.!?]*/g) ?? []).filter((sentence) => !sentence.includes("?")).join("").trim();
+
 // The last line asks nothing, since the learner can't answer it; a question the model still adds is left out.
-const dropQuestions = (line: string) => line.match(/[^.!?]+[.!?]*/g)?.filter((sentence) => !sentence.includes("?")).join("").trim() || line;
+const dropQuestions = (line: string) => getStatements(line) || line;
 
 export interface TalkReply {
   line: string;
@@ -79,14 +85,31 @@ export interface TalkReply {
   isOver: boolean;
 }
 
-export async function getTalkReply(scene: TalkScene, turns: TalkTurn[]): Promise<TalkReply> {
+async function askTalkModel(messages: { role: string; content: string }[], temperature: number): Promise<string> {
+  const result = (await runModel(TALK_MODEL, { messages, max_tokens: 150, temperature, chat_template_kwargs: { enable_thinking: false } }, 6_000)) as {
+    response?: string;
+    choices?: { message?: { content?: string } }[];
+  };
+  return result.response ?? result.choices?.[0]?.message?.content ?? "";
+}
+
+const REMEMBER_PROMPT = `You are Emma, a friendly American. Below is what an English learner told you, their friend, last time. Pick the one thing that is nicest to ask about again: a plan, a person, a hobby or a feeling. Write one or two short sentences in simple words (A2), at most 25 words in all: first "Last time you told me ...", then one question about how it is going now or how it went. Use only what they really said, in correct English. If they said nothing worth asking about, write only NONE.`;
+
+// How Emma brings up something from the learner's last talk; null when there is nothing to ask about.
+export async function getMemoryLine(said: string[]): Promise<string | null> {
+  const text = cleanLine(await askTalkModel([{ role: "user", content: `${REMEMBER_PROMPT}\n\n${said.map((answer) => `- ${answer}`).join("\n")}` }], 0.3));
+  return text.startsWith("Last time") && text.includes("?") ? text : null;
+}
+
+export async function getTalkReply(scene: TalkScene, turns: TalkTurn[], notes: TalkNotes | null): Promise<TalkReply> {
   const isLast = turns.length >= TALK_ANSWERS;
-  const system = getSystemPrompt(scene, isLast);
+  const system = getSystemPrompt(scene, isLast, notes);
   const finish = (text: string): TalkReply | null => {
     const hasLeft = Boolean(scene.endsWhenTheyLeave) && text.includes(END_MARK);
     const line = cleanLine(text.replaceAll(END_MARK, ""));
     if (!line) return null;
     const isOver = isLast || hasLeft;
+    if (!isOver && notes?.bridge) return { line: `${getStatements(line).slice(0, MAX_LINE_LENGTH - notes.bridge.length - 1)} ${notes.bridge}`.trim(), isOver };
     return { line: isOver ? dropQuestions(line) : line, isOver };
   };
   const messages = turns.flatMap(({ ai, said }) => [
@@ -94,12 +117,7 @@ export async function getTalkReply(scene: TalkScene, turns: TalkTurn[]): Promise
     { role: "user", content: said },
   ]);
   try {
-    const result = (await runModel(
-      TALK_MODEL,
-      { messages: [{ role: "system", content: system }, ...messages], max_tokens: 150, temperature: 0.8, chat_template_kwargs: { enable_thinking: false } },
-      6_000,
-    )) as { response?: string; choices?: { message?: { content?: string } }[] };
-    const reply = finish(result.response ?? result.choices?.[0]?.message?.content ?? "");
+    const reply = finish(await askTalkModel([{ role: "system", content: system }, ...messages], 0.8));
     if (reply) return reply;
   } catch {
     // The coach model is asked below.
@@ -122,8 +140,8 @@ const HELP_SCHEMA = {
 const HelpSchema = z.object({ simpler: z.string(), ideas: z.array(z.string()).min(1) });
 export type TalkHelp = z.infer<typeof HelpSchema>;
 
-export async function getTalkHelp(scene: TalkScene, turns: TalkTurn[], question: string): Promise<TalkHelp> {
-  const situation = `The situation: ${scene.intro}\n${describeTurns(turns)}\nEmma: ${question}`;
+export async function getTalkHelp(scene: TalkScene, turns: TalkTurn[], question: string, notes: TalkNotes | null): Promise<TalkHelp> {
+  const situation = `The situation: ${notes?.forHelp ?? scene.intro}\n${describeTurns(turns)}\nEmma: ${question}`;
   const help = HelpSchema.parse(JSON.parse(await askCoach(HELP_PROMPT, situation, { name: "help", schema: HELP_SCHEMA })));
   return { simpler: cleanLine(help.simpler), ideas: help.ideas.slice(0, 2).map(cleanLine) };
 }

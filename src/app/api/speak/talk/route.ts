@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { getPlanOpenings, getPlanTalkDay } from "@/data/plan-talks";
 import { getTalkScene } from "@/data/talk-scenes";
 import { getSayUrl, isSignedText, signText } from "@/lib/natural-voice";
+import { getTalkNotes } from "@/lib/plan-talk";
 import { SPEAK_TALK_PER_DAY, SPEAK_TALK_PER_MINUTE, checkRateLimits, getRateLimitSubject } from "@/lib/rate-limit";
 import { isSpeakingCoachConfigured, transcribeAnswer } from "@/lib/speaking-coach";
 import { MAX_LINE_LENGTH, MAX_SAID_LENGTH, TALK_ANSWERS, getTalkHabits, getTalkHelp, getTalkReply, getTalkSkills } from "@/lib/talk";
@@ -9,14 +11,20 @@ import { getUserContext } from "@/lib/user-data";
 const MAX_AUDIO_BYTES = 2_500_000;
 
 const Line = z.object({ text: z.string().min(1).max(MAX_LINE_LENGTH), sig: z.string().max(64) });
+// The day's video in a talk of the 30-day plan.
+const Video = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{11}$/)
+  .nullish();
 const Conversation = {
   scene: z.string().max(60),
+  video: Video,
   // Finished turns, then the line being answered. The AI's lines are signed, so only real conversations go on.
   turns: z.array(z.object({ ai: Line, said: z.string().min(1).max(MAX_SAID_LENGTH) })).max(TALK_ANSWERS - 1),
   line: Line,
 };
 const RequestSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("start"), scene: z.string().max(60) }),
+  z.object({ action: z.literal("start"), scene: z.string().max(60), video: Video }),
   z.object({ action: z.literal("answer"), ...Conversation, text: z.string().max(MAX_SAID_LENGTH).optional() }),
   z.object({ action: z.literal("help"), ...Conversation }),
   z.object({
@@ -72,11 +80,16 @@ export async function POST(request: Request) {
     const skills = await getTalkSkills(scene, body.turns).catch(() => null);
     return skills ? Response.json({ skills }) : failed();
   }
-  if (body.action === "start") return Response.json({ line: toLine(scene.openings[Math.floor(Math.random() * scene.openings.length)]) });
+  const video = body.video ?? null;
+  if (body.action === "start") {
+    const openings = getPlanTalkDay(scene.slug) === null ? scene.openings : getPlanOpenings(video);
+    return Response.json({ line: toLine(openings[Math.floor(Math.random() * openings.length)]) });
+  }
 
   const turns = body.turns.map(({ ai, said }) => ({ ai: ai.text, said }));
   if (body.action === "help") {
-    const help = await getTalkHelp(scene, turns, body.line.text).catch(() => null);
+    const notes = await getTalkNotes(scene.slug, video, turns, null);
+    const help = await getTalkHelp(scene, turns, body.line.text, notes).catch(() => null);
     return help ? Response.json({ help }) : failed();
   }
 
@@ -88,7 +101,9 @@ export async function POST(request: Request) {
   if (heard === null) return Response.json({ error: "Couldn't hear your answer this time. Please try again." }, { status: 502 });
   const said = heard.slice(0, MAX_SAID_LENGTH);
   if (!said) return Response.json({ said });
-  const reply = await getTalkReply(scene, [...turns, { ai: body.line.text, said }]).catch(() => null);
+  const answered = [...turns, { ai: body.line.text, said }];
+  const notes = await getTalkNotes(scene.slug, video, answered, ctx);
+  const reply = await getTalkReply(scene, answered, notes).catch(() => null);
   // What was said comes back even without a reply, so the learner doesn't have to say it again.
   if (!reply) return Response.json({ said, error: "Emma couldn't answer this time. Please try again." });
   return Response.json({ said, line: toLine(reply.line), isOver: reply.isOver });

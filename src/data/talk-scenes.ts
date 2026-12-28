@@ -1,5 +1,6 @@
 // What the learner can talk about with the AI: everyday chats on the quick-answer topics, and role plays. The AI's part
 // is always Emma, so one voice fits everywhere.
+import { getPlanTalkScene } from "./plan-talks";
 import { QUICK_TOPICS } from "./quick-answers";
 
 export interface TalkScene {
@@ -201,5 +202,5 @@ const CHATS: TalkScene[] = QUICK_TOPICS.map(({ slug, topic, questions }) => ({
 export const TALK_SCENES = [...ROLE_PLAYS, ...SMALL_TALKS];
 
 export function getTalkScene(slug: string): TalkScene | undefined {
-  return [...TALK_SCENES, ...CHATS].find((scene) => scene.slug === slug);
+  return [...TALK_SCENES, ...CHATS].find((scene) => scene.slug === slug) ?? getPlanTalkScene(slug);
 }

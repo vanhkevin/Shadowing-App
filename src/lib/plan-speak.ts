@@ -74,10 +74,9 @@ export function applyOverrides(days: readonly number[], overrides: ReadonlyMap<n
 export const saveSpeakDone = async (day: number, isDone: boolean) =>
   (await setCourseBlockDone({ courseId: PLAN_COURSE_ID, day, blockId: PLAN_SPEAK_BLOCK, isDone })).ok;
 
-// A speaking task was finished: ticks the plan day it belongs to, if there is one. href is the task's page.
-export async function tickSpeakTask(href: string): Promise<void> {
-  const result = await tickPlanSpeaking({ href }).catch(() => null);
-  if (!result?.day) return;
-  if (result.isSaved) setAccountOverride([result.day], true);
-  else if (!readSpeakDone().includes(result.day)) writeSpeakDone([...readSpeakDone(), result.day]);
+// A day's talk with Emma was finished.
+export async function tickSpeakDay(day: number): Promise<void> {
+  const isSaved = await tickPlanSpeaking({ day }).catch(() => false);
+  if (isSaved) setAccountOverride([day], true);
+  else if (!readSpeakDone().includes(day)) writeSpeakDone([...readSpeakDone(), day]);
 }

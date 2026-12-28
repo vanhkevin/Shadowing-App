@@ -947,11 +947,12 @@ test("home puts today's 30-day plan first", async ({ page, context, baseURL }) =
   await expect(plan).toBeVisible();
   await expect(plan.getByRole("link", { name: /Daily read/ })).toHaveAttribute("href", "/read/read-000001");
   await expect(plan.getByRole("button", { name: "Mark done" })).toBeVisible();
+  await expect(plan.getByRole("region", { name: "Today's words" }).getByRole("button")).toHaveCount(6);
   await plan.getByRole("link", { name: "All days" }).click();
   await page.waitForURL(/\/course\/30-days$/);
 });
 
-test("the 30-day plan with Bob pairs each video with the day's speaking task", async ({ page, context, baseURL }) => {
+test("the 30-day plan with Bob has its own videos, with words from the video and the article", async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: "collection", value: "bob", url: baseURL ?? "http://localhost:3000" }]);
   await openPage(page, "/course/30-days");
   const day = page.getByRole("region", { name: "Day 9" });
@@ -960,16 +961,19 @@ test("the 30-day plan with Bob pairs each video with the day's speaking task", a
     await expect(day).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(day.getByRole("link", { name: "Watch and shadow At a Hotel" })).toBeVisible();
-  await expect(day.getByText("Checking in at a hotel")).toBeVisible();
+  const words = day.getByRole("region", { name: "Today's words" });
+  await expect(words.getByRole("button", { name: /^complimentary/ })).toBeVisible();
+  await expect(words.getByRole("button", { name: /^reputation/ })).toBeVisible();
 });
 
-test("finishing a speaking task ticks its day in the 30-day plan", async ({ page }) => {
+test("a day's talk with Emma counts the words used and ticks its day in the 30-day plan", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "collection", value: "bob", url: baseURL ?? "http://localhost:3000" }]);
   const line = (text: string) => ({ text, sig: "x", sayUrl: null });
   await page.route("**/api/speak/talk", (route) => {
     const isStart = route.request().postData()?.includes('"action":"start"');
-    return route.fulfill({ json: isStart ? { line: line("Hi! How are you?") } : { said: "Good", line: line("Nice to meet you. Bye!"), isOver: true } });
+    return route.fulfill({ json: isStart ? { line: line("Hi! How are you?") } : { said: "Not much. I memorized a song.", line: line("Nice to meet you. Bye!"), isOver: true } });
   });
-  await page.route("**/api/speak/feedback", (route) => route.fulfill({ json: { transcript: "Good", feedback: null } }));
+  await page.route("**/api/speak/feedback", (route) => route.fulfill({ json: { transcript: "Not much. I memorized a song.", feedback: null } }));
   await openPage(page, "/course/30-days");
   const dayTwo = page.getByRole("region", { name: "Day 2" });
   const openDayTwo = async () => {
@@ -983,11 +987,13 @@ test("finishing a speaking task ticks its day in the 30-day plan", async ({ page
   await expect(dayTwo.getByRole("button", { name: "Mark done" })).toBeVisible();
   await dayTwo.getByRole("link", { name: /Small talk with Emma/ }).click();
   const screen = page.getByRole("dialog", { name: "Talk with Emma" });
+  await expect(screen.getByRole("region", { name: "Today's words" }).getByRole("button")).toHaveCount(6);
   await screen.getByRole("button", { name: "Type", exact: true }).click();
   await screen.getByRole("button", { name: "Start talking" }).click();
-  await screen.getByLabel("Your answer").fill("Good");
+  await screen.getByLabel("Your answer").fill("Not much. I memorized a song.");
   await screen.getByRole("button", { name: "Send" }).click();
-  await expect(screen.getByRole("button", { name: "See how I did" })).toBeVisible();
+  await screen.getByRole("button", { name: "See how I did" }).click();
+  await expect(screen.getByRole("heading", { name: "You used 2 of 6 words" })).toBeVisible();
   // Signed out, the tick stays on this device.
   await expect.poll(() => page.evaluate(() => localStorage.getItem("plan-30-speak-done"))).toBe("[2]");
   await openPage(page, "/course/30-days");

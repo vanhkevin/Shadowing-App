@@ -22,8 +22,7 @@ import {
   getRateLimitSubject,
 } from "@/lib/rate-limit";
 import { recordSignInEvent } from "@/lib/sign-in-log";
-import { SPEAK_TASKS } from "@/data/course-30-days";
-import { PLAN_COURSE_ID, PLAN_SPEAK_BLOCK } from "@/data/plan-ids";
+import { PLAN_COURSE_ID, PLAN_DAYS, PLAN_SPEAK_BLOCK } from "@/data/plan-ids";
 import { getDayStart, getLocalToday, getTimeZone } from "@/lib/study-day";
 import { getUserContext } from "@/lib/user-data";
 import { isSpeakingCoachConfigured } from "@/lib/speaking-coach";
@@ -203,22 +202,20 @@ export async function setCourseBlockDone(input: z.input<typeof CourseBlockSchema
   return { ok: true };
 }
 
-const PlanSpeakingSchema = z.object({ href: z.string().startsWith("/speak/").max(120) });
+const PlanSpeakingSchema = z.object({ day: z.number().int().min(1).max(PLAN_DAYS) });
 
-// Ticks the 30-day plan's day whose speaking task is this page. day is null when no day has it; isSaved is false when
-// signed out or it failed, so the tick is kept on the device instead.
-export async function tickPlanSpeaking(input: z.input<typeof PlanSpeakingSchema>): Promise<{ day: number | null; isSaved: boolean }> {
+// Ticks a day's talk in the 30-day plan. false when signed out or it failed, so the tick is kept on the device instead.
+export async function tickPlanSpeaking(input: z.input<typeof PlanSpeakingSchema>): Promise<boolean> {
   const parsed = PlanSpeakingSchema.safeParse(input);
-  const day = parsed.success ? SPEAK_TASKS.findIndex((task) => task.href === parsed.data.href) + 1 : 0;
-  if (day === 0) return { day: null, isSaved: false };
+  if (!parsed.success) return false;
   const ctx = await getUserContext();
-  if (!ctx) return { day, isSaved: false };
+  if (!ctx) return false;
   const { error } = await ctx.supabase
     .from("course_progress")
-    .upsert({ user_id: ctx.user.id, course_id: PLAN_COURSE_ID, day, block_id: PLAN_SPEAK_BLOCK });
-  if (error) return { day, isSaved: false };
+    .upsert({ user_id: ctx.user.id, course_id: PLAN_COURSE_ID, day: parsed.data.day, block_id: PLAN_SPEAK_BLOCK });
+  if (error) return false;
   await recordStudyDay(ctx);
-  return { day, isSaved: true };
+  return true;
 }
 
 const CourseBlocksSchema = z.object({

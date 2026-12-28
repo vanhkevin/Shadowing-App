@@ -4,8 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icon";
+import { PlanWords } from "@/components/course/PlanWords";
 import { ProgressBar } from "@/components/Progress";
 import type { SpeakTask } from "@/data/course-30-days";
+import type { PlanWord } from "@/data/plan-talks";
 import { getThumbnailUrl } from "@/lib/media";
 import {
   NONE,
@@ -19,12 +21,16 @@ import {
   writeSpeakDone,
 } from "@/lib/plan-speak";
 import { useReadsDone } from "@/lib/read-progress";
+import type { LineNarration } from "@/lib/story-audio";
 
 export interface PlanDay {
   day: number;
   watch: { videoId: string; title: string; href: string; isDone: boolean } | null;
   speak: SpeakTask;
   read: { id: string; title: string; href: string };
+  // To use in the day's talk with Emma.
+  words: PlanWord[];
+  wordsNarration: LineNarration | null;
   // One of its tasks was finished today, as saved on the account.
   hasTaskDoneToday: boolean;
 }
@@ -313,10 +319,10 @@ function DayPanel({ titleId, eyebrow, title, action, day, ticks, onToggleSpeak, 
   const next =
     day.watch && !ticks.watch
       ? { label: "Start watching", icon: "play" as const, href: day.watch.href }
-      : !ticks.speak
-        ? { label: "Start speaking", icon: "mic" as const, href: day.speak.href }
-        : !ticks.read
-          ? { label: "Start reading", icon: "news" as const, href: day.read.href }
+      : !ticks.read
+        ? { label: "Start reading", icon: "news" as const, href: day.read.href }
+        : !ticks.speak
+          ? { label: "Start talking", icon: "mic" as const, href: day.speak.href }
           : null;
   return (
     <section aria-labelledby={titleId} className="card animate-fade-up overflow-hidden">
@@ -358,8 +364,9 @@ function DayPanel({ titleId, eyebrow, title, action, day, ticks, onToggleSpeak, 
             This video is coming soon.
           </li>
         )}
+        <TaskRow step={2} skill="sk-words" kind="Daily read" title={day.read.title} href={day.read.href} isDone={ticks.read} />
         <TaskRow
-          step={2}
+          step={3}
           skill="sk-speak"
           kind={day.speak.kind}
           title={day.speak.title}
@@ -367,8 +374,10 @@ function DayPanel({ titleId, eyebrow, title, action, day, ticks, onToggleSpeak, 
           isDone={ticks.speak}
           onToggle={onToggleSpeak}
         />
-        <TaskRow step={3} skill="sk-words" kind="Daily read" title={day.read.title} href={day.read.href} isDone={ticks.read} />
       </ol>
+      <div className="border-t border-line p-4 sm:px-5">
+        <PlanWords words={day.words} narration={day.wordsNarration} titleId={`${titleId}-words`} />
+      </div>
     </section>
   );
 }

@@ -1,9 +1,6 @@
-// The 30-day plan: each day one course video, one speaking task and one daily read.
+// The 30-day plan: each day one course video, one daily read and a small talk with Emma about both.
 import type { CollectionId } from "./collections";
-import { QUICK_TOPICS } from "./quick-answers";
-import { TALK_SCENES } from "./talk-scenes";
-
-export const PLAN_DAYS = 30;
+import { PLAN_DAYS } from "./plan-ids";
 
 export interface SpeakTask {
   kind: string;
@@ -11,32 +8,15 @@ export interface SpeakTask {
   href: string;
 }
 
-const PER_KIND = PLAN_DAYS / 3;
+export const getPlanTalkHref = (day: number) => `/course/30-days/talk/${day}`;
 
-const quickQuestions: SpeakTask[] = QUICK_TOPICS.slice(0, PER_KIND).map((topic) => ({
-  kind: "Quick questions",
-  title: topic.topic,
-  href: `/speak/topics/${topic.slug}`,
+export const SPEAK_TASKS: SpeakTask[] = Array.from({ length: PLAN_DAYS }, (_, i) => ({
+  kind: "Small talk with Emma",
+  title: "Talk about today's video and article",
+  href: getPlanTalkHref(i + 1),
 }));
 
-const toTalkTask =
-  (kind: string) =>
-  ({ slug, title }: { slug: string; title: string }): SpeakTask => ({ kind, title, href: `/speak/talk/${slug}` });
-
-const smallTalks = TALK_SCENES.filter((scene) => scene.isSmallTalk)
-  .slice(0, PER_KIND)
-  .map(toTalkTask("Small talk with Emma"));
-const rolePlays = TALK_SCENES.filter((scene) => !scene.isSmallTalk)
-  .slice(0, PER_KIND)
-  .map(toTalkTask("Role play with Emma"));
-
-// Quick questions, then small talk, then a role play, so the days get a little harder in turn.
-export const SPEAK_TASKS: SpeakTask[] = Array.from(
-  { length: PLAN_DAYS },
-  (_, i) => [quickQuestions, smallTalks, rolePlays][i % 3][Math.floor(i / 3)],
-);
-
-// The first 30 videos of a course, picked to fit each day's speaking task. A collection without a list keeps the
+// The first 30 videos of a course, picked by situation: meeting people, eating out, work, travel. A collection without a list keeps the
 // course's usual order.
 const PLAN_VIDEOS: Partial<Record<CollectionId, string[]>> = {
   bob: [

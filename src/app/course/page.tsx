@@ -69,7 +69,7 @@ async function CourseWithProgress() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-extrabold text-ink">30-day plan</span>
-              <span className="block text-sm text-muted">Each day: one video, one speaking task and one daily read.</span>
+              <span className="block text-sm text-muted">Each day: a video, a daily read and a chat with Emma about both.</span>
             </span>
             <Icon name="chevronRight" className="size-5 shrink-0 text-muted" />
           </Link>

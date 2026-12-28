@@ -2,12 +2,14 @@
 // A day is done when its video is marked done; progress is stored per video, so new videos never shift it.
 import type { PlanDay, PlanStats } from "@/components/course/ThirtyDayPlan";
 import { COLLECTION_IDS, type CollectionId } from "@/data/collections";
-import { PLAN_DAYS, PLAN_VIDEOS_SINCE, SPEAK_TASKS, getPlanVideoIds } from "@/data/course-30-days";
+import { PLAN_VIDEOS_SINCE, SPEAK_TASKS, getPlanVideoIds } from "@/data/course-30-days";
 import { MIN_LATER_WEEK_VIDEOS, OLD_STUDY_DAYS_PER_WEEK, pairLaterVideos } from "@/data/course-weeks";
 import { getCourse, type Course } from "@/data/courses";
-import { PLAN_COURSE_ID, PLAN_SPEAK_BLOCK } from "@/data/plan-ids";
+import { PLAN_COURSE_ID, PLAN_DAYS, PLAN_SPEAK_BLOCK } from "@/data/plan-ids";
+import { PLAN_WORDS_ID, getPlanWords, getPlanWordsNarration } from "@/data/plan-talks";
 import { READS, getReadHref } from "@/data/reads";
 import { getCatalog, getVideoCollection } from "./catalog";
+import { getLineNarration, type LineNarration } from "./story-audio";
 import { getCourseProgress, getCoursesProgress, getDoneToday, getReadsDone, getStudyStats, getVideosDoneSince } from "./user-data";
 
 export interface CourseLesson {
@@ -123,10 +125,16 @@ async function getLessonsWatchedElsewhere(
     .filter(({ done }) => done.size > 0);
 }
 
-// The 30-day plan: each day one course video, one speaking task and one daily read.
+// The recording of only these words, out of the one that holds all the plan's words.
+function pickNarration(all: LineNarration | null, texts: string[]): LineNarration | null {
+  const lineTimes = texts.flatMap((text) => all?.lineTimes[all.texts.indexOf(text)] ?? []);
+  return all && lineTimes.length === texts.length ? { url: all.url, texts, lineTimes } : null;
+}
+
+// The 30-day plan: each day one course video, one daily read and a talk with Emma about both.
 export async function getThirtyDayPlan(collection: CollectionId): Promise<ThirtyDayPlanData> {
   const plan = await getCoursePlan(collection);
-  const [videosDone, accountReadsDone, speakProgress, doneToday, elsewhere, doneSince] = await Promise.all([
+  const [videosDone, accountReadsDone, speakProgress, doneToday, elsewhere, doneSince, narration] = await Promise.all([
     getPlanProgress(plan),
     getReadsDone().catch(() => null),
     getCourseProgress(PLAN_COURSE_ID).catch(() => null),
@@ -136,6 +144,7 @@ export async function getThirtyDayPlan(collection: CollectionId): Promise<Thirty
       COLLECTION_IDS.map((id) => getDoneCourseId({ course: getCourse(id), collection: id })),
       PLAN_VIDEOS_SINCE,
     ).catch(() => new Set<string>()),
+    getLineNarration(PLAN_WORDS_ID, getPlanWordsNarration()),
   ]);
   const accountSpeakDone = speakProgress
     ? Object.entries(speakProgress)
@@ -161,6 +170,7 @@ export async function getThirtyDayPlan(collection: CollectionId): Promise<Thirty
             .filter((l) => l !== undefined)
             .find((l) => isBegun || isDoneToday(l.videoId));
     const lesson = before ?? other ?? own;
+    const words = getPlanWords(i + 1, lesson?.videoId ?? null);
     return {
       day: i + 1,
       // Another collection's video isn't this course's day, so it opens on its own.
@@ -174,6 +184,8 @@ export async function getThirtyDayPlan(collection: CollectionId): Promise<Thirty
         : null,
       speak: SPEAK_TASKS[i],
       read: { id: read.id, title: read.title, href: getReadHref(read.id) },
+      words,
+      wordsNarration: pickNarration(narration, words.map((item) => item.word)),
       hasTaskDoneToday:
         doneToday !== null &&
         (doneToday.reads.includes(read.id) ||

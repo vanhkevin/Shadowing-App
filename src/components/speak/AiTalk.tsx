@@ -4,21 +4,34 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusScreen } from "@/components/lesson/FocusScreen";
 import { RecordingPlayer } from "@/components/RecordingPlayer";
+import { PlanWords } from "@/components/course/PlanWords";
 import { FeedbackCard } from "@/components/speak/FeedbackCard";
 import { TalkHistory } from "@/components/speak/TalkHistory";
 import { TalkRecap } from "@/components/speak/TalkRecap";
+import { TalkWords } from "@/components/speak/TalkWords";
+import type { PlanWord } from "@/data/plan-talks";
 import type { TalkScene } from "@/data/talk-scenes";
 import { checkAnswer, type AnswerCheck } from "@/hooks/useAnswerFeedback";
 import { browserVoice } from "@/hooks/useLinePlayer";
 import { useRecorder } from "@/hooks/useRecorder";
 import { useTalkVoice } from "@/hooks/useTalkVoice";
 import { useUrlParam } from "@/hooks/useUrlParam";
-import { tickSpeakTask } from "@/lib/plan-speak";
+import { tickSpeakDay } from "@/lib/plan-speak";
 import type { TalkHelp } from "@/lib/talk";
 import { askTalk, keepMistakes, readIsTyping, writeIsTyping, type TalkLine } from "@/lib/talk-client";
+import type { LineNarration } from "@/lib/story-audio";
 import { deleteTalk, isTalkId, loadTalk, loadTalks, saveTalk, toTalkBody, type TalkSummary } from "@/lib/talk-history";
 
-export type SceneCard = Pick<TalkScene, "slug" | "title" | "intro" | "isSmallTalk">;
+// A day's talk in the 30-day plan.
+export interface PlanTalk {
+  day: number;
+  // The video Emma talks about.
+  videoId: string | null;
+  words: PlanWord[];
+  wordsNarration: LineNarration | null;
+}
+
+export type SceneCard = Pick<TalkScene, "slug" | "title" | "intro" | "isSmallTalk"> & { plan?: PlanTalk };
 
 interface AiTalkProps {
   scene: SceneCard;
@@ -132,7 +145,8 @@ export function AiTalk({ scene, onClose, onFinish }: AiTalkProps) {
     return controller.signal;
   };
 
-  const history = () => ({ scene: scene.slug, turns: turns.map(({ ai, said }) => ({ ai: { text: ai.text, sig: ai.sig }, said })) });
+  const video = scene.plan?.videoId ?? null;
+  const history = () => ({ scene: scene.slug, video, turns: turns.map(({ ai, said }) => ({ ai: { text: ai.text, sig: ai.sig }, said })) });
 
   const showLine = (next: TalkLine) => {
     setLine(next);
@@ -146,7 +160,7 @@ export function AiTalk({ scene, onClose, onFinish }: AiTalkProps) {
     setPhase("loading");
     setError(null);
     const signal = beginRequest();
-    const data = await askTalk({ action: "start", scene: scene.slug }, null, signal);
+    const data = await askTalk({ action: "start", scene: scene.slug, video }, null, signal);
     if (signal.aborted) return;
     if (!data.line) {
       setError(data.error ?? null);
@@ -242,7 +256,7 @@ export function AiTalk({ scene, onClose, onFinish }: AiTalkProps) {
 
   const complete = () => {
     setIsDone(true);
-    void tickSpeakTask(`/speak/talk/${scene.slug}`);
+    if (scene.plan) void tickSpeakDay(scene.plan.day);
   };
 
   const send = async (answer: Answer) => {
@@ -401,6 +415,7 @@ export function AiTalk({ scene, onClose, onFinish }: AiTalkProps) {
       <p className="animate-pulse py-3 text-center font-semibold text-muted">Emma is thinking…</p>
     ) : (
       <div className="space-y-3">
+        {scene.plan && <TalkWords words={scene.plan.words} said={turns.map((turn) => turn.said)} />}
         <div className="flex items-center gap-5 text-sm font-semibold text-brand">
           {turns.length > 0 && (
             <button type="button" onClick={goBack}>
@@ -466,6 +481,12 @@ export function AiTalk({ scene, onClose, onFinish }: AiTalkProps) {
       {phase === "ready" || phase === "loading" ? (
         <>
           <p className="mt-3 text-lg text-ink">{scene.intro}</p>
+          {scene.plan && (
+            <div className="mt-6">
+              <PlanWords words={scene.plan.words} narration={scene.plan.wordsNarration} titleId="talk-words" />
+              <p className="mt-1 text-sm text-muted">Try to use a few of them. Each one is ticked when you do.</p>
+            </div>
+          )}
           <div role="group" aria-label="How you answer" className="mt-6 grid grid-cols-2 gap-2">
             {[false, true].map(modeButton)}
           </div>

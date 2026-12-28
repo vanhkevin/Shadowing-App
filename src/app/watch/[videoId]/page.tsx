@@ -5,7 +5,7 @@ import { LessonPlayer } from "@/components/LessonPlayer";
 import { ListenNotesPlayer } from "@/components/ListenNotesPlayer";
 import type { CourseDayInfo } from "@/components/course/CourseDayDone";
 import { DEFAULT_COLLECTION } from "@/data/collections";
-import { PLAN_DAYS } from "@/data/course-30-days";
+import { PLAN_DAYS } from "@/data/plan-ids";
 import { LessonSkeleton } from "@/components/Skeleton";
 import { getCatalogVideo } from "@/lib/catalog";
 import { NO_SUBTITLES_ERROR } from "@/lib/captions";

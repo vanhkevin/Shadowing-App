@@ -21,12 +21,18 @@ function useVisit(): number {
   return visit;
 }
 
-// A situation with the AI on its own page (/speak/talk/...); closing it goes back to the list.
-export function TalkScreen({ scene }: { scene: SceneCard }) {
+interface TalkScreenProps {
+  scene: SceneCard;
+  // The page it belongs to: a situation's list, or the 30-day plan.
+  parentHref?: string;
+}
+
+// A conversation with the AI on its own page; closing it goes back to where it was opened.
+export function TalkScreen({ scene, parentHref = "/speak" }: TalkScreenProps) {
   const leave = useLeave();
   const visit = useVisit();
   if (visit === 0) return null;
-  return <AiTalk key={`${scene.slug}-${visit}`} scene={scene} onClose={() => leave("/speak")} />;
+  return <AiTalk key={`${scene.slug}-${visit}`} scene={scene} onClose={() => leave(parentHref)} />;
 }
 
 interface TopicScreenProps {
