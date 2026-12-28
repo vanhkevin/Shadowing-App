@@ -112,6 +112,10 @@ ${turns.map(({ said }) => `- ${said}`).join("\n")}
 You have already asked: ${turns.flatMap(({ ai }) => getQuestions(ai)).join(" ")}
 If you ask something now, it must be new: not one of these questions, in the same or other words, and not one that what they told you already answers, even when they said it as an answer to something else. No "How about you?" about a thing they have told you. Ask about one time it happened, a person in it, a plan, or another side of it.`;
 
+// "What about you?" on its own: mostly about something the learner has just told her. "What about your sister?" is fine.
+const BARE_ASK_BACK = /(?:\b(?:and|so|but),? )?\b(?:(?:what|how) about you|and you)(?:,? \p{Lu}\p{L}+)?\?/giu;
+const dropAskBack = (line: string) => line.replace(BARE_ASK_BACK, "").replace(/\s+/g, " ").replace(/,? ?$/, (end) => (end.startsWith(",") ? "." : "")) || line;
+
 // Whether the line asks again, in nearly the same words, what Emma has asked before.
 function isAskedBefore(line: string, turns: TalkTurn[]): boolean {
   const asked = turns.flatMap(({ ai }) => getQuestions(ai)).map(getWords);
@@ -139,8 +143,9 @@ export async function getTalkReply(scene: TalkScene, turns: TalkTurn[], notes: T
   try {
     const ask = async () => finish(await askTalkModel([{ role: "system", content: system }, ...messages], 0.8));
     const reply = await ask();
-    if (reply && isAsking && isAskedBefore(reply.line, turns)) return (await ask().catch(() => null)) ?? reply;
-    if (reply) return reply;
+    const isRepeat = reply !== null && isAsking && (reply.line.search(BARE_ASK_BACK) >= 0 || isAskedBefore(reply.line, turns));
+    const best = isRepeat ? ((await ask().catch(() => null)) ?? reply) : reply;
+    if (best) return { ...best, line: dropAskBack(best.line) };
   } catch {
     // The coach model is asked below.
   }
