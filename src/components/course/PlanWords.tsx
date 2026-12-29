@@ -1,9 +1,13 @@
 "use client";
 
+import { useState } from "react";
+import { BottomSheet } from "@/components/BottomSheet";
 import { Icon } from "@/components/Icon";
 import type { PlanWord } from "@/data/plan-talks";
 import { useLinePlayer } from "@/hooks/useLinePlayer";
 import type { LineNarration } from "@/lib/story-audio";
+
+const SLOW_RATE = 0.7;
 
 interface PlanWordsProps {
   words: PlanWord[];
@@ -11,34 +15,118 @@ interface PlanWordsProps {
   titleId: string;
 }
 
-// The day's words with their meanings; a tap on one says it.
+// The day's words; a tap on one says it and opens its details.
 export function PlanWords({ words, narration, titleId }: PlanWordsProps) {
-  const { playText, audioProps } = useLinePlayer(narration);
+  const { playText, stop, audioProps } = useLinePlayer(narration);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+
+  const open = (index: number) => {
+    setOpenIndex(index);
+    playText(words[index].word);
+  };
+  const close = () => {
+    stop();
+    setOpenIndex(null);
+  };
+
   return (
     <section aria-labelledby={titleId}>
       {narration && <audio {...audioProps} />}
       <h3 id={titleId} className="font-extrabold text-ink">
         Today&apos;s words
       </h3>
-      <ul className="-mx-2 mt-1 grid sm:grid-cols-2">
-        {words.map((item) => (
+      <ul className="mt-2 grid grid-cols-2 gap-2">
+        {words.map((item, index) => (
           <li key={item.word}>
             <button
               type="button"
-              onClick={() => playText(item.word)}
-              className="pressable flex w-full items-start gap-2.5 rounded-xl p-2 text-left hover:bg-cream active:bg-cream"
+              onClick={() => open(index)}
+              aria-haspopup="dialog"
+              className="pressable h-full min-h-11 w-full rounded-xl border border-line px-3 py-2 text-left hover:bg-cream active:bg-cream"
             >
-              <Icon name="volume" className="mt-0.5 size-5 shrink-0 text-brand" />
-              <span className="min-w-0">
-                <span lang="en" className="block font-bold leading-snug text-ink">
-                  {item.word}
-                </span>
-                <span className="block text-sm leading-snug text-muted">{item.meaning}</span>
+              <span lang="en" className="block font-bold leading-snug text-ink">
+                {item.word}
               </span>
+              <span className="hidden text-sm leading-snug text-muted sm:block">{item.meaning}</span>
             </button>
           </li>
         ))}
       </ul>
+      {openIndex !== null && (
+        <PlanWordSheet
+          item={words[openIndex]}
+          position={openIndex + 1}
+          total={words.length}
+          onSay={(rate) => playText(words[openIndex].word, undefined, rate)}
+          onPrevious={openIndex > 0 ? () => open(openIndex - 1) : undefined}
+          onNext={openIndex < words.length - 1 ? () => open(openIndex + 1) : undefined}
+          onClose={close}
+        />
+      )}
     </section>
+  );
+}
+
+interface PlanWordSheetProps {
+  item: PlanWord;
+  position: number;
+  total: number;
+  onSay: (rate?: number) => void;
+  // Missing on the first and the last word.
+  onPrevious?: () => void;
+  onNext?: () => void;
+  onClose: () => void;
+}
+
+const LABEL = "text-sm font-bold text-muted";
+
+function PlanWordSheet({ item, position, total, onSay, onPrevious, onNext, onClose }: PlanWordSheetProps) {
+  return (
+    <BottomSheet title={item.word} onClose={onClose}>
+      <p className="-mt-3 text-muted">/{item.ipa}/</p>
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={() => onSay()} className="btn-3d btn-soft gap-2 px-3 py-2 text-sm">
+          <Icon name="volume" className="size-4" />
+          Listen
+        </button>
+        <button type="button" onClick={() => onSay(SLOW_RATE)} className="btn-3d px-3 py-2 text-sm">
+          Slowly
+        </button>
+      </div>
+      <p className="mt-4 text-lg font-semibold text-ink">{item.meaning}</p>
+      <h3 className={`mt-4 ${LABEL}`}>Example</h3>
+      <p lang="en" className="mt-1 text-ink">
+        {item.example}
+      </p>
+      <h3 className={`mt-4 ${LABEL}`}>How people use it</h3>
+      <ul lang="en" className="mt-1.5 flex flex-wrap gap-2">
+        {item.uses.map((use) => (
+          <li key={use} className="rounded-xl bg-cream px-3 py-1.5 text-sm font-semibold text-ink">
+            {use}
+          </li>
+        ))}
+      </ul>
+      {item.quote ? (
+        <>
+          <h3 className={`mt-4 ${LABEL}`}>In the article</h3>
+          <p lang="en" className="mt-1 text-sm text-muted">
+            {item.quote}
+          </p>
+        </>
+      ) : (
+        <p className="mt-4 text-sm text-muted">From the {item.from}</p>
+      )}
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-line pt-4">
+        <button type="button" onClick={onPrevious} disabled={!onPrevious} className="btn-3d px-4 py-2 text-sm disabled:opacity-40">
+          Previous
+        </button>
+        <p className="text-sm text-muted">
+          {position} of {total}
+        </p>
+        <button type="button" onClick={onNext} disabled={!onNext} className="btn-3d btn-brand px-4 py-2 text-sm disabled:opacity-40">
+          Next
+        </button>
+      </div>
+    </BottomSheet>
   );
 }

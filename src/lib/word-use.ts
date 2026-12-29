@@ -6,6 +6,7 @@ const IRREGULAR: Record<string, string> = {
   fallen: "fall",
   got: "get",
   gotten: "get",
+  going: "go",
   went: "go",
   gone: "go",
   made: "make",
@@ -19,12 +20,22 @@ const IRREGULAR: Record<string, string> = {
   heard: "hear",
   overcame: "overcome",
   worn: "wear",
+  ran: "run",
+  woke: "wake",
+  left: "leave",
+  has: "have",
+  had: "have",
+  lent: "lend",
+  blew: "blow",
+  spent: "spend",
+  dug: "dig",
   better: "good",
   "i'd": "i",
   "i'll": "i",
   gonna: "go",
 };
-const PERSON = new Set("my your his her its our their someone me you him us them".split(" "));
+// Words that change with who is speaking, and "the", which often stands in their place: "make my bed" for "make the bed".
+const PERSON = new Set("my your his her its our their someone me you him us them yourself myself the".split(" "));
 // Words that may stand inside a phrase: "figure it out", "drop my son off".
 const MAX_GAP = 2;
 
@@ -59,7 +70,8 @@ const getStems = (text: string) =>
     .map(getStem);
 
 export function isWordUsed(word: string, text: string): boolean {
-  const target = getStems(word);
+  // "grow (growth)" is the word "grow".
+  const target = getStems(word.replace(/\(.*\)/, ""));
   const said = getStems(text);
   return said.some((stem, start) => {
     if (stem !== target[0]) return false;

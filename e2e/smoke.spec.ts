@@ -947,7 +947,7 @@ test("home puts today's 30-day plan first", async ({ page, context, baseURL }) =
   await expect(plan).toBeVisible();
   await expect(plan.getByRole("link", { name: /Daily read/ })).toHaveAttribute("href", "/read/read-000001");
   await expect(plan.getByRole("button", { name: "Mark done" })).toBeVisible();
-  await expect(plan.getByRole("region", { name: "Today's words" }).getByRole("button")).toHaveCount(6);
+  await expect(plan.getByRole("region", { name: "Today's words" }).getByRole("button")).toHaveCount(10);
   await plan.getByRole("link", { name: "All days" }).click();
   await page.waitForURL(/\/course\/30-days$/);
 });
@@ -963,7 +963,15 @@ test("the 30-day plan with Bob has its own videos, with words from the video and
   await expect(day.getByRole("link", { name: "Watch and shadow At a Hotel" })).toBeVisible();
   const words = day.getByRole("region", { name: "Today's words" });
   await expect(words.getByRole("button", { name: /^complimentary/ })).toBeVisible();
-  await expect(words.getByRole("button", { name: /^reputation/ })).toBeVisible();
+  await words.getByRole("button", { name: /^reputation/ }).click();
+  const details = page.getByRole("dialog", { name: "reputation" });
+  await expect(details.getByText("This restaurant has a good reputation.")).toBeVisible();
+  await expect(details.getByRole("heading", { name: "In the article" })).toBeVisible();
+  await details.getByRole("button", { name: "Previous" }).click();
+  await expect(details).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(day).toBeVisible();
 });
 
 test("a day's talk with Emma counts the words used and ticks its day in the 30-day plan", async ({ page, context, baseURL }) => {
@@ -987,13 +995,13 @@ test("a day's talk with Emma counts the words used and ticks its day in the 30-d
   await expect(dayTwo.getByRole("button", { name: "Mark done" })).toBeVisible();
   await dayTwo.getByRole("link", { name: /Small talk with Emma/ }).click();
   const screen = page.getByRole("dialog", { name: "Talk with Emma" });
-  await expect(screen.getByRole("region", { name: "Today's words" }).getByRole("button")).toHaveCount(6);
+  await expect(screen.getByRole("region", { name: "Today's words" }).getByRole("button")).toHaveCount(10);
   await screen.getByRole("button", { name: "Type", exact: true }).click();
   await screen.getByRole("button", { name: "Start talking" }).click();
   await screen.getByLabel("Your answer").fill("Not much. I memorized a song.");
   await screen.getByRole("button", { name: "Send" }).click();
   await screen.getByRole("button", { name: "See how I did" }).click();
-  await expect(screen.getByRole("heading", { name: "You used 2 of 6 words" })).toBeVisible();
+  await expect(screen.getByRole("heading", { name: "You used 2 of 10 words" })).toBeVisible();
   // Signed out, the tick stays on this device.
   await expect.poll(() => page.evaluate(() => localStorage.getItem("plan-30-speak-done"))).toBe("[2]");
   await openPage(page, "/course/30-days");
