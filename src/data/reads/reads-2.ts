@@ -175,29 +175,29 @@ export const READS_2: DailyRead[] = [
     id: "read-000013",
     title: "The trolley problem: results or rules?",
     topic: "Philosophy",
-    summary: "Would you pull a lever to save five people if it killed one? Your answer shows which of two great moral theories you lean towards.",
+    summary: "Would you kill one person to save five? Your answer shows how you decide what is right and what is wrong.",
     blocks: [
       {
         type: "p",
-        text: "A runaway train is heading towards five workers on the track. You are standing next to a lever. If you pull it, the train moves to another track, where it will kill one worker instead. Do you pull it? Most people say yes. The British philosopher Philippa Foot described a version of this problem in 1967.",
+        text: "A runaway train is moving fast towards five workers. You are standing next to a lever. If you pull it, the train goes onto another track. But there is one worker on that track and the train will kill that person. Do you pull the lever? Most people say yes. The British philosopher Philippa Foot wrote about a problem like this in 1967.",
       },
       { type: "h", text: "Two ways of judging" },
       {
         type: "p",
-        text: "The first answer comes from a theory called consequentialism, made famous by John Stuart Mill. What matters is the result: choose the action that brings the most good and the least harm. Five lives are more than one, so pull the lever.",
+        text: "The first way is to look at the result. The best action is the one that does the most good and the least harm. John Stuart Mill made this idea famous. Five lives are more than one, so you pull the lever.",
       },
       {
         type: "p",
-        text: "The second comes from the German philosopher Immanuel Kant. Some actions are wrong whatever the result. Kant said we must treat people never merely as a means to an end, but always also as ends in themselves. People are not tools.",
+        text: "The second way is to look at the action itself. The German philosopher Immanuel Kant said that some actions are always wrong, even when the result is good. He said we must never use a person only as a means to an end. People are not tools.",
       },
       { type: "h", text: "The bridge" },
       {
         type: "p",
-        text: "The American philosopher Judith Jarvis Thomson made the puzzle harder. Now you are on a bridge above the track, next to a very large person. If you push them off, their body will stop the train and save the five. The numbers are the same: one dies, five live. Yet most people refuse to push. Pushing someone uses them as a tool. Pulling a lever doesn't feel the same, even if the result is identical.",
+        text: "The American philosopher Judith Jarvis Thomson made the problem harder. Now you are on a bridge above the track. Next to you stands a very large person. If you push this person off the bridge, the train will stop. One person dies and five people live. The result is identical, but most people say no. Why? When you push someone, you use that person as a tool. Pulling a lever doesn't feel the same.",
       },
       {
         type: "p",
-        text: "This is not just a classroom game. Doctors deciding who gets a scarce treatment and engineers programming self-driving cars face versions of it. The MIT Moral Machine project collected millions of answers from around the world and found that people in different cultures choose differently. There is no easy answer, but knowing which way you lean helps you see your own reasons more clearly.",
+        text: "This is not only a game for the classroom. When a medicine is scarce, doctors must choose who gets it. Engineers must decide what a self-driving car does in an accident. A project called the Moral Machine asked millions of people around the world what such a car should do. People in different countries gave different answers. There is no easy answer. But when you know how you choose, you understand yourself better.",
       },
     ],
     words: [
@@ -219,22 +219,22 @@ export const READS_2: DailyRead[] = [
     },
     questions: [
       {
-        question: "According to consequentialism, what matters most?",
-        options: ["The rule you follow", "The feelings you have when you act", "The result of the action"],
+        question: "In the first way of judging, what matters most?",
+        options: ["The rule you follow", "How you feel when you act", "The result of the action"],
         answer: 2,
       },
       {
         question: "What did Kant say about people?",
         options: [
-          "They should choose what helps the largest number",
+          "They should always help the largest group",
           "They can be used as tools if it saves lives",
-          "They must never be used merely as tools",
+          "They must never be used only as tools",
         ],
         answer: 2,
       },
       {
-        question: "Why do most people refuse to push the person off the bridge?",
-        options: ["More people would die than with the lever", "They don't believe it would stop the train", "Pushing someone uses them as a tool"],
+        question: "Why do most people say no on the bridge?",
+        options: ["More people would die than with the lever", "They don't believe the train would stop", "Pushing someone uses that person as a tool"],
         answer: 2,
       },
     ],
@@ -644,29 +644,29 @@ export const READS_2: DailyRead[] = [
     title: "Can a machine think? Turing's test and Searle's room",
     topic: "AI",
     summary:
-      "In 1950, Alan Turing proposed a simple test for machine intelligence. Thirty years later, John Searle imagined a room that seemed to break it.",
+      "In 1950, Alan Turing made a simple test for machines that seem to think. Thirty years later, John Searle imagined a room that showed a problem with it.",
     blocks: [
       {
         type: "p",
-        text: "“Can machines think?” In 1950, the British mathematician Alan Turing said this question was too vague to answer. So he replaced it with a game. A judge chats by text with two hidden players: a human and a machine. If the judge can't reliably tell which is which, Turing said, we have no good reason to deny that the machine thinks.",
+        text: "Can machines think? In 1950, the British mathematician Alan Turing said this question was too vague. So he made a game. You chat by text with two players you can't see. One is a person and the other is a machine. Your job is to say which is which. If you can't tell them apart reliably, Turing said, it is hard to deny that the machine thinks.",
       },
       { type: "h", text: "The Chinese room" },
       {
         type: "p",
-        text: "In 1980, the American philosopher John Searle answered with a famous thought experiment. Imagine a person who speaks no Chinese locked in a room. People pass in questions written in Chinese. The person has a huge rule book that says which symbols to send back for which symbols come in and follows the rules perfectly. Outside, people think the room understands Chinese. But inside, nobody understands anything.",
+        text: "In 1980, the American philosopher John Searle answered with a thought experiment. Imagine a person in a closed room. This person speaks no Chinese. People outside send in questions in Chinese. Inside, there is a big book of rules. It says: when you see this symbol, send back that symbol. The person follows the rules and the answers are perfect. The people outside think someone in the room knows Chinese. But nobody does.",
       },
       {
         type: "p",
-        text: "Searle's point: a computer is like the person in the room. It follows rules about symbols without knowing what they mean. Passing Turing's test shows good behaviour, not understanding.",
+        text: "Searle said a computer is like the person in the room. It follows rules, but it doesn't know what the words mean. It can pass Turing's test and still understand nothing.",
       },
-      { type: "h", text: "The systems reply" },
+      { type: "h", text: "The answer from the other side" },
       {
         type: "p",
-        text: "Many philosophers were not convinced. The person doesn't understand Chinese, they said, but maybe the whole system does: the person, the rule book and the room together. After all, no single cell in your brain understands English, yet you do. Searle replied that even if the person memorised the whole book, there would still be no understanding.",
+        text: "Many people were not convinced. The person doesn't know Chinese, they said, but maybe the whole room does: the person and the book together. Think about your brain. No single part of it knows English, but you do. Searle didn't agree. Even if the person learned the whole book by heart, he said, they still wouldn't understand Chinese.",
       },
       {
         type: "p",
-        text: "Today's chatbots have made this debate practical. They can pass many conversation tests, yet people still argue about whether they understand anything. Perhaps the real lesson is that we don't fully know what understanding is, even in ourselves. Turing and Searle gave us two tools: judge by behaviour and ask what is happening inside.",
+        text: "Today, we all chat with machines. They can sound just like a person. But people still ask if they understand anything. Maybe the problem is that we don't really know what understanding is. Turing and Searle left us two good questions. What can it do? And what is happening inside?",
       },
     ],
     words: [
@@ -681,33 +681,33 @@ export const READS_2: DailyRead[] = [
       point: "even if for a condition that changes nothing",
       explanation: "We use even if to say that the result is the same whether or not the condition is true.",
       examples: [
-        "Even if the person memorised the whole book, they still wouldn't understand.",
+        "Even if the person learned the whole book, they still wouldn't understand.",
         "Even if it rains, we'll play.",
         "Even if you pass the test, you may not understand the topic.",
       ],
     },
     questions: [
       {
-        question: "What did Turing replace the question “Can machines think?” with?",
+        question: "What did Turing make to answer the question “Can machines think?”",
         options: [
           "A maths exam that only a machine could pass",
           "A race to see which computer works fastest",
-          "A chat game with a human and a machine",
+          "A chat game with a person and a machine",
         ],
         answer: 2,
       },
       {
-        question: "What was Searle's point with the Chinese room?",
+        question: "What did Searle want to show with the room?",
         options: [
           "A computer needs more rules to learn Chinese",
-          "People follow rules more carefully than computers",
+          "People follow rules better than computers do",
           "Following rules is not the same as understanding",
         ],
         answer: 2,
       },
       {
-        question: "What does the systems reply say?",
-        options: ["Maybe the person slowly learns some Chinese", "Maybe the rule book is missing some symbols", "Maybe the whole system understands"],
+        question: "What did the people who disagreed with Searle say?",
+        options: ["Maybe the person slowly learns some Chinese", "Maybe some rules are missing from the book", "Maybe the whole room understands Chinese"],
         answer: 2,
       },
     ],

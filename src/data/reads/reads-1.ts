@@ -417,29 +417,29 @@ export const READS_1: DailyRead[] = [
     title: "Prediction and understanding: is guessing the same as knowing?",
     topic: "AI",
     summary:
-      "Ancient astronomers predicted eclipses without knowing why they happened. Today's AI predicts words. What is missing between predicting and understanding?",
+      "Long ago, astronomers could predict when the moon would go dark, but they didn't know why. Today, AI predicts words. Is that the same as understanding?",
     blocks: [
       {
         type: "p",
-        text: "More than 2,000 years ago, astronomers in Babylon wrote what they saw in the sky on clay tablets, night after night, for centuries. From these records they found cycles and could predict eclipses of the moon. But they had no idea that the moon goes around the Earth. They could predict without understanding.",
+        text: "More than 2,000 years ago, astronomers in Babylon watched the sky every night. They wrote down what they saw, year after year. In these notes they found a cycle: the same things happened again and again. So they could predict an eclipse of the moon. But they didn't know that the moon goes around the Earth. They could predict without understanding.",
       },
       { type: "h", text: "Machines that predict" },
       {
         type: "p",
-        text: "Modern chatbots are prediction machines too. They are trained on huge amounts of text to predict the next word. They do it so well that they can explain grammar, write stories and solve problems. So do they understand?",
+        text: "A modern chatbot also predicts. It has read a huge amount of text and it guesses the next word. It does this very well. It can explain grammar, write stories and solve problems. So does it understand?",
       },
       {
         type: "p",
-        text: "In 2021, the linguist Emily Bender and her co-authors argued that language models are like “stochastic parrots”: they put words together based on probability, without any connection to meaning or the real world. Others disagree. They say that to predict text really well about a world full of causes and effects, a system must build some kind of model of that world inside it.",
+        text: "Some experts say no. In 2021, Emily Bender and three other writers said a chatbot is like a parrot. A parrot can say words, but it doesn't know what they mean. A chatbot picks words by probability: it asks which word is most likely to come next. Other experts disagree. Our world is full of cause and effect. To predict text so well, they say, a machine must learn something about how the world works.",
       },
       { type: "h", text: "The test of “why”" },
       {
         type: "p",
-        text: "One way to see the difference is to ask what happens when things change. The Babylonians could predict the usual eclipses, but they couldn't explain what would happen if the moon's path changed. Understanding means knowing why, which lets you handle new situations, not just repeat old patterns.",
+        text: "How can we see the difference? Change something and ask what happens next. The astronomers knew the usual cycle. But what if the moon started to move in a new way? They couldn't say. When you know why something happens, you can deal with new situations too.",
       },
       {
         type: "p",
-        text: "Interestingly, some brain scientists believe our own brains are prediction machines too, always guessing what we will see and hear next. Maybe understanding is not the opposite of prediction, but prediction that goes deep enough to include causes. That is a good standard for people as well as machines.",
+        text: "Some scientists think our own brains work by guessing. All day, your brain guesses what you will see and hear next. So maybe guessing is not bad. Maybe good guessing just has to include the why. That is a good standard for machines and for people.",
       },
     ],
     words: [
@@ -461,25 +461,25 @@ export const READS_1: DailyRead[] = [
     },
     questions: [
       {
-        question: "What could the Babylonian astronomers do?",
-        options: ["Explain how the moon goes around the Earth", "Predict eclipses from their records", "Show that the Earth goes around the sun"],
+        question: "What could the astronomers in Babylon do?",
+        options: ["Explain how the moon goes around the Earth", "Predict an eclipse from their notes", "Show that the Earth goes around the sun"],
         answer: 1,
       },
       {
-        question: "What does “stochastic parrots” mean in the article?",
+        question: "Why does the article compare a chatbot to a parrot?",
         options: [
-          "They copy the voice of the person who is speaking",
-          "They join words by probability, without meaning",
-          "They understand words better than people do",
+          "It copies the voice of the person who is speaking",
+          "It may use words without knowing what they mean",
+          "It learns new words more slowly than people do",
         ],
         answer: 1,
       },
       {
-        question: "According to the article, what does understanding let you do?",
+        question: "What can you do when you know why something happens?",
         options: [
-          "Repeat the usual pattern faster than before",
-          "Handle new situations because you know why",
-          "Remember a larger number of facts for longer",
+          "Repeat the usual steps faster than before",
+          "Deal with new situations too",
+          "Remember more facts for a longer time",
         ],
         answer: 1,
       },

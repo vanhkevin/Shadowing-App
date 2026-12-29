@@ -6,29 +6,29 @@ export const READS_3: DailyRead[] = [
     id: "read-000021",
     title: "Everything fails: designing for failure",
     topic: "IT",
-    summary: "The big internet companies don't try to stop all failures. They expect them and build systems that keep working anyway.",
+    summary: "The big internet companies know that things will break. So they build systems that keep working when something goes wrong.",
     blocks: [
       {
         type: "p",
-        text: "Werner Vogels, the chief technology officer of Amazon, likes to repeat one sentence: “Everything fails, all the time.” Hard drives break, cables are cut, power goes out and people make mistakes. In a system with millions of parts, something is always broken somewhere.",
+        text: "Werner Vogels is the chief technology officer of Amazon. He often says: “Everything fails, all the time.” Computers break. Cables are cut. The power goes out. People make mistakes. When a system has millions of parts, something is always broken.",
       },
-      { type: "h", text: "From preventing to expecting" },
+      { type: "h", text: "What happens when a part breaks?" },
       {
         type: "p",
-        text: "The old way of thinking was to make every part perfect. The new way accepts that parts will fail and asks a different question: when this part fails, what happens to the whole? Good systems keep copies of data in different places, send traffic around broken servers and slow down gently instead of crashing completely.",
+        text: "In the past, engineers tried to make every part perfect. Today, they know that parts will break. So they ask a new question: when this part breaks, what happens to everything else? A good system keeps copies of its data in different places. When one computer stops, the traffic goes to another one. If there is too much work, the system slows down gently instead of stopping.",
       },
       {
         type: "p",
-        text: "Google's engineers go even further. In their book on site reliability, they write that 100 percent is the wrong reliability target for almost everything. Users can't tell the difference between 99.99 and 100 percent, but the cost of chasing the last tiny bit is huge. It is better to agree on an acceptable amount of failure and spend the rest of the effort on new features.",
+        text: "Google's engineers even say that 100 percent reliability is the wrong goal for almost everything. You can't feel the difference between 99.99 percent and 100 percent. But that last little bit costs a lot of money. It is better to accept a few small problems and use the time to build new things.",
       },
       { type: "h", text: "Breaking things on purpose" },
       {
         type: "p",
-        text: "Netflix made this idea famous with a tool called Chaos Monkey. It randomly turns off servers during working hours, while engineers are ready to respond. If a system can't survive a random failure on a normal Tuesday, it is better to find out then than at midnight on a holiday.",
+        text: "Netflix had a surprising idea. It made a tool called Chaos Monkey. During the working day, this tool turns off some of the company's own computers at random. Why? The engineers are at their desks, so they can fix any problem quickly. It is better to find a problem on a normal Tuesday than at midnight on a holiday.",
       },
       {
         type: "p",
-        text: "In 1998, the doctor and safety researcher Richard Cook wrote a short paper called “How Complex Systems Fail”. One of its key points: complex systems are always running with some problems and disasters usually need several small failures to line up. The lesson goes beyond computers. A strong life, team or business is not one where nothing goes wrong. It is one that can absorb things going wrong.",
+        text: "In 1998, a doctor called Richard Cook wrote a short paper about why big systems fail. One small problem is almost never enough, he said. A disaster usually needs several small problems at the same time. This is true for people too. In a strong life, things still go wrong. But a strong person, team or business can absorb the shock and go on.",
       },
     ],
     words: [
@@ -43,29 +43,29 @@ export const READS_3: DailyRead[] = [
       point: "instead of + -ing",
       explanation: "We use instead of + verb-ing to say that one action replaces another.",
       examples: [
-        "Good systems slow down gently instead of crashing completely.",
+        "A good system slows down gently instead of stopping.",
         "Test your backup instead of hoping it works.",
         "We walked instead of taking the bus.",
       ],
     },
     questions: [
       {
-        question: "What question does the new way of thinking ask?",
+        question: "What new question do engineers ask today?",
         options: [
-          "How can we make sure that no part ever fails?",
-          "What happens to the whole when this part fails?",
+          "How can we make sure that no part ever breaks?",
+          "When this part breaks, what happens to everything else?",
           "Which engineer made the mistake this time?",
         ],
         answer: 1,
       },
       {
         question: "What does Chaos Monkey do?",
-        options: ["It finds bugs in code", "It turns off servers at random", "It turns servers on again after they fail"],
+        options: ["It looks for mistakes in the code", "It turns off some computers at random", "It turns computers on again after they break"],
         answer: 1,
       },
       {
-        question: "According to Richard Cook, what do disasters usually need?",
-        options: ["One very big mistake by one person", "Several small failures at the same time", "A system that is too old to repair"],
+        question: "What does a disaster usually need, according to Richard Cook?",
+        options: ["One very big mistake by one person", "Several small problems at the same time", "A system that is too old to repair"],
         answer: 1,
       },
     ],
@@ -405,29 +405,29 @@ export const READS_3: DailyRead[] = [
     id: "read-000026",
     title: "Who is responsible when machines decide?",
     topic: "AI",
-    summary: "When a self-driving car or an AI system causes harm, who is to blame? Our old ideas of responsibility don't fit easily.",
+    summary: "A car drives itself and someone gets hurt. Who should we blame? The old answers don't fit so well any more.",
     blocks: [
       {
         type: "p",
-        text: "In March 2018, a self-driving test car hit and killed a pedestrian who was crossing a road in Tempe, Arizona. A safety driver was in the car but was not watching the road. The software had detected the pedestrian but did not recognise them correctly in time. Who was responsible: the safety driver, the company, the programmers or the machine?",
+        text: "In March 2018, a self-driving car was on a test drive in Tempe, Arizona. A pedestrian was crossing the road. The car hit her and she died. There was a driver in the car to keep it safe, but the driver wasn't watching the road. The car's computer did detect something. But it didn't understand in time that it was a person. Who was responsible: the driver, the company, the programmers or the car?",
       },
       { type: "h", text: "The responsibility gap" },
       {
         type: "p",
-        text: "In 2004, the philosopher Andreas Matthias described what he called the “responsibility gap”. Traditionally, we blame people who control what happens and can predict the results. But machines that learn from data behave in ways their makers can't fully predict. The programmers didn't write every decision. The users didn't make the decision. The machine can't be punished. Responsibility seems to fall into a gap between them.",
+        text: "In 2004, the philosopher Andreas Matthias gave this problem a name: the responsibility gap. We usually blame the person who controls what happens. But some machines learn by themselves. Even the people who made them can't always say what they will do. The programmers didn't choose that action. The user didn't choose it. And you can't punish a machine. So it seems that nobody is responsible.",
       },
       {
         type: "p",
-        text: "In the Arizona case, the courts focused on the safety driver, who later accepted a criminal charge. But many people felt this didn't tell the whole story. The design of the system, the company's safety rules and the decision to test on public roads all played a part.",
+        text: "In Arizona, only the driver had to go to court. The driver later pleaded guilty. But many people felt that this was not the whole story. The company built the system, made the safety rules and chose to test the car on a public road.",
       },
       { type: "h", text: "Closing the gap" },
       {
         type: "p",
-        text: "Lawmakers are trying to close this gap. The European Union's AI Act, adopted in 2024, sorts AI systems by risk. High-risk systems, for example those used in hiring, medicine or transport, must keep records, be tested and allow meaningful human oversight. The idea is simple: someone must always be answerable.",
+        text: "Governments are now making rules. In 2024, the European Union agreed on a law called the AI Act. Some AI systems can do more harm than others, for example in hiring or medicine. These systems must be tested. They must keep records of what they do. And they need human oversight: a person must be able to check them and stop them.",
       },
       {
         type: "p",
-        text: "The deeper question is about all of us. As we hand more decisions to machines, it becomes tempting to say “the computer decided”. But a computer is a tool that people choose to use, design and trust. Responsibility doesn't disappear. It moves and we must decide where it lands.",
+        text: "This question is for all of us. We let machines decide more and more things. When something goes wrong, it is tempting to say “the computer decided”. But people build these tools and people choose to use them. Someone is still responsible. We have to decide who.",
       },
     ],
     words: [
@@ -441,29 +441,29 @@ export const READS_3: DailyRead[] = [
     grammar: {
       point: "the passive (be + past participle)",
       explanation: "We use the passive when the action is more important than who does it.",
-      examples: ["High-risk systems must be tested.", "The pedestrian was not recognised in time.", "The AI Act was adopted in 2024."],
+      examples: ["These systems must be tested.", "The pedestrian was not seen in time.", "The car was tested on a public road."],
     },
     questions: [
       {
         question: "What is the “responsibility gap”?",
         options: [
-          "Nobody is clearly to blame when a learning machine fails",
+          "Nobody clearly seems to blame when a machine that learns goes wrong",
           "The time between testing a car and selling it to drivers",
           "The difference between what people and machines can learn",
         ],
         answer: 0,
       },
       {
-        question: "What does the EU AI Act require for high-risk systems?",
-        options: ["Records, testing and human oversight", "A full ban in hiring and medicine", "A promise that they never make mistakes"],
+        question: "What does the AI Act ask for when a system can do a lot of harm?",
+        options: ["Tests, records and a person who can check it", "A full ban in hiring and medicine", "A promise that it never makes mistakes"],
         answer: 0,
       },
       {
-        question: "What is the article's final point?",
+        question: "What does the article say at the end?",
         options: [
-          "Responsibility moves, but it doesn't disappear",
+          "People are still responsible for the tools they use",
           "Machines should be punished like people are",
-          "The programmer is always the one to blame",
+          "The programmers are always the ones to blame",
         ],
         answer: 0,
       },
