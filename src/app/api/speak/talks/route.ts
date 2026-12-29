@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { PLAN_DAYS } from "@/data/plan-ids";
+import { getPlanTalkDay, getPlanTalkSlug } from "@/data/plan-talks";
 import { getTalkScene } from "@/data/talk-scenes";
 import { getSayUrl, isSignedText } from "@/lib/natural-voice";
 import { WRITES_PER_MINUTE, checkRateLimits } from "@/lib/rate-limit";
 import { FeedbackSchema } from "@/lib/speaking-coach";
 import { MAX_LINE_LENGTH, MAX_SAID_LENGTH, TALK_ANSWERS } from "@/lib/talk";
-import type { SavedTalk, TalkSummary } from "@/lib/talk-history";
+import type { FirstTalk, SavedTalk, TalkSummary } from "@/lib/talk-history";
 import { getUserContext } from "@/lib/user-data";
 import { getSentenceStress } from "@/lib/word-stress";
 
@@ -30,7 +32,7 @@ interface SummaryRow {
   created_at: string;
 }
 
-// The learner's conversations on a topic (?scene=), or one of them in full (?id=).
+// The learner's conversations on a topic (?scene=), one of them in full (?id=), or their first of the 30-day plan (?first=plan).
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const ctx = await getUserContext().catch(() => null);
@@ -50,6 +52,25 @@ export async function GET(request: Request) {
       (row): TalkSummary => ({ id: row.id, answers: row.answer_count, mistakes: row.mistake_count, isDone: row.is_done, createdAt: row.created_at }),
     );
     return Response.json({ talks });
+  }
+
+  if (params.get("first") === "plan") {
+    const { data, error } = await ctx.supabase
+      .from("talks")
+      .select("scene, turns")
+      .like("scene", "day-%")
+      .neq("scene", getPlanTalkSlug(PLAN_DAYS))
+      .gt("answer_count", 1)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (error) return unavailable();
+    const row = data as { scene: string; turns: unknown } | null;
+    const turns = Turns.safeParse(row?.turns);
+    const day = row && getPlanTalkDay(row.scene);
+    const talk: FirstTalk | null =
+      day && turns.success ? { day, turns: turns.data.map(({ ai, said, feedback }) => ({ ai: ai.text, said, mistakes: feedback?.mistakes.length ?? null })) } : null;
+    return Response.json({ talk });
   }
 
   const id = z.uuid().safeParse(params.get("id"));

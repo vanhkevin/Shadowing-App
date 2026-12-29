@@ -7,8 +7,8 @@ import { StudyTimer } from "@/components/StudyTimer";
 import { toSceneCard } from "@/components/speak/SpeakIndex";
 import { TalkScreen } from "@/components/speak/TalkScreen";
 import { DEFAULT_COLLECTION } from "@/data/collections";
-import { PLAN_DAYS } from "@/data/plan-ids";
-import { getPlanTalkScene, getPlanTalkSlug } from "@/data/plan-talks";
+import { PLAN_DAYS, isRepeatDay } from "@/data/plan-ids";
+import { getPlanTalkScene, getPlanTalkSlug, getPlanTalkTopicDay, getReadBridge } from "@/data/plan-talks";
 import { getSelectedCollection } from "@/lib/collection";
 import { getThirtyDayPlan } from "@/lib/course-plan";
 
@@ -44,8 +44,12 @@ async function PlanTalk({ day }: { day: number }) {
   const scene = getPlanTalkScene(getPlanTalkSlug(day));
   if (!scene) return null;
   const collection = (await getSelectedCollection().catch(() => null)) ?? DEFAULT_COLLECTION;
-  const { watch, words, wordsNarration } = (await getThirtyDayPlan(collection)).days[day - 1];
-  return (
-    <TalkScreen scene={{ ...toSceneCard(scene), plan: { day, videoId: watch?.videoId ?? null, words, wordsNarration } }} parentHref={PLAN_HREF} />
-  );
+  const topicDay = getPlanTalkTopicDay(day);
+  const { watch, read, words, wordsNarration } = (await getThirtyDayPlan(collection)).days[topicDay - 1];
+  const card = toSceneCard(scene);
+  const plan = { day, videoId: watch?.videoId ?? null, words, wordsNarration };
+  if (!isRepeatDay(day)) return <TalkScreen scene={{ ...card, plan }} parentHref={PLAN_HREF} />;
+  const topics = [watch?.title, read.title].filter(Boolean).map((title) => `"${title}"`);
+  const intro = `This is your Day 1 talk again, about ${topics.join(" and ")}. If you're signed in, you see your first talk next to this one at the end.`;
+  return <TalkScreen scene={{ ...card, intro, plan: { ...plan, repeat: { sharedQuestion: getReadBridge(topicDay) } } }} parentHref={PLAN_HREF} />;
 }

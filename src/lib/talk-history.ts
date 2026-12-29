@@ -10,6 +10,19 @@ export interface TalkSummary {
   createdAt: string;
 }
 
+// The learner's first talk of the 30-day plan, to compare the last one with.
+export interface FirstTalk {
+  day: number;
+  turns: ComparedTurn[];
+}
+
+export interface ComparedTurn {
+  ai: string;
+  said: string;
+  // null when the answer wasn't checked.
+  mistakes: number | null;
+}
+
 export interface SavedTurn {
   ai: TalkLine;
   said: string;
@@ -57,6 +70,17 @@ export async function loadHistoryCounts(quickSaving: Promise<unknown>): Promise<
   try {
     const res = await fetch("/api/speak/history-counts", { cache: "no-store" });
     return res.ok ? ((await res.json()) as HistoryCounts) : null;
+  } catch {
+    return null;
+  }
+}
+
+// null when there is none: signed out, never talked, or out of reach.
+export async function loadFirstTalk(): Promise<FirstTalk | null> {
+  await saving;
+  try {
+    const res = await fetch(`${URL_BASE}?first=plan`, { cache: "no-store" });
+    return res.ok ? ((await res.json()) as { talk: FirstTalk | null }).talk : null;
   } catch {
     return null;
   }

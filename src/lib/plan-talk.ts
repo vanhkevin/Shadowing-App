@@ -1,7 +1,8 @@
 // What Emma knows in a day's talk of the 30-day plan: the day's video and read, the learner's words, and what they told
 // her last time.
 import { READS } from "@/data/reads";
-import { getPlanTalkDay, getPlanWords, getReadBridge } from "@/data/plan-talks";
+import { getPlanTalkDay, getPlanTalkTopicDay, getPlanWords, getReadBridge } from "@/data/plan-talks";
+import { isRepeatDay } from "@/data/plan-ids";
 import { getStoredLesson } from "./lessons";
 import { getMemoryLine, type TalkTurn } from "./talk";
 import type { getUserContext } from "./user-data";
@@ -27,26 +28,27 @@ export interface TalkNotes {
 export async function getTalkNotes(scene: string, videoId: string | null, turns: TalkTurn[], ctx: UserContext | null): Promise<TalkNotes | null> {
   const day = getPlanTalkDay(scene);
   if (day === null) return null;
-  const read = READS[day - 1];
+  const topicDay = getPlanTalkTopicDay(day);
+  const read = READS[topicDay - 1];
   const answers = turns.length;
   const [lesson, memory] = await Promise.all([
     videoId ? getStoredLesson(videoId).catch(() => null) : null,
     answers === MEMORY_ANSWERS && ctx ? getMemory(ctx, scene).catch(() => null) : null,
   ]);
   const said = turns.map((turn) => turn.said).join(". ");
-  const wordsLeft = getPlanWords(day, videoId).filter((item) => !isWordUsed(item.word, said));
+  const wordsLeft = getPlanWords(topicDay, videoId).filter((item) => !isWordUsed(item.word, said));
 
   const video = lesson
     ? `"${lesson.title}"${lesson.summary ? `: ${lesson.summary.overview} ${lesson.summary.keyPoints.join(" ")}` : ""}`
     : "a short video in easy English (you don't remember its details, so ask the learner about it)";
   const text = read.blocks.flatMap((block) => (block.type === "p" ? [block.text] : [])).join("\n");
-  const bridge = answers === VIDEO_ANSWERS ? getReadBridge(day) : memory;
+  const bridge = answers === VIDEO_ANSWERS ? getReadBridge(topicDay) : memory;
   const now = bridge
     ? "In this reply, only react to what they just said, in one short sentence. If they asked you something, answer it. No question at all: you go on with another subject yourself right after."
     : answers < VIDEO_ANSWERS
       ? "In this reply, stay with the video and link it to the learner's own life."
       : "In this reply, stay with the article and link it to the learner's own life: their opinion, or something that happened to them. Don't go back to the video.";
-  const forEmma = `The video you both watched today: ${video}
+  const forEmma = `${isRepeatDay(day) ? "This is the talk you two had on the first day of their 30-day course, on purpose: they are doing it again to see how far they have come. \"Today\" below was that first day.\n\n" : ""}The video you both watched today: ${video}
 
 The article you both read today: "${read.title}"
 ${text}

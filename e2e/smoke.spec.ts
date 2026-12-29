@@ -1009,6 +1009,39 @@ test("a day's talk with Emma counts the words used and ticks its day in the 30-d
   await expect(dayTwo.getByRole("button", { name: "Done", exact: true })).toBeVisible();
 });
 
+test("Day 30 has the Day 1 talk again and puts the two side by side", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "collection", value: "bob", url: baseURL ?? "http://localhost:3000" }]);
+  const line = (text: string) => ({ text, sig: "x", sayUrl: null });
+  await page.route("**/api/speak/talk", (route) => {
+    const isStart = route.request().postData()?.includes('"action":"start"');
+    return route.fulfill({
+      json: isStart ? { line: line("It's Day 30! What's one thing people don't know about you?") } : { said: "I grew up on a farm. How about you?", line: line("Bye!"), isOver: true },
+    });
+  });
+  await page.route("**/api/speak/feedback", (route) => route.fulfill({ json: { transcript: "", feedback: null } }));
+  await page.route("**/api/speak/talks?**", (route) =>
+    route.fulfill({
+      json: route.request().url().includes("first=plan")
+        ? { talk: { day: 1, turns: [{ ai: "What's one thing people don't know about you?", said: "I like cat.", mistakes: 1 }] } }
+        : { talks: [] },
+    }),
+  );
+  await openPage(page, "/course/30-days/talk/30");
+  const screen = page.getByRole("dialog", { name: "Talk with Emma" });
+  await expect(screen.getByText(/This is your Day 1 talk again, about "How to Describe Yourself"/)).toBeVisible();
+  await expect(screen.getByRole("region", { name: "Words from Day 1" }).getByRole("button", { name: /^afraid of/ })).toBeVisible();
+  await screen.getByRole("button", { name: "Type", exact: true }).click();
+  await screen.getByRole("button", { name: "Start talking" }).click();
+  await screen.getByLabel("Your answer").fill("I grew up on a farm. How about you?");
+  await screen.getByRole("button", { name: "Send" }).click();
+  await screen.getByRole("button", { name: "See how I did" }).click();
+  const compare = screen.getByRole("region", { name: "Day 1 and Day 30" });
+  await expect(compare.getByRole("row", { name: "Words in an answer 3 9" })).toBeVisible();
+  await expect(compare.getByRole("row", { name: "Questions you asked 0 1" })).toBeVisible();
+  await expect(compare.getByText("I like cat.")).toBeVisible();
+  await expect(compare.getByText("I grew up on a farm. How about you?")).toBeVisible();
+});
+
 test("a scene to dub opens from Speaking, with its lines to practise", async ({ page }) => {
   await page.goto("/speak");
   const tabs = page.getByRole("navigation", { name: "Speaking" });

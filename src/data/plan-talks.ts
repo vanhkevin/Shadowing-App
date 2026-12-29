@@ -1,6 +1,6 @@
 // What ties a day of the 30-day plan together: its words, and the small talk with Emma about its video and its read.
 import { isWordUsed } from "@/lib/word-use";
-import { PLAN_DAYS } from "./plan-ids";
+import { PLAN_DAYS, isRepeatDay } from "./plan-ids";
 import ipa from "./plan-words-ipa.json";
 import { READ_WORD_NOTES, VIDEO_WORDS } from "./plan-words";
 import { READS, type DailyRead } from "./reads";
@@ -189,12 +189,16 @@ export function getPlanWordsNarration(): string[] {
   return [...new Set([...spoken, ...READS.slice(0, PLAN_DAYS).flatMap((read) => read.words)].map((item) => item.word))];
 }
 
-export function getPlanOpenings(videoId: string | null): string[] {
+export function getPlanOpenings(day: number, videoId: string | null): string[] {
   const own = videoId ? VIDEO_OPENINGS[videoId] : undefined;
-  return own ? [own] : OPENINGS;
+  const openings = own ? [own] : OPENINGS;
+  return isRepeatDay(day) ? openings.map((line) => `It's Day ${day}! Let's have our first talk again. ${line}`) : openings;
 }
 
 export const getReadBridge = (day: number): string => READ_BRIDGES[day - 1];
+
+// The day whose video, read and words the talk is about.
+export const getPlanTalkTopicDay = (day: number) => (isRepeatDay(day) ? 1 : day);
 
 // The scenes of the plan's talks are "day-1" to "day-30".
 export const getPlanTalkSlug = (day: number) => `day-${day}`;

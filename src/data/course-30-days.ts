@@ -1,6 +1,6 @@
 // The 30-day plan: each day one course video, one daily read and a small talk with Emma about both.
 import type { CollectionId } from "./collections";
-import { PLAN_DAYS } from "./plan-ids";
+import { PLAN_DAYS, isRepeatDay } from "./plan-ids";
 
 export interface SpeakTask {
   kind: string;
@@ -12,7 +12,7 @@ export const getPlanTalkHref = (day: number) => `/course/30-days/talk/${day}`;
 
 export const SPEAK_TASKS: SpeakTask[] = Array.from({ length: PLAN_DAYS }, (_, i) => ({
   kind: "Small talk with Emma",
-  title: "Talk about today's video and article",
+  title: isRepeatDay(i + 1) ? "Have your first talk again" : "Talk about today's video and article",
   href: getPlanTalkHref(i + 1),
 }));
 

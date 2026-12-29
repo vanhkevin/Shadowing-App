@@ -6,6 +6,7 @@ import { FocusScreen } from "@/components/lesson/FocusScreen";
 import { RecordingPlayer } from "@/components/RecordingPlayer";
 import { PlanWords } from "@/components/course/PlanWords";
 import { FeedbackCard } from "@/components/speak/FeedbackCard";
+import { TalkCompare } from "@/components/speak/TalkCompare";
 import { TalkHistory } from "@/components/speak/TalkHistory";
 import { TalkRecap } from "@/components/speak/TalkRecap";
 import { TalkWords } from "@/components/speak/TalkWords";
@@ -29,6 +30,8 @@ export interface PlanTalk {
   videoId: string | null;
   words: PlanWord[];
   wordsNarration: LineNarration | null;
+  // On the last day, which has the first talk again: what Emma asks in both, to put the answers side by side.
+  repeat?: { sharedQuestion: string };
 }
 
 export type SceneCard = Pick<TalkScene, "slug" | "title" | "intro" | "isSmallTalk"> & { plan?: PlanTalk };
@@ -483,7 +486,7 @@ export function AiTalk({ scene, onClose, onFinish }: AiTalkProps) {
           <p className="mt-3 text-lg text-ink">{scene.intro}</p>
           {scene.plan && (
             <div className="mt-6">
-              <PlanWords words={scene.plan.words} narration={scene.plan.wordsNarration} titleId="talk-words" />
+              <PlanWords words={scene.plan.words} narration={scene.plan.wordsNarration} titleId="talk-words" title={scene.plan.repeat && "Words from Day 1"} />
               <p className="mt-1 text-sm text-muted">Try to use a few of them. Each one is ticked when you do.</p>
             </div>
           )}
@@ -548,6 +551,9 @@ export function AiTalk({ scene, onClose, onFinish }: AiTalkProps) {
             </li>
           )}
         </ol>
+      )}
+      {phase === "past" && isDone && scene.plan?.repeat && (
+        <TalkCompare day={scene.plan.day} turns={turns} checks={checks} sharedQuestion={scene.plan.repeat.sharedQuestion} />
       )}
       {help && phase === "turn" && (
         <div className="mt-4 rounded-2xl border border-brand/30 bg-brand-soft p-4">

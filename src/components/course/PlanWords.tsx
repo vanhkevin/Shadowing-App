@@ -13,10 +13,11 @@ interface PlanWordsProps {
   words: PlanWord[];
   narration: LineNarration | null;
   titleId: string;
+  title?: string;
 }
 
 // The day's words; a tap on one says it and opens its details.
-export function PlanWords({ words, narration, titleId }: PlanWordsProps) {
+export function PlanWords({ words, narration, titleId, title = "Today's words" }: PlanWordsProps) {
   const { playText, stop, audioProps } = useLinePlayer(narration);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
@@ -33,7 +34,7 @@ export function PlanWords({ words, narration, titleId }: PlanWordsProps) {
     <section aria-labelledby={titleId}>
       {narration && <audio {...audioProps} />}
       <h3 id={titleId} className="font-extrabold text-ink">
-        Today&apos;s words
+        {title}
       </h3>
       <ul className="mt-2 grid grid-cols-2 gap-2">
         {words.map((item, index) => (

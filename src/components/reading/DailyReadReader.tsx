@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { ArticleLayout, type ArticleBlock, type ArticleNotes } from "@/components/reading/ArticleLayout";
 import { PhotoFigure } from "@/components/reading/PhotoFigure";
 import { getPlanTalkHref } from "@/data/course-30-days";
-import { PLAN_DAYS } from "@/data/plan-ids";
+import { PLAN_DAYS, isRepeatDay } from "@/data/plan-ids";
 import { getReadHref, getReadImage, getReadInlineImage, type DailyRead, type ReadListItem } from "@/data/reads";
 import { shuffle } from "@/lib/day-test";
 import { markReadDone, useReadsDone } from "@/lib/read-progress";
@@ -220,7 +220,7 @@ function ReadExtras({ read, day, next, notes, accountDone }: ReadExtrasProps) {
         {(isDone || isChecked) && day <= PLAN_DAYS && (
           <Link href={getPlanTalkHref(day)} className="btn-3d btn-brand px-4 py-2.5 text-sm">
             <Icon name="mic" className="size-4" />
-            Talk about it with Emma
+            {isRepeatDay(day) ? "Talk with Emma" : "Talk about it with Emma"}
           </Link>
         )}
         {next && (

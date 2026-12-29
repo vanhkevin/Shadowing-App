@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusSummary } from "@/components/lesson/FocusScreen";
 import type { AnsweredTurn, SceneCard } from "@/components/speak/AiTalk";
+import { TalkCompare } from "@/components/speak/TalkCompare";
 import { TalkWordsResult } from "@/components/speak/TalkWords";
 import { NaturalVoice } from "@/components/speak/NaturalVoice";
 import { StressedText } from "@/components/speak/StressedText";
@@ -64,6 +65,7 @@ export function TalkRecap({ scene, turns, checks, onAgain, onClose }: TalkRecapP
           </>
         )}
       </FocusSummary>
+      {scene.plan?.repeat && <TalkCompare day={scene.plan.day} turns={turns} checks={checks} sharedQuestion={scene.plan.repeat.sharedQuestion} />}
       {scene.plan && <TalkWordsResult words={scene.plan.words} said={turns.map((turn) => turn.said)} />}
       {scene.isSmallTalk && <SmallTalkSkills scene={scene.slug} turns={turns} />}
       {!isChecking && mistakes > 0 && <Habits />}

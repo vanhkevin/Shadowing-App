@@ -82,7 +82,8 @@ export async function POST(request: Request) {
   }
   const video = body.video ?? null;
   if (body.action === "start") {
-    const openings = getPlanTalkDay(scene.slug) === null ? scene.openings : getPlanOpenings(video);
+    const day = getPlanTalkDay(scene.slug);
+    const openings = day === null ? scene.openings : getPlanOpenings(day, video);
     return Response.json({ line: toLine(openings[Math.floor(Math.random() * openings.length)]) });
   }
 
