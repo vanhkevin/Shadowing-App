@@ -966,6 +966,7 @@ test("the 30-day plan with Bob has its own videos, with words from the video and
   await words.getByRole("button", { name: /^reputation/ }).click();
   const details = page.getByRole("dialog", { name: "reputation" });
   await expect(details.getByText("This restaurant has a good reputation.")).toBeVisible();
+  await expect(details.getByText("Any time", { exact: true })).toBeVisible();
   await expect(details.getByRole("heading", { name: "In the article" })).toBeVisible();
   await details.getByRole("button", { name: "Previous" }).click();
   await expect(details).toBeHidden();

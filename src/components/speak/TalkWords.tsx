@@ -58,9 +58,14 @@ export function TalkWordsResult({ words, said }: TalkWordsProps) {
   useEffect(() => {
     if (left.length === 0) return;
     const save = async () => {
-      const result = await savePhrasesToReview({ phrases: left.map(({ word, meaning, example }) => ({ text: word, meaning, example })) }).catch(
-        () => null,
-      );
+      const phrases = left.map(({ word, meaning, example, uses, tone, when }) => ({
+        text: word,
+        meaning,
+        example,
+        usage: uses.join(" · "),
+        when: `${tone}. ${when}`,
+      }));
+      const result = await savePhrasesToReview({ phrases }).catch(() => null);
       if (result?.ok) setIsSaved(true);
     };
     void save();

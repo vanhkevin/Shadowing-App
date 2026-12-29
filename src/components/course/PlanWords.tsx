@@ -79,6 +79,12 @@ interface PlanWordSheetProps {
   onClose: () => void;
 }
 
+const TONE_CLASSES: Record<PlanWord["tone"], string> = {
+  "Any time": "sk-review bg-sk-soft text-sk",
+  Casual: "sk-speak bg-sk-soft text-sk",
+  Polite: "sk-listen bg-sk-soft text-sk",
+  Formal: "sk-words bg-sk-soft text-sk",
+};
 const LABEL = "text-sm font-bold text-muted";
 
 function PlanWordSheet({ item, position, total, onSay, onPrevious, onNext, onClose }: PlanWordSheetProps) {
@@ -95,6 +101,11 @@ function PlanWordSheet({ item, position, total, onSay, onPrevious, onNext, onClo
         </button>
       </div>
       <p className="mt-4 text-lg font-semibold text-ink">{item.meaning}</p>
+      <h3 className={`mt-4 ${LABEL}`}>When to use it</h3>
+      <p className="mt-1 text-ink">
+        <span className={`mr-2 inline-block rounded-md px-2 py-0.5 text-sm font-bold ${TONE_CLASSES[item.tone]}`}>{item.tone}</span>
+        {item.when}
+      </p>
       <h3 className={`mt-4 ${LABEL}`}>Example</h3>
       <p lang="en" className="mt-1 text-ink">
         {item.example}

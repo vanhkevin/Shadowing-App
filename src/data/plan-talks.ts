@@ -1,10 +1,14 @@
 // What ties a day of the 30-day plan together: its words, and the small talk with Emma about its video and its read.
 import { isWordUsed } from "@/lib/word-use";
 import { PLAN_DAYS, isRepeatDay } from "./plan-ids";
+import contexts from "./plan-words-context.json";
 import ipa from "./plan-words-ipa.json";
 import { READ_WORD_NOTES, VIDEO_WORDS } from "./plan-words";
 import { READS, type DailyRead } from "./reads";
 import type { TalkScene } from "./talk-scenes";
+
+// "Any time" fits friends, work and strangers alike.
+type WordTone = "Any time" | "Casual" | "Polite" | "Formal";
 
 export interface PlanWord {
   word: string;
@@ -13,6 +17,9 @@ export interface PlanWord {
   example: string;
   uses: string[];
   ipa: string;
+  tone: WordTone;
+  // Where and with whom it is used.
+  when: string;
   from: "video" | "article";
   // The word in the article, when it is there as it is.
   quote?: string;
@@ -160,7 +167,10 @@ const getQuote = (read: DailyRead, word: string) => {
   return sentences.find((sentence) => isWordUsed(word, sentence))?.trim();
 };
 
-const getIpa = (word: string) => (ipa as Record<string, string>)[word] ?? "";
+const getDetails = (word: string) => ({
+  ipa: (ipa as Record<string, string>)[word] ?? "",
+  ...(contexts as Record<string, Pick<PlanWord, "tone" | "when">>)[word],
+});
 
 // Ten words a day: four phrases from the video and the six words of the read. A video without phrases leaves the six.
 export function getPlanWords(day: number, videoId: string | null): PlanWord[] {
@@ -169,12 +179,12 @@ export function getPlanWords(day: number, videoId: string | null): PlanWord[] {
   const spoken = videoId ? (VIDEO_WORDS[videoId] ?? []) : [];
   const fromRead = [...read.words].sort((a, b) => Number(chosen.includes(b.word)) - Number(chosen.includes(a.word)));
   return [
-    ...spoken.map((item) => ({ ...item, ipa: getIpa(item.word), from: "video" as const })),
+    ...spoken.map((item) => ({ ...item, ...getDetails(item.word), from: "video" as const })),
     ...fromRead.map(({ word, meaning }) => ({
       word,
       meaning,
       ...READ_WORD_NOTES[word],
-      ipa: getIpa(word),
+      ...getDetails(word),
       from: "article" as const,
       quote: getQuote(read, word),
     })),
