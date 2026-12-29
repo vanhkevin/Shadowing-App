@@ -93,6 +93,151 @@ const READ_BRIDGES: string[] = [
   "And our article says a number can become more important than the goal. Which number do you check often, like steps or likes, and why?",
 ];
 
+interface RecalledWord {
+  word: string;
+  question: string;
+}
+
+// Two words of each day's read that come back in later talks, each in a question that uses it. Written out, like the bridges.
+// The last days have none or one: no talk comes after them to ask it in.
+const RECALL_QUESTIONS: RecalledWord[][] = [
+  [
+    { word: "modest", question: "By the way, who do you know who is really good at something but very modest about it?" },
+    { word: "fall apart", question: "Oh, my old hiking shoes are falling apart! What do you own that is falling apart but you still keep?" },
+  ],
+  [
+    { word: "pattern", question: "You know, I see a pattern: I always eat more when I'm tired. What pattern do you see in your own days?" },
+    {
+      word: "assume",
+      question: "Here's a funny one. I assumed the shop was open today and it wasn't! When did you assume something and get it wrong?",
+    },
+  ],
+  [
+    { word: "recipe", question: "By the way, I need a new recipe for the weekend. Which recipe do you know by heart?" },
+    { word: "organise", question: "So, I organized my whole kitchen yesterday. What do you need to organize at home or at work?" },
+  ],
+  [
+    { word: "raw", question: "Oh, a friend took me out for raw fish last night! What raw food do you like and what would you never try?" },
+    { word: "ignore", question: "My phone never stops, so I ignore most messages. Which calls or messages do you usually ignore?" },
+  ],
+  [
+    {
+      word: "original",
+      question: "You know, I like the original version of most films better. Which original song or film is better than the new one?",
+    },
+    { word: "identity", question: "Something I think about a lot: music is a big part of my identity. What is a big part of yours?" },
+  ],
+  [
+    {
+      word: "cycle",
+      question: "I'm stuck in a cycle: I sleep late, then I need coffee, then I sleep late again! What cycle would you like to break?",
+    },
+    { word: "standard", question: "By the way, I went to a hotel with a really high standard. Where do you get food or service of a high standard?" },
+  ],
+  [
+    { word: "complicated", question: "Oh, I tried a new board game and it was so complicated! What is too complicated for you to learn?" },
+    { word: "layer", question: "It's cold here in Boston, so I wear three layers. How many layers do you wear when it's cold and what are they?" },
+  ],
+  [
+    { word: "expectation", question: "You know, I saw a film that was better than my expectations. What was better than your expectations lately?" },
+    { word: "delay", question: "My train had a long delay this morning. What do you do when there's a delay and you have to wait?" },
+  ],
+  [
+    { word: "reputation", question: "By the way, I'm looking for a new café. Which place near you has a good reputation and why?" },
+    { word: "judgement", question: "I trust my sister's judgment on almost everything. Whose judgment do you trust the most and why?" },
+  ],
+  [
+    { word: "variety", question: "So, my week needs more variety. What do you do to add some variety to yours?" },
+    {
+      word: "otherwise",
+      question: "I have to write everything down, otherwise I forget it. What do you have to do every day, otherwise things go wrong?",
+    },
+  ],
+  [
+    { word: "process", question: "You know, learning the piano was a slow process for me. What was a long process for you, but worth it?" },
+    { word: "permanent", question: "My friend just got a permanent job and moved here. What would be your perfect permanent job?" },
+  ],
+  [
+    { word: "confident", question: "Oh, I had to speak in front of fifty people today! When do you feel most confident?" },
+    { word: "invent", question: "I once invented a silly excuse to miss a party. What excuse have you or a friend invented?" },
+  ],
+  [
+    {
+      word: "identical",
+      question: "By the way, my neighbors are identical twins and I always mix them up! Who do people say you look or sound like?",
+    },
+    { word: "scarce", question: "Free time is scarce for me this month. What is scarce in your life right now?" },
+  ],
+  [
+    { word: "pretend", question: "I'll be honest: sometimes I pretend to like my aunt's cooking. When do you pretend to like something?" },
+    { word: "colleague", question: "So, I had lunch with a new colleague today. What makes someone a good colleague, do you think?" },
+  ],
+  [
+    {
+      word: "overcome",
+      question: "You know, it took me years to overcome my fear of singing alone. Which fear did you overcome, or want to overcome?",
+    },
+    { word: "belong", question: "My hiking group is a place where I really belong. Where do you feel that you belong?" },
+  ],
+  [
+    { word: "at random", question: "I picked a book at random last week and I loved it! What did you choose at random that turned out well?" },
+    { word: "observe", question: "I love to sit in a café and observe people. Where do you like to sit and observe the world?" },
+  ],
+  [
+    { word: "familiar", question: "Oh, I saw a familiar face on the bus today. Which song or smell feels familiar from when you were a child?" },
+    { word: "hint", question: "My birthday is coming, so I'm dropping a few hints! What present would you hint at before yours?" },
+  ],
+  [
+    { word: "generation", question: "My grandma's generation wrote long letters. What does the younger generation do differently from yours?" },
+    { word: "willpower", question: "I don't have the willpower to stop eating cookies! What do you need a lot of willpower for?" },
+  ],
+  [
+    { word: "vague", question: "You know, my friend's plans are always so vague! What vague plan do you have for this year?" },
+    { word: "convinced", question: "I'm convinced that a short walk fixes everything. What small thing are you convinced really works?" },
+  ],
+  [
+    { word: "ambition", question: "So, my ambition is to write one good song. What's a big ambition of yours?" },
+    { word: "limit", question: "I have a limit of two coffees a day. What do you put a limit on and does it work?" },
+  ],
+  [
+    { word: "disaster", question: "Oh, my last dinner party was a total disaster! What went wrong the last time you had a small disaster?" },
+    { word: "absorb", question: "I can't absorb anything new after nine at night. When is the best time of day for you to absorb new things?" },
+  ],
+  [
+    { word: "curious", question: "You know, I'm always curious about other people's jobs. What are you curious about these days?" },
+    { word: "ancient", question: "I'd love to see an ancient city one day. Which ancient place have you visited, or would you like to visit?" },
+  ],
+  [
+    { word: "generosity", question: "My neighbor brought me soup when I was ill. Such generosity! When did someone's generosity surprise you?" },
+    {
+      word: "reckless",
+      question: "I once drove home in a snowstorm, which was a bit reckless! What reckless thing did you do when you were younger?",
+    },
+  ],
+  [
+    { word: "automatic", question: "My morning coffee is completely automatic now. Which habit is automatic for you?" },
+    { word: "anxious", question: "I always get anxious before a flight. What helps you when you feel anxious?" },
+  ],
+  [
+    { word: "essential", question: "So, music is essential for me on a long trip. What's essential for you when you travel?" },
+    { word: "dare", question: "I'd never dare to jump out of a plane! What would you never dare to do?" },
+  ],
+  [
+    { word: "tempting", question: "Oh, there's a bakery next to my work and it's so tempting! What do you find tempting when you're tired?" },
+    { word: "blame", question: "When I'm late, I always blame the traffic. What do you usually blame when you're late?" },
+  ],
+  [{ word: "sour", question: "I put lemon on everything because I love sour food. Which sour food do you like, or what do you like instead?" }],
+  [{ word: "principle", question: "You know, I never lie to friends. It's a matter of principle. What principle is important to you?" }],
+];
+// How many days later each of the two comes back.
+const RECALL_AFTER_DAYS = [1, 3];
+
+// The question in a day's talk that brings back a word from yesterday (0) or from three days ago (1).
+export function getRecallQuestion(day: number, index: number): string | null {
+  if (isRepeatDay(day)) return null;
+  return RECALL_QUESTIONS[day - RECALL_AFTER_DAYS[index] - 1]?.[index]?.question ?? null;
+}
+
 // Emma's first line. By video, not by day: a learner can be on another video than the plan's.
 const VIDEO_OPENINGS: Record<string, string> = {
   // How to Describe Yourself
