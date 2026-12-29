@@ -35,7 +35,7 @@ async function HomeContent() {
   if (!collection) return <HomeOnboarding counts={counts} />;
   const videos = await getCollectionVideos(collection);
 
-  // The 30-day plan comes first. Desktop: the plan, Explore and videos on the left; today's goal, streak and coach stay in view on the
+  // The 30-day plan comes first. Desktop: the plan, Explore and videos on the left; today's goal, streak and coach on the
   // right. Phones get one column in source order.
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-8">
@@ -45,15 +45,10 @@ async function HomeContent() {
         </Suspense>
       </div>
 
-      {/* Only today's goal stays pinned: the whole column can be taller than the window, which left the
-          coach card stuck below the fold. The pinned part has a page-coloured band above and behind it so
-          the streak and coach cards scroll away under it cleanly. */}
       <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-3 lg:row-start-1">
-        <div className="lg:sticky lg:top-0 lg:z-10 lg:-mt-6 lg:bg-cream lg:pb-3 lg:pt-6">
-          <Suspense fallback={<div className="card h-72 animate-pulse" />}>
-            <TodayPlan />
-          </Suspense>
-        </div>
+        <Suspense fallback={<div className="card h-72 animate-pulse" />}>
+          <TodayPlan />
+        </Suspense>
         <Suspense fallback={<div className="card h-28 animate-pulse" />}>
           <StreakSection />
         </Suspense>
