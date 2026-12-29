@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { FocusSummary } from "@/components/lesson/FocusScreen";
@@ -47,9 +48,10 @@ export function TalkRecap({ scene, turns, checks, onAgain, onClose }: TalkRecapP
       >
         {scene.plan ? (
           <>
-            <button type="button" onClick={onClose} className="btn-3d btn-brand py-3">
+            {/* A link: closing goes back to the read when the talk was opened from there. */}
+            <Link href="/course/30-days" className="btn-3d btn-brand py-3">
               Back to the plan
-            </button>
+            </Link>
             <button type="button" onClick={onAgain} className="btn-3d py-3">
               Talk again
             </button>

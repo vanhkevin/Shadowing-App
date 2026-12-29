@@ -731,7 +731,7 @@ export function LessonPlayer({
 
       {sheetProps && <WordLookupSheet {...sheetProps} />}
 
-      {courseDay && isShadowSetOpen && <ShadowSet lines={shadowLines} continueHref={courseDay.continueHref} done={courseDone} onClose={shadowStep.close} />}
+      {courseDay && isShadowSetOpen && <ShadowSet lines={shadowLines} continueHref={courseDay.continueHref} isInPlan={courseDay.isInPlan} done={courseDone} onClose={shadowStep.close} />}
 
       {shownFinish && !isShadowSetOpen && (
         <LessonFinishSheet

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icon";
+import { PlanPath } from "@/components/course/PlanPath";
 import { PlanWords } from "@/components/course/PlanWords";
 import { ProgressBar } from "@/components/Progress";
 import type { SpeakTask } from "@/data/course-30-days";
@@ -110,7 +111,6 @@ interface Ticks {
 }
 
 const countTicks = (ticks: Ticks) => Object.values(ticks).filter(Boolean).length;
-const TASKS_PER_DAY = 3;
 
 // The plan page: one day at a time, today's first, beside a map of all 30 to pick another from.
 export function ThirtyDayPlan(props: ThirtyDayPlanProps) {
@@ -178,77 +178,19 @@ export function ThirtyDayPlan(props: ThirtyDayPlanProps) {
           Your 30 days
         </h2>
         <ProgressBar value={doneCount} max={days.length} label={`${doneCount} of ${days.length} days done`} />
-        <ol className="mt-4 grid grid-cols-6 gap-2 sm:grid-cols-10 lg:grid-cols-6">
-          {days.map((day) => (
-            <li key={day.day} className="grid place-items-center">
-              <DayDot
-                day={day.day}
-                tickCount={countTicks(getTicks(day))}
-                status={getStatus(day)}
-                isCurrent={day === current && !isPlanDone}
-                isSelected={!isSummaryShown && day === shown}
-                onPick={() => pick(day.day)}
-              />
-            </li>
-          ))}
-        </ol>
+        <PlanPath
+          days={days.map((day) => ({
+            day: day.day,
+            tickCount: countTicks(getTicks(day)),
+            status: getStatus(day),
+            isCurrent: day === current && !isPlanDone,
+            isSelected: !isSummaryShown && day === shown,
+          }))}
+          onPick={pick}
+        />
         {!isSignedIn && <p className="mt-4 text-sm text-muted">Sign in to tick off the videos you watch and keep your ticks on every device.</p>}
       </section>
     </div>
-  );
-}
-
-interface DayDotProps {
-  day: number;
-  tickCount: number;
-  status: string | null;
-  isCurrent: boolean;
-  isSelected: boolean;
-  onPick: () => void;
-}
-
-const RING_RADIUS = 20;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
-
-// A day on the map: a tick when done, else its number in a ring that fills with each finished task.
-function DayDot({ day, tickCount, status, isCurrent, isSelected, onPick }: DayDotProps) {
-  const isDone = tickCount === TASKS_PER_DAY;
-  const progress = isDone ? null : tickCount > 0 ? `${tickCount} of ${TASKS_PER_DAY} done` : "not started";
-  return (
-    <button
-      type="button"
-      onClick={onPick}
-      aria-label={[`Day ${day}`, status?.toLowerCase(), progress].filter(Boolean).join(", ")}
-      aria-pressed={isSelected}
-      className={`pressable relative grid size-11 place-items-center rounded-full text-sm font-bold outline-offset-2 ${isSelected ? "outline-2 outline-ink" : ""} ${
-        isDone ? "bg-sk text-white dark:text-black" : isCurrent ? "text-on-brand" : "text-muted hover:text-ink"
-      }`}
-    >
-      {isDone ? (
-        <Icon name="check" className="size-5" />
-      ) : (
-        <>
-          {isCurrent && <span className="absolute inset-1.5 rounded-full bg-brand" aria-hidden />}
-          <svg viewBox="0 0 44 44" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
-            <circle cx="22" cy="22" r={RING_RADIUS} fill="none" strokeWidth="3" className="stroke-line" />
-            {tickCount > 0 && (
-              <circle
-                cx="22"
-                cy="22"
-                r={RING_RADIUS}
-                fill="none"
-                strokeWidth="3"
-                strokeLinecap="round"
-                className="stroke-[var(--sk)]"
-                strokeDasharray={RING_LENGTH}
-                strokeDashoffset={RING_LENGTH * (1 - tickCount / TASKS_PER_DAY)}
-              />
-            )}
-          </svg>
-          <span className="relative tabular-nums">{day}</span>
-        </>
-      )}
-    </button>
   );
 }
 

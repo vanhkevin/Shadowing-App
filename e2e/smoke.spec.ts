@@ -665,12 +665,12 @@ test("the course is one video a day, each day opening its lesson", async ({ page
   await expect(first).toHaveAttribute("href", /^\/watch\/[^?]+\?from=course-1$/);
   await expect(page.getByRole("link", { name: /^Day 2\b/ })).toHaveAttribute("href", /^\/watch\/[^?]+\?from=course-2$/);
 
-  // Old day links go straight to the lesson, which leads back to the course and on to the next video.
+  // Old day links go straight to the lesson, which leads back to the course and on to the day's read.
   await openPage(page, "/course/1");
   await expect(page).toHaveURL(/\/watch\/[^?]+\?from=course-1$/);
   await expect(page.getByText("Day 1", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to the course" })).toHaveAttribute("href", "/course");
-  await expect(page.getByRole("link", { name: "Next video" })).toHaveAttribute("href", /^\/watch\/[^?]+\?from=course-2$/);
+  await expect(page.getByRole("link", { name: "Daily read", exact: true }).last()).toHaveAttribute("href", "/read/read-000001");
 });
 
 test("a course video ends with ten sentences to shadow", async ({ page, context, baseURL }) => {
@@ -1004,7 +1004,9 @@ test("a day's talk with Emma counts the words used and ticks its day in the 30-d
   await expect(screen.getByRole("heading", { name: "You used 2 of 10 words" })).toBeVisible();
   // Signed out, the tick stays on this device.
   await expect.poll(() => page.evaluate(() => localStorage.getItem("plan-30-speak-done"))).toBe("[2]");
-  await openPage(page, "/course/30-days");
+  await screen.getByRole("link", { name: "Back to the plan" }).click();
+  await page.waitForURL(/\/course\/30-days$/);
+  await expect(page.getByRole("region", { name: "Week 1" }).getByRole("button")).toHaveCount(7);
   await openDayTwo();
   await expect(dayTwo.getByRole("button", { name: "Done", exact: true })).toBeVisible();
 });

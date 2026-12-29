@@ -30,8 +30,9 @@ export interface CourseDayInfo {
   days: CourseDaySummary[];
   // What to shadow after watching; empty when the video has no transcript to pick from.
   shadowLines: ShadowLine[];
-  // Where the day goes on once the video is done.
+  // Where the day goes on once the video is done: in the 30-day plan its read, otherwise back to the course.
   continueHref: string;
+  isInPlan: boolean;
 }
 
 interface CourseDayDoneProps {
@@ -42,13 +43,14 @@ interface CourseDayDoneProps {
 }
 
 // The course line under a lesson's title: the day (tap to pick another, or step to the one before or after),
-// its shadowing or "Mark done", then the next video.
+// its shadowing or "Mark done", then the day's read in the 30-day plan, or the next video.
 export function CourseDayDone({ info, done, onShadow }: CourseDayDoneProps) {
   const { isDone, isPending, markDone } = done;
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const next = info.nextHref && (
-    <Link href={info.nextHref} className="inline-flex items-center font-bold text-brand">
-      Next video
+  const nextHref = info.isInPlan ? info.continueHref : info.nextHref;
+  const next = nextHref && (
+    <Link href={nextHref} className="inline-flex items-center font-bold text-brand">
+      {info.isInPlan ? "Daily read" : "Next video"}
       <Icon name="chevronRight" className="size-4" />
     </Link>
   );

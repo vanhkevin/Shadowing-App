@@ -6,6 +6,7 @@ import { ListenNotesPlayer } from "@/components/ListenNotesPlayer";
 import type { CourseDayInfo } from "@/components/course/CourseDayDone";
 import { DEFAULT_COLLECTION } from "@/data/collections";
 import { PLAN_DAYS } from "@/data/plan-ids";
+import { READS, getReadHref } from "@/data/reads";
 import { LessonSkeleton } from "@/components/Skeleton";
 import { getCatalogVideo } from "@/lib/catalog";
 import { NO_SUBTITLES_ERROR } from "@/lib/captions";
@@ -94,7 +95,8 @@ async function getCourseDayInfo(videoId: string, day: number | null): Promise<Co
       href: getLessonHref(item),
       isDone: progress?.has(item.videoId) ?? false,
     })),
-    continueHref: day <= PLAN_DAYS ? "/course/30-days" : "/course",
+    continueHref: day <= PLAN_DAYS ? getReadHref(READS[day - 1].id) : "/course",
+    isInPlan: day <= PLAN_DAYS,
     shadowLines: await getShadowLines(lesson, finished),
   };
 }

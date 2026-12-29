@@ -12,12 +12,13 @@ import type { ShadowLine } from "@/lib/video-study";
 interface ShadowSetProps {
   lines: ShadowLine[];
   continueHref: string;
+  isInPlan: boolean;
   done: CourseDayDoneState;
   onClose: () => void;
 }
 
 // The course day's sentences to shadow, one tap each: hear it, say it, go on. Once all are recorded the video is done.
-export function ShadowSet({ lines, continueHref, done, onClose }: ShadowSetProps) {
+export function ShadowSet({ lines, continueHref, isInPlan, done, onClose }: ShadowSetProps) {
   // Positions in lines still to go through; the skipped ones can be taken up again at the end.
   const [queue, setQueue] = useState(() => lines.map((_, i) => i));
   const [step, setStep] = useState(0);
@@ -53,7 +54,7 @@ export function ShadowSet({ lines, continueHref, done, onClose }: ShadowSetProps
           )}
           {done.isDone !== false && isComplete && (
             <Link href={continueHref} className="btn-3d btn-brand py-3">
-              Continue the day
+              {isInPlan ? "Read today's article" : "Continue the course"}
             </Link>
           )}
         </FocusSummary>
