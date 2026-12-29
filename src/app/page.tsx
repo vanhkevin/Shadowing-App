@@ -7,7 +7,7 @@ import { HomeHeader } from "@/components/HomeHeader";
 import { HomeOnboarding } from "@/components/HomeOnboarding";
 import { HomeSkeleton } from "@/components/Skeleton";
 import { StreakCard } from "@/components/StreakCard";
-import { ExploreLinks, TodayPlan } from "@/components/TodayPlan";
+import { ExploreLinks, TodayGoal, TodayPlan } from "@/components/TodayPlan";
 import { VideoLibrary } from "@/components/VideoLibrary";
 import type { CuratedVideo } from "@/data/curated";
 import type { CollectionId } from "@/data/collections";
@@ -35,17 +35,17 @@ async function HomeContent() {
   if (!collection) return <HomeOnboarding counts={counts} />;
   const videos = await getCollectionVideos(collection);
 
-  // The 30-day plan comes first. Desktop: the plan, Explore and videos on the left; today's goal, streak and coach on the
-  // right. Phones get one column in source order.
+  // The 30-day plan comes first, across the page. Desktop: Explore and videos below it on the left; more for today, streak and
+  // coach on the right. Phones get one column in source order.
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-8">
-      <div className="min-w-0 lg:col-start-1">
-        <Suspense fallback={<div className="card h-64 animate-pulse" />}>
+    <div className="grid gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-8">
+      <div className="min-w-0 lg:col-span-2">
+        <Suspense fallback={<div className="card h-[32rem] animate-pulse" />}>
           <PlanTodaySection collection={collection} />
         </Suspense>
       </div>
 
-      <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+      <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-2">
         <Suspense fallback={<div className="card h-72 animate-pulse" />}>
           <TodayPlan />
         </Suspense>
@@ -89,7 +89,12 @@ async function HomeContent() {
 }
 
 async function PlanTodaySection({ collection }: { collection: CollectionId }) {
-  return <PlanToday {...await getThirtyDayPlan(collection)} />;
+  const goal = (
+    <Suspense fallback={<div className="h-20" />}>
+      <TodayGoal />
+    </Suspense>
+  );
+  return <PlanToday {...await getThirtyDayPlan(collection)} goal={goal} />;
 }
 
 const EMPTY_USER_STATE = { favoriteIds: [], progress: {}, continueIds: [] };

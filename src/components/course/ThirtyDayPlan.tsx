@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { PlanPath } from "@/components/course/PlanPath";
+import { PlanWave } from "@/components/course/PlanWave";
 import { PlanWords } from "@/components/course/PlanWords";
 import { ProgressBar } from "@/components/Progress";
 import type { SpeakTask } from "@/data/course-30-days";
@@ -194,37 +195,75 @@ export function ThirtyDayPlan(props: ThirtyDayPlanProps) {
   );
 }
 
-// The plan's day on Home: today's three tasks, still there once they are done, and the whole plan one tap away.
-export function PlanToday(props: ThirtyDayPlanProps) {
+interface PlanTodayProps extends ThirtyDayPlanProps {
+  // Today's minutes, beside the day's title on wide screens.
+  goal: ReactNode;
+}
+
+// The plan's day on Home: the 30 days as a sound wave, then today's three tasks and words.
+export function PlanToday({ goal, ...props }: PlanTodayProps) {
   const { days, stats } = props;
   const { getTicks, isDayDone, doneCount, current, finishedToday, toggleSpeakDone } = usePlanTicks(props);
+  const isPlanDone = isDayDone(current);
   const shown = finishedToday ?? current;
-  const eyebrow = `30-day plan · ${doneCount} of ${days.length} done`;
-  const allDays = (
-    <Link href="/course/30-days" className="shrink-0 rounded-full bg-cream px-3 py-1.5 text-sm font-bold text-ink hover:bg-line">
-      All days
-    </Link>
-  );
-  if (isDayDone(current)) {
-    return (
-      <section aria-labelledby="plan-today-title" className="card animate-fade-up p-4 sm:p-5">
-        <PanelHeading titleId="plan-today-title" eyebrow={eyebrow} title="All 30 days done" action={allDays} />
-        <PlanFinished stats={stats} />
-      </section>
-    );
-  }
+  const ticks = getTicks(shown);
+  const next = getNextTask(shown, ticks);
+  const titleId = "plan-today-title";
   return (
-    <DayPanel
-      titleId="plan-today-title"
-      eyebrow={eyebrow}
-      title={finishedToday ? `Day ${shown.day} done` : `Day ${shown.day}`}
-      day={shown}
-      ticks={getTicks(shown)}
-      onToggleSpeak={() => void toggleSpeakDone(shown.day)}
-      action={allDays}
-      note={finishedToday && `Nice work today. Day ${current.day} is up tomorrow. To go on now, open it in All days.`}
-    />
+    <section aria-labelledby={titleId} className="grid animate-fade-up gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-muted">
+          30-day plan, {doneCount} of {days.length} done
+        </p>
+        <h2 id={titleId} className="mt-1 text-6xl font-extrabold leading-none tracking-tighter text-ink sm:text-8xl">
+          {isPlanDone ? "All 30 days done" : finishedToday ? `Day ${shown.day} done` : `Day ${shown.day}`}
+        </h2>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          {next && (
+            <Link href={next.href} className="btn-3d btn-brand min-h-12 flex-1 px-6 sm:flex-none">
+              <Icon name={next.icon} className="size-5" />
+              {next.label}
+            </Link>
+          )}
+          {!isPlanDone && finishedToday && (
+            <p role="status" className="basis-full text-ink">
+              Nice work today. Day {current.day} is up tomorrow. To go on now, open it in All days.
+            </p>
+          )}
+          <Link href="/course/30-days" className="btn-3d min-h-12 px-5">
+            All days
+          </Link>
+        </div>
+      </div>
+      <div className="order-last min-w-0 lg:order-none lg:self-end">{goal}</div>
+      <div className="lg:col-span-2">
+        <PlanWave
+          label={`${doneCount} of ${days.length} days done`}
+          days={days.map((day) => {
+            const dayTicks = getTicks(day);
+            return { day: day.day, ticks: [dayTicks.watch, dayTicks.read, dayTicks.speak], isCurrent: day === shown && !isPlanDone };
+          })}
+        />
+      </div>
+      {isPlanDone ? (
+        <div className="lg:col-span-2">
+          <PlanFinished stats={stats} />
+        </div>
+      ) : (
+        <>
+          <DayTasks day={shown} ticks={ticks} onToggleSpeak={() => void toggleSpeakDone(shown.day)} className="-mx-2 min-w-0 space-y-1" />
+          <PlanWords words={shown.words} narration={shown.wordsNarration} titleId={`${titleId}-words`} isCompact />
+        </>
+      )}
+    </section>
   );
+}
+
+function getNextTask(day: PlanDay, ticks: Ticks) {
+  if (day.watch && !ticks.watch) return { label: "Start watching", icon: "play" as const, href: day.watch.href };
+  if (!ticks.read) return { label: "Start reading", icon: "news" as const, href: day.read.href };
+  if (!ticks.speak) return { label: "Start talking", icon: "mic" as const, href: day.speak.href };
+  return null;
 }
 
 interface PanelHeadingProps {
@@ -258,14 +297,7 @@ interface DayPanelProps extends PanelHeadingProps {
 
 // One day of the plan: its video's picture, one button for the next task and the three tasks in order.
 function DayPanel({ titleId, eyebrow, title, action, day, ticks, onToggleSpeak, note }: DayPanelProps) {
-  const next =
-    day.watch && !ticks.watch
-      ? { label: "Start watching", icon: "play" as const, href: day.watch.href }
-      : !ticks.read
-        ? { label: "Start reading", icon: "news" as const, href: day.read.href }
-        : !ticks.speak
-          ? { label: "Start talking", icon: "mic" as const, href: day.speak.href }
-          : null;
+  const next = getNextTask(day, ticks);
   return (
     <section aria-labelledby={titleId} className="card animate-fade-up overflow-hidden">
       <div className="sm:flex sm:gap-5 sm:p-5 sm:pb-0">
@@ -297,30 +329,43 @@ function DayPanel({ titleId, eyebrow, title, action, day, ticks, onToggleSpeak, 
           )}
         </div>
       </div>
-      <ol className="p-2 pt-3 sm:px-3 sm:pb-3">
-        {day.watch ? (
-          <TaskRow step={1} skill="sk-listen" kind="Watch and shadow" title={day.watch.title} href={day.watch.href} isDone={ticks.watch} />
-        ) : (
-          <li className="flex items-center gap-3 p-2 text-sm text-muted">
-            <Icon name="headphones" className="size-5 shrink-0" />
-            This video is coming soon.
-          </li>
-        )}
-        <TaskRow step={2} skill="sk-words" kind="Daily read" title={day.read.title} href={day.read.href} isDone={ticks.read} />
-        <TaskRow
-          step={3}
-          skill="sk-speak"
-          kind={day.speak.kind}
-          title={day.speak.title}
-          href={day.speak.href}
-          isDone={ticks.speak}
-          onToggle={onToggleSpeak}
-        />
-      </ol>
+      <DayTasks day={day} ticks={ticks} onToggleSpeak={onToggleSpeak} className="p-2 pt-3 sm:px-3 sm:pb-3" />
       <div className="border-t border-line p-4 sm:px-5">
         <PlanWords words={day.words} narration={day.wordsNarration} titleId={`${titleId}-words`} />
       </div>
     </section>
+  );
+}
+
+interface DayTasksProps {
+  day: PlanDay;
+  ticks: Ticks;
+  onToggleSpeak: () => void;
+  className: string;
+}
+
+function DayTasks({ day, ticks, onToggleSpeak, className }: DayTasksProps) {
+  return (
+    <ol className={className}>
+      {day.watch ? (
+        <TaskRow step={1} skill="sk-listen" kind="Watch and shadow" title={day.watch.title} href={day.watch.href} isDone={ticks.watch} />
+      ) : (
+        <li className="flex items-center gap-3 p-2 text-sm text-muted">
+          <Icon name="headphones" className="size-5 shrink-0" />
+          This video is coming soon.
+        </li>
+      )}
+      <TaskRow step={2} skill="sk-words" kind="Daily read" title={day.read.title} href={day.read.href} isDone={ticks.read} />
+      <TaskRow
+        step={3}
+        skill="sk-speak"
+        kind={day.speak.kind}
+        title={day.speak.title}
+        href={day.speak.href}
+        isDone={ticks.speak}
+        onToggle={onToggleSpeak}
+      />
+    </ol>
   );
 }
 
@@ -345,7 +390,7 @@ function TaskRow({ step, skill, kind, title, href, isDone, onToggle }: TaskRowPr
   );
   return (
     <li className="flex items-center">
-      <Link href={href} className="pressable flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 hover:bg-cream active:bg-cream">
+      <Link href={href} className="pressable flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 hover:bg-line/40 active:bg-line/40">
         <span className={`${skill} grid size-10 shrink-0 place-items-center rounded-xl bg-sk-soft text-lg font-extrabold text-sk`} aria-hidden>
           {step}
         </span>

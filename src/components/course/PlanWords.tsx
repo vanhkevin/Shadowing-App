@@ -14,10 +14,12 @@ interface PlanWordsProps {
   narration: LineNarration | null;
   titleId: string;
   title?: string;
+  // Only the words, close together; the meanings are one tap away.
+  isCompact?: boolean;
 }
 
 // The day's words; a tap on one says it and opens its details.
-export function PlanWords({ words, narration, titleId, title = "Today's words" }: PlanWordsProps) {
+export function PlanWords({ words, narration, titleId, title = "Today's words", isCompact = false }: PlanWordsProps) {
   const { playText, stop, audioProps } = useLinePlayer(narration);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
@@ -36,19 +38,21 @@ export function PlanWords({ words, narration, titleId, title = "Today's words" }
       <h3 id={titleId} className="font-extrabold text-ink">
         {title}
       </h3>
-      <ul className="mt-2 grid grid-cols-2 gap-2">
+      <ul className={isCompact ? "mt-3 flex flex-wrap gap-2" : "mt-2 grid grid-cols-2 gap-2"}>
         {words.map((item, index) => (
           <li key={item.word}>
             <button
               type="button"
               onClick={() => open(index)}
               aria-haspopup="dialog"
-              className="pressable h-full min-h-11 w-full rounded-xl border border-line px-3 py-2 text-left hover:bg-cream active:bg-cream"
+              className={`pressable min-h-11 border border-line text-left ${
+                isCompact ? "rounded-full px-4 py-2 hover:bg-surface active:bg-surface" : "h-full w-full rounded-xl px-3 py-2 hover:bg-cream active:bg-cream"
+              }`}
             >
               <span lang="en" className="block font-bold leading-snug text-ink">
                 {item.word}
               </span>
-              <span className="hidden text-sm leading-snug text-muted sm:block">{item.meaning}</span>
+              {!isCompact && <span className="hidden text-sm leading-snug text-muted sm:block">{item.meaning}</span>}
             </button>
           </li>
         ))}

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Icon, type IconName } from "@/components/Icon";
-import { ProgressRing } from "@/components/Progress";
+import { getBarHeight } from "@/components/course/PlanWave";
 import { formatHours } from "@/components/StudyStats";
 import { getStoryOfTheDay } from "@/data/stories";
 import { WORDS_PER_DAY } from "@/data/vocab-path";
 import { getVocabPathState } from "@/lib/vocab-path";
-import { getDueWords, getStreak } from "@/lib/user-data";
+import { getDueWords, getStreak, type Streak } from "@/lib/user-data";
 
 type Skill = "listen" | "speak" | "words" | "review";
 
@@ -26,16 +26,46 @@ const SHORTCUTS: { href: string; skill: Skill; icon: IconName; label: string; de
   { href: "/grammar", skill: "words", icon: "book", label: "Grammar", detail: "Short units" },
 ];
 
-// The rest of today: the daily goal, then speaking, words, saved words due and a story, so a learner can
-// start without browsing.
+const GOAL_BARS = 30;
+
+export async function TodayGoal() {
+  return <TodayGoalView streak={await getStreak().catch(() => null)} />;
+}
+
+// Today's minutes as a short sound wave that fills up to the daily goal.
+export function TodayGoalView({ streak }: { streak: Streak | null }) {
+  if (!streak) return <p className="text-sm text-muted">Sign in to set a daily goal and keep a streak.</p>;
+  const minutes = Math.floor(streak.todaySeconds / 60);
+  const minutesLeft = Math.max(0, streak.goalMinutes - minutes);
+  const filled = Math.round(Math.min(1, minutes / streak.goalMinutes) * GOAL_BARS);
+  return (
+    <div>
+      <Link href="/account#goal" aria-label={`Today ${minutes} of ${streak.goalMinutes} minutes. Change your daily goal`} className="flex items-center gap-4">
+        <span className="shrink-0 text-ink">
+          <span className="text-4xl font-extrabold tracking-tight">{minutes}</span>
+          <span className="ml-1.5 text-sm font-semibold text-muted">of {streak.goalMinutes} min</span>
+        </span>
+        <span aria-hidden="true" className="flex h-12 min-w-0 flex-1 items-center gap-[3px]">
+          {Array.from({ length: GOAL_BARS }, (_, i) => (
+            <span key={i} className={`min-w-0 flex-1 rounded-full ${i < filled ? "bg-brand" : "bg-line"}`} style={{ height: `${getBarHeight(i + 4)}%` }} />
+          ))}
+        </span>
+      </Link>
+      <p className="mt-1 flex flex-wrap justify-between gap-x-3 text-sm text-muted">
+        {minutesLeft > 0 ? `${minutesLeft} more ${minutesLeft === 1 ? "minute" : "minutes"} to reach your goal.` : "Goal reached. Nice work."}
+        <Link href="/progress" className="font-semibold text-brand hover:underline">
+          This month: {formatHours(Math.floor(streak.monthSeconds / 60))}
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+// More for today: speaking, words, saved words due and a story, so a learner can start without browsing.
 export async function TodayPlan() {
   // The story changes each day, so this card is rendered per request.
   await connection();
-  const [due, vocab, streak] = await Promise.all([
-    getDueWords(1).catch(() => null),
-    getVocabPathState().catch(() => null),
-    getStreak().catch(() => null),
-  ]);
+  const [due, vocab] = await Promise.all([getDueWords(1).catch(() => null), getVocabPathState().catch(() => null)]);
   const story = getStoryOfTheDay();
   const vocabDue = vocab?.due.length ?? 0;
   // Words saved elsewhere that are due; the path's own are part of Vocabulary.
@@ -58,33 +88,9 @@ export async function TodayPlan() {
     { href: `/stories/${story.id}`, skill: "listen", icon: "headphones", title: `Today's story · ${story.level}`, detail: story.title },
   ];
 
-  const minutes = streak ? Math.floor(streak.todaySeconds / 60) : 0;
-  const minutesLeft = streak ? Math.max(0, streak.goalMinutes - minutes) : 0;
-
   return (
     <section aria-label="Today" className="card animate-fade-up p-4 sm:p-5">
-      <div className="flex items-center gap-4">
-        {streak && (
-          <Link href="/account#goal" aria-label={`Today ${minutes} of ${streak.goalMinutes} minutes. Change your daily goal`} className="rounded-full">
-            <ProgressRing value={minutes} max={streak.goalMinutes} center={String(minutes)} caption={`of ${streak.goalMinutes} min`} label={`${minutes} of ${streak.goalMinutes} minutes today`} />
-          </Link>
-        )}
-        <div className="min-w-0">
-          <h2 className="text-lg font-extrabold text-ink">Today</h2>
-          <p className="text-sm text-muted">
-            {!streak
-              ? "Sign in to set a daily goal and keep a streak."
-              : minutesLeft > 0
-                ? `${minutesLeft} more ${minutesLeft === 1 ? "minute" : "minutes"} to reach your goal.`
-                : "Goal reached. Nice work."}
-          </p>
-          {streak && (
-            <Link href="/progress" className="mt-1 inline-block text-sm font-semibold text-brand hover:underline">
-              This month: {formatHours(Math.floor(streak.monthSeconds / 60))}
-            </Link>
-          )}
-        </div>
-      </div>
+      <h2 className="text-lg font-extrabold text-ink">More for today</h2>
       <ul className="stagger mt-3 space-y-1">
         {tasks.map((task) => (
           <li key={task.href}>
